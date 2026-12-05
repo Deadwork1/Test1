@@ -485,8 +485,10 @@ let mmHad = null;   // did you have the minimap last time the HUD was drawn (for
 function resize() {
   scr.dpr = Math.min(window.devicePixelRatio || 1, 2);
   scr.w = window.innerWidth; scr.h = window.innerHeight;
-  canvas.width = Math.round(scr.w * scr.dpr);
-  canvas.height = Math.round(scr.h * scr.dpr);
+  const pixelWidth = Math.round(scr.w * scr.dpr);
+  const pixelHeight = Math.round(scr.h * scr.dpr);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
   const small = scr.h < 500;
   MM.w = small ? 150 : 200; MM.h = MM.w * HT / W;
   MM.x = scr.w - MM.w - 10; MM.y = 56;
