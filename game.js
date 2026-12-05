@@ -8914,7 +8914,7 @@ function saveGameNow() {
     const data = { version: PATCH_NOTES[0].version, savedAt: Date.now(), campaignId, mapChoice, randomSize, mapNumber, difficulty,
       specSpeed, cam: { x: cam.x, y: cam.y, zoom: cam.zoom }, burnt: burnt.map(b => b.i), fog: fog.map(f => rle(f.exp)), game: encodeState(keep) };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-  } catch (err) {}
+  } catch (err) { console.warn('Unable to save game:', err); }
 }
 function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.game ? d : null; } catch (err) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (err) {} }
@@ -8943,7 +8943,7 @@ function restoreGame(d) {
 function continueGame() {
   const d = loadSave(); if (!d) return;
   const here = (d.campaignId || null) === (campaignId || null) && (campaignId || (d.mapChoice === mapChoice && (mapChoice !== 'random' || (d.randomSize === randomSize && d.mapNumber === mapNumber))));
-  if (here) { try { restoreGame(d); } catch (err) { console.error(err); clearSave(); showMenu(); } return; }
+  if (here) { try { restoreGame(d); } catch (err) { console.error('Unable to restore saved game:', err); showMenu(); alert('Unable to restore this save. Your saved data has been retained.'); } return; }
   try {   // another map or mission: the page reloads with that one, then picks the game up
     if (d.campaignId) localStorage.setItem('mini-rts-campaign', d.campaignId); else localStorage.removeItem('mini-rts-campaign');
     if (!d.campaignId) { localStorage.setItem('mini-rts-map', d.mapChoice); localStorage.setItem('mini-rts-rsize', d.randomSize); localStorage.setItem('mini-rts-seed', d.mapNumber); }
