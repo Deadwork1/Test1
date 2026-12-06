@@ -1,0 +1,244 @@
+<title>Mini RTS Sound Test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday (a game's test bench)
+   IDEA a field radio / sound console from the game's own dark HUD
+   PICTURE a live oscilloscope of whatever is playing, full width
+   COLOUR near-black olive ground, the game's gold for labels and keys, Legion blue, Ashen red
+   TYPE Chakra Petch + Inter
+   LAYOUT title + scope + controls across the top; sound cards in an auto grid; phone: one column of cards */
+:root{color-scheme:dark;--bg:#0d110c;--panel:#161c15;--edge:#2c3628;--ink:#eef0e8;--dim:#a9b2a2;--gold:#f2c14e;--blue:#4b8dff;--red:#ff5a4a;--green:#6fd08c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Chakra Petch",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:700 22px/1.1 "Chakra Petch",sans-serif;margin:28px 0 4px;color:var(--gold)}
+.lead{color:var(--dim);margin:0 0 16px;max-width:68ch}
+.scope{position:relative;height:150px;background:#070a06;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.scope canvas{position:absolute;inset:0;width:100%;height:100%}
+.scope .now{position:absolute;left:12px;top:8px;font:600 14px "Chakra Petch",sans-serif;color:var(--gold)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0 0}
+.btn{font:700 16px "Chakra Petch",sans-serif;background:var(--gold);color:#1b1500;border:0;border-radius:8px;padding:12px 18px;min-height:44px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--edge)}
+.btn:active{transform:translateY(1px)}
+label.vol{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:14px}
+input[type=range]{width:160px;accent-color:var(--gold)}
+.note{font-size:14px;color:var(--dim);margin:10px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:10px}
+.card{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.card:hover{border-color:#4a5a43}
+.card.on{border-color:var(--gold)}
+.play{flex:none;width:44px;height:44px;border-radius:50%;background:#232c20;display:grid;place-items:center}
+.play svg{width:16px;height:16px;fill:var(--gold)}
+.card.on .play{background:var(--gold)}
+.card.on .play svg{fill:#1b1500}
+.t{font-weight:600;display:block}
+.d{font-size:14px;color:var(--dim);display:block}
+.k{font:700 13px "Chakra Petch",sans-serif;color:var(--gold);margin-right:6px}
+.tag{font-size:13px;padding:1px 6px;border-radius:4px;margin-left:6px;white-space:nowrap}
+.tag.l{background:#16264a;color:#a9c6ff}.tag.a{background:#3d1512;color:#ffb3aa}
+footer{color:var(--dim);font-size:14px;border-top:1px solid var(--edge);margin-top:30px;padding-top:14px}
+@media(max-width:600px){.scope{height:120px}input[type=range]{width:120px}}
+</style>
+
+<div class="band">
+  <h1>Mini RTS sound test</h1>
+  <p class="lead">Every sound here is generated in code, the same way it would be in the game: no sound files. Tap a card to play it. Where there's an A and a B, tell me which you prefer, or what to change: louder, shorter, deeper, sharper.</p>
+  <div class="scope"><canvas id="scope"></canvas><span class="now" id="now">Tap a sound to start</span></div>
+  <div class="bar">
+    <button class="btn" id="battle">Play a battle (8 s)</button>
+    <button class="btn ghost" id="stop">Stop</button>
+    <label class="vol">Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+  </div>
+  <p class="note">On an iPhone, flip the silent switch off: it mutes sounds made this way. Headphones show the left-to-right sounds best.</p>
+  <div id="groups"></div>
+  <footer>Numbers (W1, U3…) are there so you can refer to a sound. Nothing here is in the game yet.</footer>
+</div>
+
+<script>
+{
+let ctx = null, master, comp, analyser, noiseBuf, live = [];
+function boot() {
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
+  master = ctx.createGain(); master.gain.value = vol.value / 100;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+  master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+const T = () => ctx.currentTime;
+function out(pan) {   // a gain node feeding the master, optionally panned
+  const g = ctx.createGain();
+  if (pan !== undefined && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(master); }
+  else g.connect(master);
+  return g;
+}
+function env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+// noise burst through a filter: o = {t, dur, type, f, f2, q, gain, a, pan}
+function noise(o) {
+  const t = o.t ?? T(), s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const f = ctx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f || 1000, t); f.Q.value = o.q || 1;
+  if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+  const g = out(o.pan); env(g, t, o.a || 0.002, o.gain || 0.5, o.dur);
+  s.connect(f); f.connect(g); s.start(t, Math.random()); s.stop(t + (o.a || 0) + o.dur + 0.05); live.push(s); return g;
+}
+// a tone: o = {t, dur, wave, f, f2, gain, a, pan}
+function tone(o) {
+  const t = o.t ?? T(), osc = ctx.createOscillator(); osc.type = o.wave || 'sine';
+  osc.frequency.setValueAtTime(o.f, t); if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+  const g = out(o.pan); env(g, t, o.a || 0.003, o.gain || 0.3, o.dur);
+  osc.connect(g); osc.start(t); osc.stop(t + (o.a || 0) + o.dur + 0.05); live.push(osc); return osc;
+}
+const R = (a, b) => a + Math.random() * (b - a);
+
+// ---------- the sounds ----------
+const S = {
+  rifleA: (t = T(), pan) => { noise({ t, dur: 0.09, type: 'bandpass', f: 1800, q: 0.8, gain: 0.7, pan }); tone({ t, dur: 0.05, f: 160, f2: 60, gain: 0.4, pan }); },
+  rifleB: (t = T(), pan) => { noise({ t, dur: 0.05, type: 'highpass', f: 2500, gain: 0.6, pan }); noise({ t, dur: 0.18, type: 'lowpass', f: 900, f2: 200, gain: 0.25, pan }); },
+  mg: (t = T(), pan) => { for (let i = 0; i < 6; i++) { const u = t + i * 0.075; noise({ t: u, dur: 0.05, type: 'bandpass', f: R(1300, 1700), q: 1, gain: 0.55, pan }); tone({ t: u, dur: 0.03, f: 120, f2: 60, gain: 0.25, pan }); } },
+  sniper: (t = T(), pan) => { noise({ t, dur: 0.04, type: 'highpass', f: 3000, gain: 0.9, pan }); noise({ t, dur: 0.9, type: 'bandpass', f: 700, f2: 250, q: 0.7, gain: 0.25, a: 0.01, pan }); tone({ t, dur: 0.12, f: 220, f2: 50, gain: 0.4, pan }); },
+  cannonA: (t = T(), pan) => { noise({ t, dur: 0.55, type: 'lowpass', f: 1200, f2: 150, gain: 0.9, pan }); tone({ t, dur: 0.35, f: 110, f2: 38, gain: 0.7, pan }); },
+  cannonB: (t = T(), pan) => { noise({ t, dur: 0.06, type: 'bandpass', f: 2200, gain: 0.7, pan }); noise({ t: t + 0.01, dur: 0.9, type: 'lowpass', f: 600, f2: 80, gain: 0.8, pan }); tone({ t, dur: 0.5, wave: 'triangle', f: 90, f2: 30, gain: 0.6, pan }); },
+  heavyShot: (t = T(), pan) => { noise({ t, dur: 0.9, type: 'lowpass', f: 650, f2: 60, gain: 1, pan }); tone({ t, dur: 0.7, f: 70, f2: 24, gain: 0.9, pan }); tone({ t, dur: 0.5, wave: 'triangle', f: 45, f2: 22, gain: 0.5, pan }); },
+  heavy: (t = T(), pan) => { S.heavyShot(t, pan); S.heavyShot(t + 0.16, pan); },
+  rocket: (t = T(), pan) => { noise({ t, dur: 0.7, type: 'bandpass', f: 500, f2: 3000, q: 1.5, gain: 0.5, a: 0.03, pan }); tone({ t, dur: 0.5, wave: 'sawtooth', f: 180, f2: 420, gain: 0.08, a: 0.02, pan }); },
+  rocketHit: (t = T(), pan) => { S.rocket(t, pan); S.boomS(t + 0.55, pan); },
+  grenade: (t = T(), pan) => { tone({ t, dur: 0.08, f: 300, f2: 120, gain: 0.4, pan }); noise({ t, dur: 0.06, type: 'bandpass', f: 900, gain: 0.3, pan }); S.boomS(t + 0.55, pan); },
+  flame: (t = T(), pan) => {
+    const g = noise({ t, dur: 1.4, type: 'lowpass', f: 900, q: 0.5, gain: 0.55, a: 0.12, pan });
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 13; lg.gain.value = 0.18; lfo.connect(lg); lg.connect(g.gain); lfo.start(t); lfo.stop(t + 1.5); live.push(lfo);
+    for (let i = 0; i < 10; i++) noise({ t: t + R(0.1, 1.3), dur: 0.03, type: 'highpass', f: 3500, gain: 0.15, pan });
+  },
+  artillery: (t = T(), pan) => { tone({ t, dur: 1.2, f: 1500, f2: 600, gain: 0.12, a: 0.2, pan }); S.boomL(t + 1.3, pan); },
+  laser: (t = T(), pan) => {
+    const o = tone({ t, dur: 1.4, wave: 'sine', f: 180, f2: 1400, gain: 0.18, a: 1.2, pan });
+    const v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = 9; vg.gain.value = 25; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 1.5); live.push(v);
+    tone({ t: t + 1.4, dur: 0.3, wave: 'sawtooth', f: 2200, f2: 90, gain: 0.35, pan }); noise({ t: t + 1.4, dur: 0.2, type: 'highpass', f: 2000, gain: 0.3, pan });
+  },
+  sam: (t = T(), pan) => { for (let i = 0; i < 3; i++) tone({ t: t + i * 0.12, dur: 0.06, wave: 'square', f: 1760, gain: 0.08, pan }); noise({ t: t + 0.4, dur: 0.9, type: 'bandpass', f: 800, f2: 4000, q: 2, gain: 0.5, a: 0.02, pan }); },
+  heli: (t = T(), pan) => { for (let i = 0; i < 18; i++) noise({ t: t + i * 0.085, dur: 0.07, type: 'lowpass', f: 500, gain: 0.45 * Math.sin(Math.PI * (i + 1) / 19), pan }); tone({ t, dur: 1.6, wave: 'sawtooth', f: 95, gain: 0.04, a: 0.4 }); },
+  boomS: (t = T(), pan) => { noise({ t, dur: 0.7, type: 'lowpass', f: 1800, f2: 120, gain: 0.9, pan }); tone({ t, dur: 0.4, f: 80, f2: 35, gain: 0.6, pan }); },
+  boomL: (t = T(), pan) => {
+    noise({ t, dur: 1.8, type: 'lowpass', f: 1400, f2: 60, gain: 1, a: 0.01, pan }); tone({ t, dur: 1, f: 60, f2: 25, gain: 0.8, pan });
+    for (let i = 0; i < 12; i++) noise({ t: t + R(0.2, 1.5), dur: R(0.02, 0.06), type: 'bandpass', f: R(1500, 4000), q: 3, gain: R(0.1, 0.3), pan });
+  },
+  building: (t = T()) => { S.boomL(t); noise({ t: t + 0.3, dur: 2.2, type: 'lowpass', f: 300, f2: 60, gain: 0.6, a: 0.4 }); for (let i = 0; i < 8; i++) noise({ t: t + R(0.6, 2.2), dur: 0.08, type: 'bandpass', f: R(300, 900), q: 4, gain: 0.3 }); },
+  napalm: (t = T()) => {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1200, t + 1.4); f.frequency.linearRampToValueAtTime(250, t + 3);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.8, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 3);
+    let tail = g; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.setValueAtTime(-1, t); p.pan.linearRampToValueAtTime(1, t + 3); g.connect(p); tail = p; }
+    s.connect(f); f.connect(g); tail.connect(master); s.start(t); s.stop(t + 3.1); live.push(s);
+    for (let i = 0; i < 4; i++) noise({ t: t + 1.6 + i * 0.25, dur: 1.4, type: 'lowpass', f: 700, f2: 200, gain: 0.5, a: 0.1, pan: -0.4 + i * 0.3 });
+  },
+  barrage: (t = T()) => { for (let i = 0; i < 12; i++) { const u = t + 0.8 + i * 0.22 + R(0, 0.1), p = R(-0.8, 0.8); tone({ t: u - 0.6, dur: 0.6, f: 2400, f2: 900, gain: 0.05, pan: p }); S.boomS(u, p); } },
+  selA: (t = T()) => { tone({ t, dur: 0.05, wave: 'square', f: 880, gain: 0.08 }); tone({ t: t + 0.06, dur: 0.06, wave: 'square', f: 1320, gain: 0.08 }); },
+  selB: (t = T()) => { tone({ t, dur: 0.12, wave: 'sine', f: 740, f2: 990, gain: 0.25 }); },
+  orderA: (t = T()) => { tone({ t, dur: 0.05, wave: 'square', f: 1320, gain: 0.08 }); tone({ t: t + 0.06, dur: 0.07, wave: 'square', f: 880, gain: 0.08 }); },
+  orderB: (t = T()) => { noise({ t, dur: 0.05, type: 'bandpass', f: 2500, q: 2, gain: 0.25 }); tone({ t, dur: 0.1, wave: 'triangle', f: 600, f2: 420, gain: 0.25 }); },
+  attack: (t = T()) => { tone({ t, dur: 0.07, wave: 'square', f: 520, gain: 0.09 }); tone({ t: t + 0.08, dur: 0.07, wave: 'square', f: 520, gain: 0.09 }); },
+  place: (t = T()) => { tone({ t, dur: 0.25, f: 120, f2: 50, gain: 0.6 }); noise({ t, dur: 0.15, type: 'bandpass', f: 500, q: 2, gain: 0.4 }); noise({ t: t + 0.09, dur: 0.1, type: 'bandpass', f: 1600, q: 5, gain: 0.25 }); },
+  built: (t = T()) => { [523, 659, 784, 1047].forEach((f, i) => tone({ t: t + i * 0.09, dur: 0.25, wave: 'triangle', f, gain: 0.2 })); },
+  ready: (t = T()) => { tone({ t, dur: 0.12, wave: 'triangle', f: 660, gain: 0.22 }); tone({ t: t + 0.13, dur: 0.2, wave: 'triangle', f: 990, gain: 0.22 }); },
+  nomoney: (t = T()) => { tone({ t, dur: 0.18, wave: 'square', f: 140, gain: 0.12 }); tone({ t: t + 0.24, dur: 0.18, wave: 'square', f: 120, gain: 0.12 }); },
+  tap: (t = T()) => { tone({ t, dur: 0.03, wave: 'triangle', f: 1800, gain: 0.15 }); },
+  sell: (t = T()) => { [1568, 2093].forEach((f, i) => tone({ t: t + i * 0.07, dur: 0.18, wave: 'sine', f, gain: 0.15 })); noise({ t, dur: 0.12, type: 'highpass', f: 5000, gain: 0.08 }); },
+  radio: (t = T()) => { for (let i = 0; i < 9; i++) noise({ t: t + i * 0.035 + R(0, 0.02), dur: 0.025, type: 'bandpass', f: R(1500, 3000), q: 2, gain: R(0.15, 0.35) }); tone({ t: t + 0.36, dur: 0.12, wave: 'sine', f: 1200, gain: 0.15 }); },
+  alarm: (t = T()) => { for (let i = 0; i < 6; i++) tone({ t: t + i * 0.22, dur: 0.2, wave: 'square', f: i % 2 ? 660 : 880, gain: 0.09 }); },
+  reinf: (t = T()) => { [392, 523, 659, 784].forEach((f, i) => tone({ t: t + i * 0.13, dur: 0.3, wave: 'sawtooth', f, gain: 0.07 })); },
+  win: (t = T()) => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ t: t + i * 0.16, dur: i > 3 ? 0.5 : 0.18, wave: 'triangle', f, gain: 0.2 })); },
+  lose: (t = T()) => { [392, 349, 311, 262].forEach((f, i) => tone({ t: t + i * 0.3, dur: 0.4, wave: 'triangle', f, gain: 0.2 })); },
+};
+
+const GROUPS = [
+  ['Weapons', [
+    ['W1', 'rifleA', 'Rifle A', 'Soldier: punchy, with a thump'],
+    ['W2', 'rifleB', 'Rifle B', 'Soldier: crisper crack'],
+    ['W3', 'mg', 'Machine gun', 'Buggy, Bulwark, Machine Gun Turret'],
+    ['W4', 'sniper', 'Sniper', 'Sharp crack with a long echo', 'l'],
+    ['W5', 'cannonA', 'Tank cannon A', 'Light Tank, Cannon Turret'],
+    ['W6', 'cannonB', 'Tank cannon B', 'Sharper crack, longer rumble'],
+    ['W7', 'heavy', 'Twin cannon', 'Heavy Tank: deeper (v2)', 'l'],
+    ['W8', 'rocket', 'Rocket launch', 'Rocket Soldier, Bike, Veil'],
+    ['W9', 'rocketHit', 'Rocket + hit', 'Launch then impact'],
+    ['W10', 'grenade', 'Grenade', 'Lob, then the blast 0.55 s later', 'l'],
+    ['W11', 'flame', 'Flamethrower', 'Flamethrower, Flame Tank', 'a'],
+    ['W12', 'artillery', 'Artillery', 'Whistle, then a heavy shell'],
+    ['W13', 'laser', 'Laser Turret', 'Charge up, then the beam', 'a'],
+    ['W14', 'sam', 'SAM Site', 'Lock-on beeps, then the missile', 'a'],
+    ['W15', 'heli', 'Helicopter', 'Rotor passing', 'l'],
+  ]],
+  ['Explosions and strikes', [
+    ['E1', 'boomS', 'Small explosion', 'Infantry, Buggy, rocket hit'],
+    ['E2', 'boomL', 'Vehicle destroyed', 'Tanks, with debris'],
+    ['E3', 'building', 'Building destroyed', 'Blast, then the collapse'],
+    ['E4', 'napalm', 'Napalm Strike', 'Plane passes left to right, fire', 'a'],
+    ['E5', 'barrage', 'Orbital Barrage', '12 shells falling', 'l'],
+  ]],
+  ['Interface', [
+    ['U1', 'selA', 'Select A', 'Retro two-note blip'],
+    ['U2', 'selB', 'Select B', 'Soft rising tone'],
+    ['U3', 'orderA', 'Move order A', 'Blip, falling'],
+    ['U4', 'orderB', 'Move order B', 'Click and thud'],
+    ['U5', 'attack', 'Attack order', 'Double beep'],
+    ['U6', 'place', 'Building placed', 'Thud and clank'],
+    ['U7', 'built', 'Construction complete', 'Rising chime'],
+    ['U8', 'ready', 'Unit ready', 'Two rising notes'],
+    ['U9', 'nomoney', 'Waiting for money', 'Low buzz'],
+    ['U10', 'sell', 'Sold', 'Coin chime'],
+    ['U11', 'tap', 'Button tap', 'Tiny click for menus'],
+  ]],
+  ['Alerts and missions', [
+    ['A1', 'radio', 'Radio message', 'Static crackle, then a beep'],
+    ['A2', 'alarm', 'Base under attack', 'Two-tone alarm'],
+    ['A3', 'reinf', 'Reinforcements', 'Short fanfare'],
+    ['A4', 'win', 'Victory', 'Mission complete'],
+    ['A5', 'lose', 'Defeat', 'Mission failed'],
+  ]],
+];
+const PLAY = '<svg viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>';
+groups.innerHTML = GROUPS.map(([g, list]) => `<h2>${g}</h2><div class="grid">` + list.map(([k, fn, name, desc, side]) =>
+  `<button class="card" data-fn="${fn}" data-k="${k}" data-n="${name}"><span class="play">${PLAY}</span><span><span class="t"><span class="k">${k}</span>${name}${side ? `<span class="tag ${side}">${side === 'l' ? 'Legion' : 'Ashen'}</span>` : ''}</span><span class="d">${desc}</span></span></button>`).join('') + '</div>').join('');
+
+const nowEl = document.getElementById('now');
+let onCard = null, onTimer = 0;
+groups.addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  boot(); S[c.dataset.fn]();
+  if (onCard) onCard.classList.remove('on'); onCard = c; c.classList.add('on');
+  nowEl.textContent = c.dataset.k + ' · ' + c.dataset.n;
+  clearTimeout(onTimer); onTimer = setTimeout(() => c.classList.remove('on'), 1500);
+});
+document.getElementById('battle').addEventListener('click', () => {
+  boot(); nowEl.textContent = 'A battle: a mix of the A sounds, from all sides';
+  const t0 = T(), pick = ['rifleA', 'rifleA', 'rifleA', 'mg', 'mg', 'cannonA', 'rocket', 'rocketHit', 'grenade', 'boomS', 'heavy', 'sniper'];
+  for (let i = 0; i < 46; i++) { const fn = pick[Math.floor(Math.random() * pick.length)]; S[fn](t0 + R(0, 7.5), R(-0.9, 0.9)); }
+  S.radio(t0); S.boomL(t0 + 3.2, 0.3); S.alarm(t0 + 4); S.boomL(t0 + 6.4, -0.5);
+});
+document.getElementById('stop').addEventListener('click', () => { live.forEach(n => { try { n.stop(); } catch (e) {} }); live = []; nowEl.textContent = 'Stopped'; });
+vol.addEventListener('input', () => { if (master) master.gain.value = vol.value / 100; });
+
+const cv = document.getElementById('scope'), g2 = cv.getContext('2d');
+let buf = null;
+function drawScope() {
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, w, h);
+  g2.strokeStyle = '#1d2619'; g2.lineWidth = 1;
+  for (let x = 0; x < w; x += 40) { g2.beginPath(); g2.moveTo(x, 0); g2.lineTo(x, h); g2.stroke(); }
+  g2.beginPath(); g2.moveTo(0, h / 2); g2.lineTo(w, h / 2); g2.stroke();
+  if (analyser) {
+    buf = buf || new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(buf);
+    g2.strokeStyle = '#f2c14e'; g2.lineWidth = 2; g2.beginPath();
+    for (let i = 0; i < buf.length; i++) { const x = i / (buf.length - 1) * w, y = h / 2 - buf[i] * h * 0.45; i ? g2.lineTo(x, y) : g2.moveTo(x, y); }
+    g2.stroke();
+  }
+  requestAnimationFrame(drawScope);
+}
+drawScope();
+setInterval(() => { if (live.length > 3000) live = live.slice(-1500); }, 5000);
+}
+</script>
