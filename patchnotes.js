@@ -2,6 +2,14 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.01', date: '6 Dec 2026', title: 'Phone fixes (thanks, Chin)',
+    changes: [
+      'Menus scroll when they don\'t fit the screen, rows of buttons wrap on narrow phones, and menus keep clear of the notch and the rounded corners.',
+      'If a saved game can\'t be picked up, it is kept instead of deleted, and a message says so.',
+      'The screen no longer redraws from scratch when its size hasn\'t really changed.',
+    ],
+  },
+  {
     version: '6.00', date: '6 Dec 2026', title: 'A deeper Heavy Tank',
     changes: [
       'The Heavy Tank\'s twin cannon sounds much deeper and heavier, with a longer rumble.',
