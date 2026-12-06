@@ -1334,7 +1334,7 @@ if (typeof document !== 'undefined') {
 function setSoundVol(v) { SND.vol = v; if (sMaster) sMaster.gain.value = v; saveSound(); }
 const SFX_GAP = { rifle: 0.045, mg: 0.09, sniper: 0.1, cannon: 0.08, heavy: 0.12, artyFire: 0.12, rocket: 0.07, lob: 0.1, flame: 0.2, zap: 0.2, sam: 0.2,
   hit: 0.06, boomS: 0.07, shellBoom: 0.08, boomL: 0.1, building: 0.3, napalm: 0.5, select: 0.05, order: 0.05, attack: 0.05, place: 0.1, built: 0.3,
-  ready: 0.2, nomoney: 8, sell: 0.2, tap: 0.04, radio: 0.5, alarm: 30, reinf: 1, win: 1, lose: 1 };
+  ready: 0.2, readyInf: 0.2, readyVeh: 0.2, heal: 3, crush: 0.1, nomoney: 8, sell: 0.2, tap: 0.04, radio: 0.5, alarm: 30, reinf: 1, win: 1, lose: 1 };
 function sOut(g, pan) {   // a gain node into the master, panned
   const n = actx.createGain(); n.gain.value = 0;
   if (pan && actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = pan; n.connect(p); p.connect(sMaster); } else n.connect(sMaster);
@@ -1357,7 +1357,10 @@ function sTn(P, o) {   // a tone
 }
 const sR = (a, b) => a + Math.random() * (b - a);
 const SOUNDS = {
-  rifle: P => { sNz(P, { dur: 0.09, type: 'bandpass', f: 1800, q: 0.8, gain: 0.7 }); sTn(P, { dur: 0.05, f: 160, f2: 60, gain: 0.4 }); },
+  rifle: P => {   // (v6.03, your pick D: a sharp click, a full bang and a short echo; it was a thin crack)
+    sNz(P, { dur: 0.015, type: 'highpass', f: 3000, gain: 0.8, a: 0.0005 }); sNz(P, { dur: 0.18, type: 'lowpass', f: 4500, f2: 400, gain: 1, a: 0.001 });
+    sTn(P, { dur: 0.13, f: 95, f2: 38, gain: 0.75 }); sNz(P, { at: 0.09, dur: 0.28, type: 'lowpass', f: 1200, gain: 0.16, a: 0.02 });
+  },
   mg: P => { for (let i = 0; i < 6; i++) { const at = i * 0.075; sNz(P, { at, dur: 0.05, type: 'bandpass', f: sR(1300, 1700), gain: 0.55 }); sTn(P, { at, dur: 0.03, f: 120, f2: 60, gain: 0.25 }); } },
   sniper: P => { sNz(P, { dur: 0.04, type: 'highpass', f: 3000, gain: 0.9 }); sNz(P, { dur: 0.9, type: 'bandpass', f: 700, f2: 250, q: 0.7, gain: 0.25, a: 0.01 }); sTn(P, { dur: 0.12, f: 220, f2: 50, gain: 0.4 }); },
   cannon: P => { sNz(P, { dur: 0.06, type: 'bandpass', f: 2200, gain: 0.7 }); sNz(P, { at: 0.01, dur: 0.9, type: 'lowpass', f: 600, f2: 80, gain: 0.8 }); sTn(P, { dur: 0.5, wave: 'triangle', f: 90, f2: 30, gain: 0.6 }); },
@@ -1396,7 +1399,15 @@ const SOUNDS = {
   attack: P => { sTn(P, { dur: 0.07, wave: 'square', f: 520, gain: 0.09 }); sTn(P, { at: 0.08, dur: 0.07, wave: 'square', f: 520, gain: 0.09 }); },
   place: P => { sTn(P, { dur: 0.25, f: 120, f2: 50, gain: 0.6 }); sNz(P, { dur: 0.15, type: 'bandpass', f: 500, q: 2, gain: 0.4 }); sNz(P, { at: 0.09, dur: 0.1, type: 'bandpass', f: 1600, q: 5, gain: 0.25 }); },
   built: P => { [523, 659, 784, 1047].forEach((f, i) => sTn(P, { at: i * 0.09, dur: 0.25, wave: 'triangle', f, gain: 0.2 })); },
-  ready: P => { sTn(P, { dur: 0.12, wave: 'triangle', f: 660, gain: 0.22 }); sTn(P, { at: 0.13, dur: 0.2, wave: 'triangle', f: 990, gain: 0.22 }); },
+  ready: P => { sTn(P, { dur: 0.12, wave: 'triangle', f: 660, gain: 0.22 }); sTn(P, { at: 0.13, dur: 0.2, wave: 'triangle', f: 990, gain: 0.22 }); },   // (not used since v6.03: infantry and vehicles have their own)
+  readyInf: P => { for (let i = 0; i < 4; i++) sNz(P, { at: i * 0.11, dur: 0.05, type: 'lowpass', f: 500, gain: 0.45 }); },   // infantry trained: four marching steps (v6.03, your pick C without its note)
+  readyVeh: P => { sTn(P, { dur: 0.7, wave: 'sawtooth', f: 55, f2: 110, gain: 0.12, a: 0.05 }); sNz(P, { dur: 0.8, type: 'lowpass', f: 300, f2: 700, gain: 0.35, a: 0.08 }); },   // vehicle or helicopter ready: an engine revs (v6.03, your pick A without its notes)
+  heal: P => {   // a unit starts healing on your Medbay: a warm rising shimmer (v6.03, your pick C)
+    sNz(P, { dur: 0.9, type: 'bandpass', f: 700, f2: 3200, q: 3, gain: 0.18, a: 0.25 });
+    const o = sTn(P, { dur: 0.9, f: 660, f2: 1320, gain: 0.1, a: 0.3 });
+    const v = actx.createOscillator(), vg = actx.createGain(); v.frequency.value = 7; vg.gain.value = 18; v.connect(vg); vg.connect(o.frequency); v.start(P.t); v.stop(P.t + 1.1); sDone(v);
+  },
+  crush: P => { for (let i = 0; i < 7; i++) sNz(P, { at: sR(0, 0.14), dur: sR(0.015, 0.04), type: 'bandpass', f: sR(800, 2600), q: 3, gain: sR(0.3, 0.6) }); sTn(P, { dur: 0.18, f: 95, f2: 40, gain: 0.55 }); },   // infantry run over (v6.03, your pick A)
   nomoney: P => { sTn(P, { dur: 0.18, wave: 'square', f: 140, gain: 0.12 }); sTn(P, { at: 0.24, dur: 0.18, wave: 'square', f: 120, gain: 0.12 }); },
   sell: P => { [1568, 2093].forEach((f, i) => sTn(P, { at: i * 0.07, dur: 0.18, f, gain: 0.15 })); sNz(P, { dur: 0.12, type: 'highpass', f: 5000, gain: 0.08 }); },
   tap: P => { sTn(P, { dur: 0.03, wave: 'triangle', f: 1800, gain: 0.15 }); },
@@ -1920,6 +1931,9 @@ function updateMedbay(b, dt) {
   let healing = [];
   if (hurt.length) healing = isInfantry(hurt[0]) ? hurt.filter(isInfantry).slice(0, s.slots) : [hurt[0]];
   for (const u of healing) u.hp = Math.min(u.maxHp, u.hp + (isInfantry(u) ? s.heal : s.healVehicle) * dt);
+  if (b.team === 0 && healing.some(u => !u.healSfx)) sfx('heal', b.x, b.y);   // a unit starts healing on your Medbay (at most every 3 s, v6.03)
+  for (const u of game.ents) if (u.healSfx && !healing.includes(u) && u.medPad === b.id) u.healSfx = false;
+  for (const u of healing) u.healSfx = true;
   b.healing = healing.length;
 }
 // spots on the pad: the middle, then four round it
@@ -2402,7 +2416,7 @@ function crush(e) {
     for (const o of game.ents) {
       if (o.team === e.team || !crushable(e, o) || o.hp <= 0 || o.air) continue;
       if (Math.hypot(o.x - e.x, o.y - e.y) < e.r * 0.75 + o.r * 0.5) {
-        hurt(o, o.hp, e.type, e.team);
+        hurt(o, o.hp, e.type, e.team); sfx('crush', o.x, o.y);   // (heard where you can see it, v6.03)
         game.effects.push({ kind: 'text', x: o.x, y: o.y - 10, text: 'Crushed!', t: 0, color: '#ffb0a0' });
       }
     }
@@ -2884,7 +2898,7 @@ function updateBuilding(e, dt) {
   e.trainT += dt;
   if (e.trainT >= tt) {
     e.trainT = 0; e.queue--; e.qPaid = 0;
-    if (e.team === 0) sfxUI('ready');
+    if (e.team === 0) sfxUI(isInfantry({ type: e.qTypes[0] }) ? 'readyInf' : 'readyVeh');   // (own sounds for infantry and vehicles, v6.03)
     releaseUnit(e, e.qTypes.shift());
   }
 }

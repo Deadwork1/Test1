@@ -2,6 +2,17 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.03', date: '6 Dec 2026', title: 'Bigger queues and new sounds',
+    changes: [
+      'No limit on how many units your Barracks, War Factory and Refinery can have queued (a Helipad still looks after one helicopter). The computer keeps its old limits.',
+      'Each unit button shows how many are queued, such as "Soldier $100 ×3". Remove, at the front of the row, takes out the last one queued, and all the money already paid for it comes back.',
+      'The Soldier\'s rifle sounds like a real gun: a sharp crack, a full bang and a short echo.',
+      'A warm rising shimmer when a unit starts healing on your Medbay.',
+      'Infantry and vehicles sound different when they\'re ready: marching footsteps for infantry, an engine revving for vehicles and helicopters.',
+      'A crunch when a tank or Extractor runs over infantry.',
+    ],
+  },
+  {
     version: '6.02', date: '6 Dec 2026', title: 'Settings (thanks, Chin)',
     changes: [
       'A new Settings screen, from the main menu or the pause menu. Sound and volume have moved there from the pause menu.',

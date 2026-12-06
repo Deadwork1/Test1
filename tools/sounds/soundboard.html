@@ -183,9 +183,9 @@ const S = {
   // Unit ready: infantry
   infA: (t = T()) => { noise({ t, dur: 0.02, type: 'bandpass', f: 3200, q: 4, gain: 0.5 }); noise({ t: t + 0.08, dur: 0.025, type: 'bandpass', f: 2400, q: 4, gain: 0.5 }); tone({ t: t + 0.16, dur: 0.12, wave: 'triangle', f: 523, gain: 0.2 }); tone({ t: t + 0.29, dur: 0.18, wave: 'triangle', f: 784, gain: 0.2 }); },
   infB: (t = T()) => { tone({ t, dur: 0.1, wave: 'sine', f: 880, f2: 1175, gain: 0.2 }); tone({ t: t + 0.12, dur: 0.16, wave: 'sine', f: 1175, f2: 1320, gain: 0.2 }); },
-  infC: (t = T()) => { for (let i = 0; i < 4; i++) noise({ t: t + i * 0.11, dur: 0.05, type: 'lowpass', f: 500, gain: 0.45 }); tone({ t: t + 0.45, dur: 0.18, wave: 'triangle', f: 660, gain: 0.2 }); },
+  infC: (t = T()) => { for (let i = 0; i < 4; i++) noise({ t: t + i * 0.11, dur: 0.05, type: 'lowpass', f: 500, gain: 0.45 }); },
   // Unit ready: vehicles
-  vehA: (t = T()) => { tone({ t, dur: 0.7, wave: 'sawtooth', f: 55, f2: 110, gain: 0.12, a: 0.05 }); noise({ t, dur: 0.8, type: 'lowpass', f: 300, f2: 700, gain: 0.35, a: 0.08 }); tone({ t: t + 0.55, dur: 0.18, wave: 'triangle', f: 440, gain: 0.18 }); tone({ t: t + 0.7, dur: 0.22, wave: 'triangle', f: 660, gain: 0.18 }); },
+  vehA: (t = T()) => { tone({ t, dur: 0.7, wave: 'sawtooth', f: 55, f2: 110, gain: 0.12, a: 0.05 }); noise({ t, dur: 0.8, type: 'lowpass', f: 300, f2: 700, gain: 0.35, a: 0.08 }); },
   vehB: (t = T()) => { noise({ t, dur: 0.12, type: 'bandpass', f: 400, q: 3, gain: 0.6 }); tone({ t, dur: 0.15, f: 90, f2: 50, gain: 0.5 }); noise({ t: t + 0.1, dur: 0.4, type: 'highpass', f: 3500, gain: 0.12 }); tone({ t: t + 0.35, dur: 0.14, wave: 'triangle', f: 330, gain: 0.2 }); tone({ t: t + 0.5, dur: 0.22, wave: 'triangle', f: 495, gain: 0.2 }); },
   vehC: (t = T()) => { for (let i = 0; i < 8; i++) noise({ t: t + i * 0.06, dur: 0.04, type: 'bandpass', f: 900 + i * 40, q: 5, gain: 0.25 }); tone({ t, dur: 0.6, wave: 'square', f: 48, f2: 60, gain: 0.05 }); tone({ t: t + 0.55, dur: 0.2, wave: 'triangle', f: 523, gain: 0.18 }); },
   // Crushed (a tank or Extractor running over infantry)
@@ -195,27 +195,27 @@ const S = {
 };
 
 const GROUPS = [
-  ['New: pick one of each', [
+  ['New in v6.03 (your picks are in the game)', [
     ['N1', 'rifleA', 'Rifle now', 'The Soldier\'s rifle in the game today (A), to compare'],
     ['N2', 'rifleC', 'Rifle C', 'Sharp crack, short bang and a little echo'],
-    ['N3', 'rifleD', 'Rifle D', 'Heavier, fuller bang'],
+    ['N3', 'rifleD', 'Rifle D', 'Heavier, fuller bang. IN THE GAME (v6.03)'],
     ['N4', 'rifleE', 'Rifle E', 'A pop that echoes twice, like across a valley'],
     ['N5', 'healA', 'Medbay A', 'Rising chime with a sparkle'],
     ['N6', 'healB', 'Medbay B', 'Two soft medical beeps'],
-    ['N7', 'healC', 'Medbay C', 'A warm rising shimmer'],
+    ['N7', 'healC', 'Medbay C', 'A warm rising shimmer. IN THE GAME (v6.03)'],
     ['N8', 'ready', 'Unit ready now', 'Today: the same two notes for every unit'],
     ['N9', 'infA', 'Infantry ready A', 'A rifle bolt clicks, then two notes'],
     ['N10', 'infB', 'Infantry ready B', 'A quick rising whistle'],
-    ['N11', 'infC', 'Infantry ready C', 'Four marching footsteps, then a note'],
-    ['N12', 'vehA', 'Vehicle ready A', 'An engine revs up, then two low notes'],
+    ['N11', 'infC', 'Infantry ready C', 'Four marching footsteps. IN THE GAME (v6.03, without its note)'],
+    ['N12', 'vehA', 'Vehicle ready A', 'An engine revs up. IN THE GAME (v6.03, without its notes)'],
     ['N13', 'vehB', 'Vehicle ready B', 'A heavy clunk and a hiss of hydraulics, then two notes'],
     ['N14', 'vehC', 'Vehicle ready C', 'Tracks clatter out, then a note'],
-    ['N15', 'crushA', 'Crushed A', 'A sharp crunch'],
+    ['N15', 'crushA', 'Crushed A', 'A sharp crunch. IN THE GAME (v6.03)'],
     ['N16', 'crushB', 'Crushed B', 'A heavy, dull squash'],
     ['N17', 'crushC', 'Crushed C', 'A crack, then a thud'],
   ]],
   ['Weapons', [
-    ['W1', 'rifleA', 'Rifle A', 'Soldier: punchy, with a thump'],
+    ['W1', 'rifleA', 'Rifle A', 'Soldier: punchy, with a thump (in the game until v6.03, now D)'],
     ['W2', 'rifleB', 'Rifle B', 'Soldier: crisper crack'],
     ['W3', 'mg', 'Machine gun', 'Buggy, Bulwark, Machine Gun Turret'],
     ['W4', 'sniper', 'Sniper', 'Sharp crack with a long echo', 'l'],

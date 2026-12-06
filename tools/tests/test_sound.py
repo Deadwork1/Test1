@@ -51,6 +51,20 @@ with sync_playwright() as p:
     check(r['o'] == 1, 'tapping the ground with it selected: Move order B')
     check(r['k'] == 1, 'tapping an enemy: the attack order beep')
     check(r['radio'] == 1, 'a radio message: the crackle')
+    # v6.03 (your picks): Medbay healing, own sounds for infantry and vehicles when trained, crushed infantry
+    r = json.loads(pg.evaluate("""(()=>{ SND.count={}; const x=cam.x, y=cam.y;
+      const m=spawn('medbay',0,x,y+90); m.built=true; m.progress=1; m.hp=m.maxHp; const s=spawn('soldier',0,m.x,m.y); s.hp=10; s.order=null; updateFog(); U(4);
+      const heal=SND.count.heal||0; U(20); const again=SND.count.heal||0;
+      const bar=spawn('barracks',0,x-220,y-60); bar.built=true; bar.progress=1; const f=spawn('factory',0,x+220,y-60); f.built=true; f.progress=1; game.credits[0]=9999;
+      produce(bar,'soldier'); produce(f,'buggy'); U(20*12);
+      return JSON.stringify({heal, again, inf:SND.count.readyInf||0, veh:SND.count.readyVeh||0, old:SND.count.ready||0}); })()"""))
+    check(r['heal'] == 1 and r['again'] == 1, 'a hurt Soldier on your Medbay: one healing shimmer, not repeated while it heals (%s)' % r)
+    check(r['inf'] == 1 and r['veh'] == 1 and r['old'] == 0, 'a Soldier trained: marching steps; a Buggy: an engine rev (%s)' % r)
+    pg.wait_for_timeout(300)
+    r = json.loads(pg.evaluate("""(()=>{ SND.count={}; const x=cam.x, y=cam.y+170;
+      const t=spawn('light',0,x,y); const v=spawn('soldier',1,x+2,y); updateFog(); t.cx=t.x-6; t.cy=t.y; crush(t);   // (a tank rolling over a Soldier)
+      return JSON.stringify({crush:SND.count.crush||0, dead:v.hp<=0, crushed: game.effects.some(f=>f.text==='Crushed!')}); })()"""))
+    check(r['dead'] and r['crush'] >= 1, 'a Light Tank rolls over an enemy Soldier on screen: the crunch (%s)' % r)
     # Sound: Off in Settings, opened from the pause menu (since v6.02)
     pg.click('#btnPause'); pg.wait_for_timeout(100); pg.click('#pmSettings'); pg.wait_for_timeout(100); pg.click('#setSound'); pg.wait_for_timeout(100)
     m = json.loads(pg.evaluate("JSON.stringify({on:SND.on, txt:document.getElementById('setSound').textContent, saved:localStorage.getItem('mini-rts-sound')})"))
