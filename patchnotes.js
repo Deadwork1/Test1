@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.98', date: '6 Dec 2026', title: 'Legion 3: an early warning',
+    changes: [
+      'Legion 3: at 0:15 Command warns you over the radio that Ashen troops are massing in the big wood to your west, so you have time to get ready before the ambush lands.',
+    ],
+  },
+  {
     version: '5.97', date: '2 Dec 2026', title: 'The computer keeps attacking',
     changes: [
       'When a wave is due but too few units are free, the computer takes units off its standing jobs, least important first: outposts, forest posts, hills, Oil Derrick guards, Extractor field guards, then entrance guards (2 always stay, and the HQ guards never go). These jobs used to soak up its whole army, so on Hard the Legion stopped attacking after its first few waves.',

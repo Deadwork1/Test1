@@ -8310,6 +8310,7 @@ const L3_STALKERS = [[880, 430], [1150, 560], [1050, 1150], [1380, 1050]];   // 
 // The opening ambush (v5.90, your calls): at the east edge of the big wood west of your start (about 1,290 away), 3 Soldiers and
 // 3 Rocket Soldiers set off (at L3_AMBUSH_AT) and 2 Buggies 10 s later, so they arrive together (measured: Buggies 11-12 s on the way,
 // infantry 21-25 s). Since your call they set off at 0:35 (Buggies 0:45), arriving about 0:51-0:54. Once all 8 are gone, 2 Buggies and a Light Tank drive in from the bottom-right corner as your reinforcements.
+const L3_WARN_AT = 15;   // (v5.98, your call after a friend lost all 10 starting troops to the ambush: a radio warning about 37 s before it lands)
 const L3_AMBUSH_AT = 35;   // (15 at first; pushed back 20 s, your call, so you can deploy and get going before it lands)
 const L3_AMBUSH = [['soldier', 1410, 1700], ['soldier', 1405, 1640], ['soldier', 1400, 1760], ['rocket', 1420, 1580], ['rocket', 1380, 1670], ['rocket', 1375, 1730],   // in among the trees
   ['buggy', 1475, 1700, 10], ['buggy', 1475, 1760, 10]];   // at the wood's edge (Buggies can't hide), setting off 10 s after the infantry
@@ -8353,6 +8354,7 @@ function legion3Setup(M) {
   cam.x = START[0].x - 150; cam.y = START[0].y; clampCam();
   setObjectives([{ id: 'set', text: 'Set up your base (deploy the Settler)' }, { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
   missionRadio('Command: The Ashen are walled in at the end of this road, in the hills to the north-east. Set up camp and build up.', 2);
+  missionRadio('Command: Scouts report Ashen troops massing in the big wood to your west. They\'ll hit you within the minute. Get ready!', L3_WARN_AT);
   missionRadio('Command: Careful in the forests by the road. Rocket Soldiers are hiding in the trees.', 60);
 }
 function legion3Update(M) {

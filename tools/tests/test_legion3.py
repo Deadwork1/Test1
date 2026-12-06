@@ -35,6 +35,8 @@ with sync_playwright() as p:
         start: [START[0].x, START[0].y], walls: walls.length, gapOpen, b: theirs.filter(isBuilding).map(e=>e.type).sort(), army: theirs.filter(e=>isCombat(e)).length, stalkers, kinds, tip, tipHidden, road, roadNear }); })()"""))
     print(r)
     check(r['map'] == 'legion3' and r['cash'] == 1500, 'its own map, $1,500')
+    w = json.loads(pg.evaluate("(()=>{ const r=game.mission.radio.find(x=>x.text.includes('massing')); const before=!!(r&&r.shown); U(20*5); const amb=game.mission.ambush.map(byId).filter(u=>u&&u.hp>0&&u.order&&u.order.type==='attack').length; return JSON.stringify({at:r&&r.at, before, after:!!(r&&r.shown), t:Math.round(game.mission.t), moving:amb}); })()"))
+    check(w['at'] == 15 and not w['before'] and w['after'] and w['moving'] == 0, 'v5.98: the ambush warning comes over the radio at 0:15, before the ambush sets off (%s)' % w)
     check(r['units'].count('soldier') == 5 and r['units'].count('grenadier') == 5 and 'settler' in r['units'], 'a Settler, 5 Soldiers and 5 Grenadiers')
     check(r['settlerAt'] and abs(r['settlerAt'][0] - r['start'][0]) < 120 and abs(r['settlerAt'][1] - r['start'][1]) < 120, 'the Settler drives in from the bottom-right corner to the start (%s)' % r['settlerAt'])
     check(r['walls'] >= 15 and r['gapOpen'], 'the Ashen wall (%d pieces) with the gap for the road' % r['walls'])
