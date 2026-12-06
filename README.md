@@ -58,3 +58,7 @@ A small real-time strategy game inspired by classic 90s RTS games, built step by
 - `game.js` – all game logic (balance numbers are at the top)
 - `patchnotes.js` – the patch notes shown on the start screen (add new releases at the top)
 - `manifest.webmanifest`, `sw.js`, `icons/` – make it installable as a phone app
+
+## Contributors
+- **Deadwork1** – creator: game design, missions, maps and playtesting.
+- **ChinITRepo** (Chin) – quality-of-life and phone fixes: keeping a save that fails to load, scrolling and wrapping menus, safe areas, touch handling, canvas resizing (v6.01). Works from the fork ChinITRepo/Test1.
