@@ -45,6 +45,8 @@
     background: rgba(0,0,0,.7); flex-direction: column; gap: 14px; text-align: center; padding: 20px; }
   #overlay h1, #pauseMenu h1 { margin: 0; font-size: 32px; }
   #pauseMenu .col { display: flex; flex-direction: column; gap: 10px; min-width: 220px; }
+  #pmVolRow { display: flex; align-items: center; gap: 10px; justify-content: center; font-size: 15px; opacity: .9; }
+  #pmVolRow input { width: 140px; accent-color: #ffd86b; }
   button.danger { background: #6b2020; border-color: #e06060; }
   #clock { font-variant-numeric: tabular-nums; color: #d8e4cf; }
   #results { background: rgba(10,16,8,.85); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
@@ -234,6 +236,8 @@
     <button id="pmMenu" class="ghost">Exit Game</button>
     <button id="pmNotes" class="ghost">Patch notes</button>
     <button id="pmReport" class="ghost">Save game report</button>
+    <button id="pmSound" class="ghost">Sound: On</button>
+    <label id="pmVolRow">Volume <input id="pmVol" type="range" min="0" max="100" value="70"></label>
   </div>
 </div>
 

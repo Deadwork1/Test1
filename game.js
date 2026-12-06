@@ -1302,6 +1302,142 @@ const earn = (team, n) => { game.credits[team] += n; if (game.stats[team]) game.
 // Pay as it builds (v5.86, your call): buildings, turrets and units cost nothing up front; their price drains from your money
 // as the build or training bar fills ($1 at a time on the counter), and the bar waits whenever the money runs out. payStep pays
 // for the next bit of progress and says whether it could (all or nothing for that sliver, so nothing is ever taken that isn't used).
+// ---------- Sound (v5.99, your picks from the sound test page: Rifle A, Tank cannon B, Select B, Move order B) ----------
+// Every sound is made in code with the Web Audio API (no sound files). Battle sounds come from where they happen: loud on
+// screen, fading out just past its edges, panned left or right, and only where you can see (spectating: everywhere).
+// Sound on/off and volume are in the pause menu and kept on the phone ('mini-rts-sound').
+const SND = { on: true, vol: 0.7, count: {} };   // (count: how many of each played, for the tests)
+try { const v = JSON.parse(localStorage.getItem('mini-rts-sound') || 'null'); if (v) { SND.on = v.on !== false; if (typeof v.vol === 'number') SND.vol = v.vol; } } catch (err) {}
+function saveSound() { try { localStorage.setItem('mini-rts-sound', JSON.stringify({ on: SND.on, vol: SND.vol })); } catch (err) {} }
+let actx = null, sMaster = null, sNoise = null, sLive = 0;
+const sLast = {};
+function soundUnlock() {   // browsers only allow sound after a tap: the first one sets it up
+  if (typeof navigator !== 'undefined' && navigator.webdriver && !window.SFX_TEST) return;   // (the test scripts and the simulator play silently)
+  try {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = new AC();
+      const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
+      sMaster = actx.createGain(); sMaster.gain.value = SND.vol; sMaster.connect(comp); comp.connect(actx.destination);
+      sNoise = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+      const d = sNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (actx.state === 'suspended') actx.resume();
+  } catch (err) { actx = null; }
+}
+if (typeof document !== 'undefined') {
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, soundUnlock, { passive: true });
+  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('button')) { soundUnlock(); sfx('tap'); } });   // (a tiny click on every button)
+}
+function setSoundVol(v) { SND.vol = v; if (sMaster) sMaster.gain.value = v; saveSound(); }
+const SFX_GAP = { rifle: 0.045, mg: 0.09, sniper: 0.1, cannon: 0.08, heavy: 0.12, artyFire: 0.12, rocket: 0.07, lob: 0.1, flame: 0.2, zap: 0.2, sam: 0.2,
+  hit: 0.06, boomS: 0.07, shellBoom: 0.08, boomL: 0.1, building: 0.3, napalm: 0.5, select: 0.05, order: 0.05, attack: 0.05, place: 0.1, built: 0.3,
+  ready: 0.2, nomoney: 8, sell: 0.2, tap: 0.04, radio: 0.5, alarm: 30, reinf: 1, win: 1, lose: 1 };
+function sOut(g, pan) {   // a gain node into the master, panned
+  const n = actx.createGain(); n.gain.value = 0;
+  if (pan && actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = pan; n.connect(p); p.connect(sMaster); } else n.connect(sMaster);
+  return n;
+}
+function sEnv(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+function sDone(n) { sLive++; n.onended = () => { sLive--; }; }
+function sNz(P, o) {   // filtered noise burst
+  const t = P.t + (o.at || 0), s = actx.createBufferSource(); s.buffer = sNoise; s.loop = true;
+  const f = actx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f, t); f.Q.value = o.q || 1;
+  if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+  const g = sOut(P.g, P.pan); sEnv(g, t, o.a || 0.002, (o.gain || 0.5) * P.g, o.dur);
+  s.connect(f); f.connect(g); s.start(t, Math.random()); s.stop(t + (o.a || 0) + o.dur + 0.05); sDone(s); return g;
+}
+function sTn(P, o) {   // a tone
+  const t = P.t + (o.at || 0), osc = actx.createOscillator(); osc.type = o.wave || 'sine';
+  osc.frequency.setValueAtTime(o.f, t); if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+  const g = sOut(P.g, P.pan); sEnv(g, t, o.a || 0.003, (o.gain || 0.3) * P.g, o.dur);
+  osc.connect(g); osc.start(t); osc.stop(t + (o.a || 0) + o.dur + 0.05); sDone(osc); return osc;
+}
+const sR = (a, b) => a + Math.random() * (b - a);
+const SOUNDS = {
+  rifle: P => { sNz(P, { dur: 0.09, type: 'bandpass', f: 1800, q: 0.8, gain: 0.7 }); sTn(P, { dur: 0.05, f: 160, f2: 60, gain: 0.4 }); },
+  mg: P => { for (let i = 0; i < 6; i++) { const at = i * 0.075; sNz(P, { at, dur: 0.05, type: 'bandpass', f: sR(1300, 1700), gain: 0.55 }); sTn(P, { at, dur: 0.03, f: 120, f2: 60, gain: 0.25 }); } },
+  sniper: P => { sNz(P, { dur: 0.04, type: 'highpass', f: 3000, gain: 0.9 }); sNz(P, { dur: 0.9, type: 'bandpass', f: 700, f2: 250, q: 0.7, gain: 0.25, a: 0.01 }); sTn(P, { dur: 0.12, f: 220, f2: 50, gain: 0.4 }); },
+  cannon: P => { sNz(P, { dur: 0.06, type: 'bandpass', f: 2200, gain: 0.7 }); sNz(P, { at: 0.01, dur: 0.9, type: 'lowpass', f: 600, f2: 80, gain: 0.8 }); sTn(P, { dur: 0.5, wave: 'triangle', f: 90, f2: 30, gain: 0.6 }); },
+  heavy: P => { for (const at of [0, 0.16]) { sNz(P, { at, dur: 0.9, type: 'lowpass', f: 650, f2: 60, gain: 1 }); sTn(P, { at, dur: 0.7, f: 70, f2: 24, gain: 0.9 }); sTn(P, { at, dur: 0.5, wave: 'triangle', f: 45, f2: 22, gain: 0.5 }); } },
+  artyFire: P => { sNz(P, { dur: 0.7, type: 'lowpass', f: 900, f2: 90, gain: 0.8 }); sTn(P, { dur: 0.4, f: 80, f2: 30, gain: 0.6 }); sTn(P, { at: 0.1, dur: 1, f: 1500, f2: 700, gain: 0.08, a: 0.2 }); },
+  rocket: P => { sNz(P, { dur: 0.7, type: 'bandpass', f: 500, f2: 3000, q: 1.5, gain: 0.5, a: 0.03 }); sTn(P, { dur: 0.5, wave: 'sawtooth', f: 180, f2: 420, gain: 0.08, a: 0.02 }); },
+  lob: P => { sTn(P, { dur: 0.08, f: 300, f2: 120, gain: 0.4 }); sNz(P, { dur: 0.06, type: 'bandpass', f: 900, gain: 0.3 }); },
+  flame: P => {
+    const g = sNz(P, { dur: 1.2, type: 'lowpass', f: 900, q: 0.5, gain: 0.55, a: 0.12 });
+    const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 13; lg.gain.value = 0.18 * P.g; lfo.connect(lg); lg.connect(g.gain); lfo.start(P.t); lfo.stop(P.t + 1.3); sDone(lfo);
+    for (let i = 0; i < 6; i++) sNz(P, { at: sR(0.1, 1.1), dur: 0.03, type: 'highpass', f: 3500, gain: 0.15 });
+  },
+  zap: P => { sTn(P, { dur: 0.3, wave: 'sawtooth', f: 2200, f2: 90, gain: 0.35 }); sNz(P, { dur: 0.2, type: 'highpass', f: 2000, gain: 0.3 }); },
+  sam: P => { for (let i = 0; i < 3; i++) sTn(P, { at: i * 0.12, dur: 0.06, wave: 'square', f: 1760, gain: 0.08 }); sNz(P, { at: 0.4, dur: 0.9, type: 'bandpass', f: 800, f2: 4000, q: 2, gain: 0.5, a: 0.02 }); },
+  hit: P => { sNz(P, { dur: 0.45, type: 'lowpass', f: 1600, f2: 140, gain: 0.5 }); sTn(P, { dur: 0.25, f: 85, f2: 40, gain: 0.35 }); },
+  boomS: P => { sNz(P, { dur: 0.7, type: 'lowpass', f: 1800, f2: 120, gain: 0.9 }); sTn(P, { dur: 0.4, f: 80, f2: 35, gain: 0.6 }); },
+  shellBoom: P => { sNz(P, { dur: 0.9, type: 'lowpass', f: 1500, f2: 90, gain: 1 }); sTn(P, { dur: 0.5, f: 70, f2: 30, gain: 0.7 }); },
+  boomL: P => {
+    sNz(P, { dur: 1.8, type: 'lowpass', f: 1400, f2: 60, gain: 1, a: 0.01 }); sTn(P, { dur: 1, f: 60, f2: 25, gain: 0.8 });
+    for (let i = 0; i < 8; i++) sNz(P, { at: sR(0.2, 1.5), dur: sR(0.02, 0.06), type: 'bandpass', f: sR(1500, 4000), q: 3, gain: sR(0.1, 0.3) });
+  },
+  building: P => {
+    SOUNDS.boomL(P); sNz(P, { at: 0.3, dur: 2.2, type: 'lowpass', f: 300, f2: 60, gain: 0.6, a: 0.4 });
+    for (let i = 0; i < 6; i++) sNz(P, { at: sR(0.6, 2.2), dur: 0.08, type: 'bandpass', f: sR(300, 900), q: 4, gain: 0.3 });
+  },
+  napalm: P => {
+    const t = P.t, s = actx.createBufferSource(); s.buffer = sNoise; s.loop = true; const f = actx.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1200, t + 1.4); f.frequency.linearRampToValueAtTime(250, t + 3);
+    const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.8 * P.g, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 3);
+    let tail = g; if (actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.setValueAtTime(-0.9, t); p.pan.linearRampToValueAtTime(0.9, t + 3); g.connect(p); tail = p; }
+    s.connect(f); f.connect(g); tail.connect(sMaster); s.start(t); s.stop(t + 3.1); sDone(s);
+    for (let i = 0; i < 4; i++) sNz(P, { at: 1.6 + i * 0.25, dur: 1.4, type: 'lowpass', f: 700, f2: 200, gain: 0.5, a: 0.1 });
+  },
+  select: P => { sTn(P, { dur: 0.12, f: 740, f2: 990, gain: 0.25 }); },
+  order: P => { sNz(P, { dur: 0.05, type: 'bandpass', f: 2500, q: 2, gain: 0.25 }); sTn(P, { dur: 0.1, wave: 'triangle', f: 600, f2: 420, gain: 0.25 }); },
+  attack: P => { sTn(P, { dur: 0.07, wave: 'square', f: 520, gain: 0.09 }); sTn(P, { at: 0.08, dur: 0.07, wave: 'square', f: 520, gain: 0.09 }); },
+  place: P => { sTn(P, { dur: 0.25, f: 120, f2: 50, gain: 0.6 }); sNz(P, { dur: 0.15, type: 'bandpass', f: 500, q: 2, gain: 0.4 }); sNz(P, { at: 0.09, dur: 0.1, type: 'bandpass', f: 1600, q: 5, gain: 0.25 }); },
+  built: P => { [523, 659, 784, 1047].forEach((f, i) => sTn(P, { at: i * 0.09, dur: 0.25, wave: 'triangle', f, gain: 0.2 })); },
+  ready: P => { sTn(P, { dur: 0.12, wave: 'triangle', f: 660, gain: 0.22 }); sTn(P, { at: 0.13, dur: 0.2, wave: 'triangle', f: 990, gain: 0.22 }); },
+  nomoney: P => { sTn(P, { dur: 0.18, wave: 'square', f: 140, gain: 0.12 }); sTn(P, { at: 0.24, dur: 0.18, wave: 'square', f: 120, gain: 0.12 }); },
+  sell: P => { [1568, 2093].forEach((f, i) => sTn(P, { at: i * 0.07, dur: 0.18, f, gain: 0.15 })); sNz(P, { dur: 0.12, type: 'highpass', f: 5000, gain: 0.08 }); },
+  tap: P => { sTn(P, { dur: 0.03, wave: 'triangle', f: 1800, gain: 0.15 }); },
+  radio: P => { for (let i = 0; i < 9; i++) sNz(P, { at: i * 0.035 + sR(0, 0.02), dur: 0.025, type: 'bandpass', f: sR(1500, 3000), q: 2, gain: sR(0.15, 0.35) }); sTn(P, { at: 0.36, dur: 0.12, f: 1200, gain: 0.15 }); },
+  alarm: P => { for (let i = 0; i < 6; i++) sTn(P, { at: i * 0.22, dur: 0.2, wave: 'square', f: i % 2 ? 660 : 880, gain: 0.09 }); },
+  reinf: P => { [392, 523, 659, 784].forEach((f, i) => sTn(P, { at: i * 0.13, dur: 0.3, wave: 'sawtooth', f, gain: 0.07 })); },
+  win: P => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => sTn(P, { at: i * 0.16, dur: i > 3 ? 0.5 : 0.18, wave: 'triangle', f, gain: 0.2 })); },
+  lose: P => { [392, 349, 311, 262].forEach((f, i) => sTn(P, { at: i * 0.3, dur: 0.4, wave: 'triangle', f, gain: 0.2 })); },
+};
+// Play a sound. With a map position (x, y) it's a battle sound: heard only near the screen and where you can see.
+// Without one it's an interface sound, always at full volume.
+function sfx(name, x, y, gain = 1) {
+  if (!SND.on || !actx || actx.state !== 'running' || !SOUNDS[name]) return false;
+  if (name !== 'tap' && (typeof game === 'undefined' || !game || game.paused || (game.over && name !== 'win' && name !== 'lose'))) return false;
+  let g = gain, pan = 0;
+  if (x !== undefined) {
+    if (!game.spectate && !visibleAt(x, y, 0)) return false;
+    const s = scale(), sx = (x - cam.x) * s + scr.w / 2, sy = (y - cam.y) * s + scr.h / 2;
+    const off = Math.hypot(Math.max(0, -sx, sx - scr.w), Math.max(0, -sy, sy - scr.h)) / Math.max(scr.w, scr.h, 1);
+    if (off > 0.5) return false;
+    g *= (1 - off / 0.5) ** 2 * Math.min(1, 0.6 + 0.4 * cam.zoom);
+    pan = Math.max(-0.8, Math.min(0.8, (sx / Math.max(1, scr.w) * 2 - 1) * 0.8));
+    if (g < 0.03) return false;
+  }
+  const now = actx.currentTime;
+  if (now - (sLast[name] ?? -99) < (SFX_GAP[name] || 0.05)) return false;   // (a big fight doesn't play every shot)
+  if (sLive > 160) return false;
+  sLast[name] = now;
+  try { SOUNDS[name]({ t: now + 0.01, g, pan }); } catch (err) { return false; }
+  SND.count[name] = (SND.count[name] || 0) + 1;
+  return true;
+}
+const sfxUI = name => { if (!game || !game.spectate) sfx(name); };   // (your own interface sounds: not while spectating)
+function sfxEvery(e, name, gap, x, y) {   // a unit that fires many times a second (machine guns, flamethrowers) plays its burst once per gap
+  if ((e.sfxT || 0) > game.time) return;
+  if (sfx(name, x, y)) e.sfxT = game.time + gap;
+}
+function sfxDeath(e) {
+  if (e.deployed || e.sold) return;
+  if (isBuilding(e)) sfx(isWallType(e.type) ? 'boomS' : isTurretType(e.type) || isDefenceType(e.type) ? 'boomL' : 'building', e.x, e.y, isWallType(e.type) ? 0.6 : 1);
+  else if (!isInfantry(e)) sfx(['buggy', 'bike', 'extractor'].includes(e.type) ? 'boomS' : 'boomL', e.x, e.y);
+}
+
 function payStep(team, price, fraction) {
   const need = price * fraction;
   if (need <= 0) return true;
@@ -1355,6 +1491,7 @@ const canHit = (e, t) => t.air ? !!(e.type === 'rocket' || STATS[e.type].antiAir
 function hurt(t, amount, srcType, srcTeam) {
   if (amount <= 0 || t.hp <= 0) return;
   if (t.type === 'veil') t.revealT = Math.max(t.revealT || 0, 2);   // (taking a hit gives the Veil away for 2 s, v5.76)
+  if (t.team === 0 && srcTeam === 1 && isBuilding(t) && !isWallType(t.type)) sfxUI('alarm');   // (your base under attack: at most every 30 s)
   if (game.track && srcType && (srcTeam === 0 || srcTeam === 1) && (t.team === 0 || t.team === 1) && t.team !== srcTeam) {
     const h = game.track.hits[srcTeam], k = h[srcType] || (h[srcType] = { kills: 0, killValue: 0, damageValue: 0 });
     k.damageValue += Math.min(amount, t.hp) / t.maxHp * (COST[t.type] || 0);
@@ -1725,12 +1862,14 @@ function placeBuilding(team, type, x, y, vertical) {
     if (game.credits[team] < COST.gate || !canPlaceWallPiece(team, 'gate', g.x, g.y, g.vertical)) return false;
     spend(team, COST.gate); game.stats[team].walls++;
     const e = spawn('gate', team, g.x, g.y); e.vertical = g.vertical; bldDirty = true;
+    if (team === 0) sfxUI('place');
     return true;
   }
   if ((countsAsConstruction(type) && !canStartBuilding(team)) || !canPlace(team, type, x, y)) return false;   // (no money needed to start since v5.86: it's paid as it goes up)
   if (!isWallType(type)) game.stats[team].buildings++;
   if (game.track && game.track.built) { const m = game.track.built[team]; m[type] = (m[type] || 0) + 1; }   // (which buildings, for the game report, v5.83)
   const nb = spawn(type, team, x, y); nb.payFor = COST[type];
+  if (team === 0) sfxUI('place');
   aiCommit(team, COST[type]);
   return true;
 }
@@ -2109,7 +2248,7 @@ function update(dt) {
   for (const e of game.ents) {
     if (e.team === NEUTRAL) { e.hp = e.maxHp * (e.ruin ? RUIN_HP : 1); continue; }   // neutral buildings can't be hurt (ruins stay as battered as they are)
     if (e.type === 'derrick' && e.hp <= 0) {
-      game.effects.push({ kind: 'boom', x: e.x, y: e.y, t: 0, big: true });
+      game.effects.push({ kind: 'boom', x: e.x, y: e.y, t: 0, big: true }); sfx('boomL', e.x, e.y);
       game.effects.push({ kind: 'text', x: e.x, y: e.y - 34, text: 'Derrick knocked out', t: 0, color: '#e7e5e4' });
       e.team = NEUTRAL; e.hp = e.maxHp; e.payT = 0; e.takenAt = undefined; e.target = null;
       game.ai.known.delete(e.id); bldDirty = true;
@@ -2117,7 +2256,7 @@ function update(dt) {
     }
     if (e.ruin && e.hp <= 0 && !e.sold) {   // a ruined base's building isn't destroyed: it falls back into a neutral ruin, ready to be taken again
       const was = e.team;
-      game.effects.push({ kind: 'boom', x: e.x, y: e.y, t: 0, big: true });
+      game.effects.push({ kind: 'boom', x: e.x, y: e.y, t: 0, big: true }); sfx('building', e.x, e.y);
       if (was === 0 || visibleAt(e.x, e.y)) game.effects.push({ kind: 'text', x: e.x, y: e.y - 34, text: was === 0 ? 'Ruin lost' : 'Ruin knocked out', t: 0, color: '#e7e5e4' });
       if (was === 0 || was === 1) { game.stats[was].buildingsLost++; game.stats[1 - was].destroyed++; }
       creditKill(e);
@@ -2137,6 +2276,7 @@ function update(dt) {
       game.selected.delete(e.id);
       if (isBuilding(e)) bldDirty = true;
       if (!e.deployed) game.effects.push({ kind: 'boom', x: e.x, y: e.y, t: 0, big: e.type !== 'soldier' && e.type !== 'buggy' && e.type !== 'bike' });
+      sfxDeath(e);
     }
   }
   for (const e of blasts) fuelBlast(e);
@@ -2161,6 +2301,7 @@ function update(dt) {
       if (d <= g.r) { hurt(o, g.dmg * (1 - 0.5 * d / g.r) * mult * (own ? FRIENDLY_SPLASH : 1), g.srcType, g.team); if (g.src && isUnit(o) && !own) { o.hitBy = g.src; o.hitAt = game.time; } }
     }
     game.effects.push({ kind: 'blast', x: g.x, y: g.y, r: g.r, t: 0, big: !!g.shell });
+    sfx(g.shell ? 'shellBoom' : 'boomS', g.x, g.y);
   }
   game.grenades = game.grenades.filter(g => !g.done);
   // rockets in flight: home in on the target and hit hard (double vs vehicles & buildings, weak vs infantry)
@@ -2186,6 +2327,7 @@ function update(dt) {
         }
       }
       game.effects.push({ kind: 'blast', x: r.tx, y: r.ty, r: 16, t: 0 });
+      sfx('hit', r.tx, r.ty);
     } else { r.x += dx / d * step; r.y += dy / d * step; }
   }
   game.rockets = game.rockets.filter(r => !r.done);
@@ -2516,6 +2658,7 @@ function fireShot(e, t, s) {
     e.revealT = e.type === 'stalker' && terrainAt(e.x, e.y) === T.FOREST ? 0 : (s.reveal || 1.5);   // firing gives away your position (snipers only briefly; a Stalker in a forest not at all, v5.75)
     t.hitBy = e.id; t.hitAt = game.time;   // who shot it (so the owner's units nearby can deal with it, and the computer's Extractors can run the shooter down)
     if (s.rocket) {   // rocket: flies fast and homes in, so it's hard to dodge
+      sfx('rocket', e.x, e.y);
       for (let k = 0; k < (s.rockets || 1); k++) {   // (the Rocket Bike fires one from each pod, v5.74)
         const side = s.rockets > 1 ? (k ? 5 : -5) : 0, px = -Math.sin(e.facing) * side, py = Math.cos(e.facing) * side;
         game.rockets.push({ x: e.x + Math.cos(e.facing) * 12 + px, y: e.y + Math.sin(e.facing) * 12 + py, target: t.id, tx: t.x, ty: t.y, team: e.team, dmg: s.dmg, life: 1.5, fromX: e.x, fromY: e.y, src: e.id, srcType: e.type });
@@ -2523,6 +2666,7 @@ function fireShot(e, t, s) {
       e.throwT = 0.2;
     } else if (s.siege) {   // artillery shell: a long, high arc that lands near (not exactly on) the target (the Rocket Launcher fires a salvo of them, v5.69)
       const sp = isBuilding(t) && !s.salvo ? 0 : s.spread;
+      sfx(s.salvo ? 'rocket' : 'artyFire', e.x, e.y);
       for (let k = 0; k < (s.salvo || 1); k++) {   // (each one of a salvo leaves s.salvoGap after the last; the Rocket Launcher's pair from its left and right rails, v5.72)
         const side = s.salvo ? (k % 2 ? 1 : -1) * 5 : 0, px = -Math.sin(e.turret) * side, py = Math.cos(e.turret) * side;
         game.grenades.push({ x0: e.x + Math.cos(e.turret) * 26 + px, y0: e.y + Math.sin(e.turret) * 26 + py, x: t.x + (Math.random() - .5) * 2 * sp, y: t.y + (Math.random() - .5) * 2 * sp,
@@ -2531,16 +2675,22 @@ function fireShot(e, t, s) {
       game.effects.push({ kind: 'blast', x: e.x + Math.cos(e.turret) * (s.salvo ? 30 : 52), y: e.y + Math.sin(e.turret) * (s.salvo ? 30 : 52), r: 9, t: 0 });   // muzzle blast
     } else if (s.flame) {   // a jet of fire (v5.69): burns the target, scorches anyone right beside it, and sets trees alight
       const mult = isInfantry(t) ? s.vsInfantry : isBuilding(t) ? s.vsBuilding : s.vsVehicle;
+      sfxEvery(e, 'flame', 1, e.x, e.y);
       hurt(t, s.dmg * mult, e.type, e.team);
       for (const o of game.ents) if (o !== t && o.team !== e.team && o.team !== NEUTRAL && isUnit(o) && !o.air && o.hp > 0 && Math.hypot(o.x - t.x, o.y - t.y) < 18) hurt(o, s.dmg * 0.5 * (isInfantry(o) ? s.vsInfantry : s.vsVehicle), e.type, e.team);
       const aim = s.tank ? e.turret : e.facing;
       game.effects.push({ kind: 'flame', x: e.x + Math.cos(aim) * (e.r + 4), y: e.y + Math.sin(aim) * (e.r + 4), x2: t.x, y2: t.y, t: 0, big: !!s.tank });
       igniteAt(t.x, t.y, e.team);
     } else if (s.splash) {   // grenade: flies for a moment, so fast targets can dodge it
+      sfx('lob', e.x, e.y);
       game.grenades.push({ x0: e.x, y0: e.y, x: t.x + (Math.random() - .5) * 10, y: t.y + (Math.random() - .5) * 10,
                            t: 0, dur: s.flight, team: e.team, dmg: s.dmg, r: s.splash, src: e.id, srcType: e.type });
       e.throwT = 0.25;
     } else {
+      if (s.tank) sfx(e.type === 'heavy' ? 'heavy' : 'cannon', e.x, e.y);
+      else if (e.type === 'sniper') sfx('sniper', e.x, e.y);
+      else if (s.cooldown <= 0.3) sfxEvery(e, 'mg', 0.45, e.x, e.y);
+      else sfx('rifle', e.x, e.y);
       hurt(t, s.dmg * (isInfantry(t) ? 1 : isBuilding(t) ? (s.vsBuilding || 1) : (s.vsVehicle || 1)) * armour(e.type, t) * uphill(e.x, e.y, t) * (e.type === 'stalker' && terrainAt(e.x, e.y) === T.FOREST ? 1.5 : 1), e.type, e.team);
       if (s.tank) {   // shell burst: also nicks enemy infantry right next to the target (quarter damage)
         game.effects.push({ kind: 'blast', x: t.x, y: t.y, r: e.type === 'heavy' ? 18 : 13, t: 0 });
@@ -2692,15 +2842,20 @@ function villagersJoin(derrick, team) {
   if (team === 0 || visibleAt(derrick.x, derrick.y)) game.effects.push({ kind: 'text', x: derrick.x, y: derrick.y - 50, text: team === 0 ? 'The villagers join you!' : 'The villagers join the enemy', t: 0, color: team === 0 ? '#7dff7d' : '#ff6b6b' });
 }
 
+function moneyStall(e) {   // your building or Barracks has just stopped for want of money: a low buzz (at most every 8 s)
+  if (e.team === 0 && !e.sfxStall) { e.sfxStall = true; sfxUI('nomoney'); }
+}
 function updateBuilding(e, dt) {
   const s = STATS[e.type];
   if (!e.built) {   // construction happens on its own
     if (e.hold) return;   // (the computer has put it on hold while it restarts its economy, v5.88)
-    if (e.payFor && !payStep(e.team, e.payFor, Math.min(dt / (s.buildTime * slowOf(e)), 1 - e.progress))) return;   // (out of money: it waits, v5.86)
+    if (e.payFor && !payStep(e.team, e.payFor, Math.min(dt / (s.buildTime * slowOf(e)), 1 - e.progress))) { moneyStall(e); return; }   // (out of money: it waits, v5.86)
+    e.sfxStall = false;
     e.progress += dt / (s.buildTime * slowOf(e));
     e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.9 * dt / (s.buildTime * slowOf(e)));
     if (e.progress >= 1) {
       e.progress = 1; e.built = true;
+      if (e.team === 0) sfxUI('built');
       // every refinery comes with one free extractor (the computer's only while it's under its Extractor limit, v5.61: expanding used to take Hard past it)
       if (e.type === 'refinery' && !(aiSide(e.team) && game.ents.filter(x => x.team === e.team && x.type === 'extractor').length >= diff().extractors)) releaseUnit(e, 'extractor');
     }
@@ -2711,11 +2866,13 @@ function updateBuilding(e, dt) {
   if (e.hold) return;   // (on hold while the computer restarts its economy, v5.88)
   const tt = TRAIN_TIME[e.qTypes[0]] * slowOf(e), part = Math.min(dt, Math.max(0, tt - e.trainT)) / tt;
   const price = COST[e.qTypes[0]], pay = Math.min(part, Math.max(0, price - (e.qPaid || 0)) / price);   // (never more than its price in all, v5.88: a lost Power Plant slows training part way and used to charge it again)
-  if (!payStep(e.team, price, pay)) return;   // (paid as it trains, v5.86: out of money, the bar waits)
+  if (!payStep(e.team, price, pay)) { moneyStall(e); return; }   // (paid as it trains, v5.86: out of money, the bar waits)
+  e.sfxStall = false;
   e.qPaid = (e.qPaid || 0) + price * pay;
   e.trainT += dt;
   if (e.trainT >= tt) {
     e.trainT = 0; e.queue--; e.qPaid = 0;
+    if (e.team === 0) sfxUI('ready');
     releaseUnit(e, e.qTypes.shift());
   }
 }
@@ -2754,6 +2911,8 @@ function updateTower(e, dt) {
   e.aim = Math.atan2(t.y - e.y, t.x - e.x);
   if (e.cooldown > 0) return;
   e.cooldown = s.cooldown;
+  if (e.type === 'sam') sfx('sam', e.x, e.y); else if (e.type === 'missile') sfx('rocket', e.x, e.y); else if (e.type === 'laser') sfx('zap', e.x, e.y);
+  else if (e.type === 'cannon') sfx('cannon', e.x, e.y); else sfxEvery(e, 'mg', 0.45, e.x, e.y);
   if (e.type === 'sam') {   // a homing missile
     game.rockets.push({ x: e.x, y: e.y - 8, target: t.id, tx: t.x, ty: t.y, team: e.team, dmg: s.dmg, life: 2, fromX: e.x, fromY: e.y, src: e.id, srcType: e.type });
     e.fired = game.time;
@@ -2808,6 +2967,7 @@ function heliFire(e, t) {
   e.facing = Math.atan2(t.y - e.y, t.x - e.x);
   if (e.cooldown > 0 || e.ammo <= 0) return;
   e.cooldown = s.cooldown; e.ammo--; e.side = -(e.side || 1);   // missiles leave from alternate sides
+  sfx('rocket', e.x, e.y);
   const px = -Math.sin(e.facing) * 7 * e.side, py = Math.cos(e.facing) * 7 * e.side;
   game.rockets.push({ x: e.x + px, y: e.y - e.alt * HELI_LIFT + py, target: t.id, tx: t.x, ty: t.y, team: e.team, dmg: s.dmg, life: 1.5, fromX: e.x, fromY: e.y, src: e.id, srcType: e.type });
   t.hitBy = e.id; t.hitAt = game.time;
@@ -4161,6 +4321,7 @@ function updateNapalm(dt) {
   for (const st of game.strikes) {
     st.t += dt;
     const burn = st.t - NAPALM_DELAY;
+    if (burn >= 0 && !st.sfx) { st.sfx = true; sfx('napalm', (st.x1 + st.x2) / 2, (st.y1 + st.y2) / 2); }
     if (burn < 0 || burn > NAPALM_BURN) continue;
     const lit = Math.min(1, burn / NAPALM_FLIGHT);   // the fire spreads along the strip as the plane passes
     const ex = st.x1 + (st.x2 - st.x1) * lit, ey = st.y1 + (st.y2 - st.y1) * lit, seg = { x1: st.x1, y1: st.y1, x2: ex, y2: ey };
@@ -7473,7 +7634,7 @@ function endPointer(ev, cancelled) {
   if (input.mode === 'box' && input.box) {
     const b = input.box;
     const inside = game.ents.filter(e => e.team === 0 && isUnit(e) && e.x >= b.x1 && e.x <= b.x2 && e.y >= b.y1 && e.y <= b.y2);
-    if (inside.length) game.selected = new Set(inside.map(e => e.id));
+    if (inside.length) { game.selected = new Set(inside.map(e => e.id)); sfxUI('select'); }
     input.boxMode = false;
   }
   input.box = null;
@@ -7558,7 +7719,16 @@ function tryPlace() {
   if (p && p.ghost && placeBuilding(0, p.type, p.ghost.x, p.ghost.y, p.ghost.vertical)) game.placing = null;
 }
 
-function handleTap(x, y) {
+function handleTap(x, y) {   // (v5.99: with a sound for a new selection, a move order or an attack order)
+  const before = [...game.selected], orders = new Map(before.map(id => byId(id)).filter(Boolean).map(u => [u.id, u.order])), fx = game.effects.length;
+  handleTapIn(x, y);
+  if (game.spectate || game.paused) return;
+  const red = game.effects.slice(fx).some(f => f.kind === 'marker' && f.color === '#ff6b6b');
+  const ordered = [...orders].some(([id, o]) => { const u = byId(id); return u && u.order !== o; });
+  const now = [...game.selected], changed = now.length !== before.length || now.some(id => !before.includes(id));
+  if (red) sfx('attack'); else if (ordered) sfx('order'); else if (changed && now.length) sfx('select');
+}
+function handleTapIn(x, y) {
   if (game.spectate) return;   // (spectating: just watching, v5.77)
   if (game.paused) return;
 
@@ -7785,6 +7955,7 @@ function sellBuilding(b) {
   if (!canSell(b)) return false;
   const value = sellValue(b);
   earn(b.team, value);
+  if (b.team === 0) sfxUI('sell');
   if (b.team === 0 || game.spectate || visibleAt(b.x, b.y, 0)) game.effects.push({ kind: 'text', x: b.x, y: b.y - 20, text: 'Sold +$' + value, t: 0, color: '#ffd86b' });
   game.effects.push({ kind: 'dust', x: b.x, y: b.y, t: 0 });
   b.hp = 0; b.deployed = true; b.sold = true;   // removed this frame, without an explosion
@@ -7816,7 +7987,15 @@ ui.all.addEventListener('click', () => {
   game.selected = new Set(soldiers.map(e => e.id));
 });
 // ---------- Pause menu ----------
-const pm = { menu: $('pauseMenu'), resume: $('pmResume'), restart: $('pmRestart'), toMenu: $('pmMenu'), notes: $('pmNotes'), report: $('pmReport') };
+const pm = { menu: $('pauseMenu'), resume: $('pmResume'), restart: $('pmRestart'), toMenu: $('pmMenu'), notes: $('pmNotes'), report: $('pmReport'), sound: $('pmSound'), vol: $('pmVol') };
+// Sound on/off and volume (v5.99), kept on the phone
+function showSoundSetting() { if (!pm.sound) return; pm.sound.textContent = 'Sound: ' + (SND.on ? 'On' : 'Off'); pm.sound.classList.toggle('on', SND.on); pm.vol.value = Math.round(SND.vol * 100); pm.vol.disabled = !SND.on; }
+if (pm.sound) {
+  pm.sound.addEventListener('click', () => { SND.on = !SND.on; saveSound(); showSoundSetting(); });
+  pm.vol.addEventListener('input', () => setSoundVol(pm.vol.value / 100));
+  pm.vol.addEventListener('change', () => { const was = game.paused; game.paused = false; sfx('rifle'); game.paused = was; });   // (a sample shot at the new volume)
+  showSoundSetting();
+}
 pm.report.addEventListener('click', () => saveReport());
 $('ovReport').addEventListener('click', () => saveReport());
 let restartArmed = false, menuArmed = false;
@@ -7965,6 +8144,7 @@ function checkNewOptions() {
 function reinforcementsArrived() {
   if (game.spectate) return;   // (not while spectating)
   game.reinfShown = (game.reinfShown || 0) + 1;
+  sfx('reinf');
   const el = typeof document !== 'undefined' && document.getElementById('reinf'); if (!el) return;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); placeBanner(el, 2600);
 }
@@ -8137,6 +8317,7 @@ function updateHUD() {
 
 function endGame(won) {
   game.over = won ? 'win' : 'lose';
+  sfxUI(won ? 'win' : 'lose');
   clearSave();   // (a finished game can't be continued)
   game.selected.clear(); game.placing = null;
   ui.ovTitle.textContent = won ? 'You win!' : 'You Lose';
@@ -8564,6 +8745,7 @@ function showObjectives() {
 function showRadio(text) {
   const el = document.getElementById('radio'); if (!el) return;
   el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  sfxUI('radio');
   placeBanner(el, 7000);   // (just under the objectives box, so it never covers it, and below any other banner still showing, v5.79)
   if (game.mission) game.mission.lastRadio = text;
 }

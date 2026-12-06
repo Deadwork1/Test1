@@ -2,6 +2,15 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '5.99', date: '6 Dec 2026', title: 'Sound',
+    changes: [
+      'The game has sound effects: rifles, machine guns, tank cannons (deeper for the Heavy Tank), rockets, grenades, flamethrowers, Artillery, the Laser Turret and SAM Site, explosions, collapsing buildings and the Napalm Strike.',
+      'You hear a fight only where you can see it, loudest on screen and fading out just past its edges, and from the left or right, so a battle across the map stays quiet.',
+      'Interface sounds: selecting units, move and attack orders, placing a building, construction complete, unit ready, waiting for money, selling, radio messages, reinforcements, and a two-tone alarm when your base is attacked (at most every 30 seconds).',
+      'Sound on/off and volume are in the pause menu, and your phone remembers them. On an iPhone, the silent switch mutes the game.',
+    ],
+  },
+  {
     version: '5.98', date: '6 Dec 2026', title: 'Legion 3: an early warning',
     changes: [
       'Legion 3: at 0:15 Command warns you over the radio that Ashen troops are massing in the big wood to your west, so you have time to get ready before the ambush lands.',
