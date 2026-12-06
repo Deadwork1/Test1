@@ -2,6 +2,14 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.05', date: '6 Dec 2026', title: 'Flamethrower: cheaper, wider, smarter',
+    changes: [
+      'The Flamethrower costs $200 (was $250).',
+      'Its jet now scorches everyone within 30 of the target at half damage (was 18), so it burns a whole group of infantry, not just the one in front.',
+      'The computer no longer sends its Flamethrowers on attack waves, where Snipers picked them off crossing open ground. One waits hidden in each of its forest posts and the rest guard its base.',
+    ],
+  },
+  {
     version: '6.04', date: '6 Dec 2026', title: 'Legion 2: more time to dig in',
     changes: [
       'Legion 2: the first Rocket Bikes set off 20 seconds later, at 0:26, so they reach the base at about 0:35.',

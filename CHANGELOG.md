@@ -2,6 +2,12 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
+## 6.05 – Flamethrower: cheaper, wider, smarter (6 Dec 2026)
+
+- The Flamethrower costs $200 (was $250).
+- Its jet now scorches everyone within 30 of the target at half damage (was 18), so it burns a whole group of infantry, not just the one in front.
+- The computer no longer sends its Flamethrowers on attack waves, where Snipers picked them off crossing open ground. One waits hidden in each of its forest posts and the rest guard its base.
+
 ## 6.04 – Legion 2: more time to dig in (6 Dec 2026)
 
 - Legion 2: the first Rocket Bikes set off 20 seconds later, at 0:26, so they reach the base at about 0:35.

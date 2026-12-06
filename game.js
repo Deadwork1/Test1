@@ -293,7 +293,7 @@ const BUILD_RADIUS = 300;             // how far from your HQ you can place buil
 const BUILD_RADIUS_OTHER = 200;       // every other finished building (not walls) extends your build area this far
 
 // v5.74: Light Tank 850 (was 700), Bulwark 700, Heavy Tank 1100 (was 1000): your calls. v5.52 prices (your picks, with the $500 loads): Sniper 250 (was 200), Buggy 400 (250), Light Tank 700 (400), Heavy Tank 1000 (700), Extractor 300 (150); v5.56: Artillery 500 (450)
-const COST = { barracks: 300, refinery: 500, factory: 500, power: 200, mg: 300, cannon: 500, missile: 750, laser: 1000, wall: 20, gate: 150, soldier: 100, extractor: 350, buggy: 400, grenadier: 160, engineer: 200, rocket: 200, sniper: 250, light: 850, heavy: 1100, artillery: 500, tech: 600, radar: 300, medbay: 400, helipad: 500, heli: 800, sam: 600, settler: 3000, reactor: 1000, satellite: 1500, flamer: 250, flametank: 800, mrl: 900, bike: 400, bulwark: 700, stalker: 300, veil: 750 };   // (a new Settler is bought at the War Factory: the dearest thing in the game; $2,000 until v5.67)
+const COST = { barracks: 300, refinery: 500, factory: 500, power: 200, mg: 300, cannon: 500, missile: 750, laser: 1000, wall: 20, gate: 150, soldier: 100, extractor: 350, buggy: 400, grenadier: 160, engineer: 200, rocket: 200, sniper: 250, light: 850, heavy: 1100, artillery: 500, tech: 600, radar: 300, medbay: 400, helipad: 500, heli: 800, sam: 600, settler: 3000, reactor: 1000, satellite: 1500, flamer: 200, flametank: 800, mrl: 900, bike: 400, bulwark: 700, stalker: 300, veil: 750 };   // (a new Settler is bought at the War Factory: the dearest thing in the game; $2,000 until v5.67)
 const WALL_REACH = 150;              // walls, gates and SAM Sites can go this much further out than other buildings
 // Turrets (v5.64): an Engineer builds them anywhere you can see, but never this close to an enemy building
 const TURRET_TYPES = ['mg', 'cannon', 'missile', 'laser'], TURRET_KEEP_OUT = 300;
@@ -314,7 +314,7 @@ const STATS = {
   // artillery: very slow and fragile, but its shells fly further than a guard tower can shoot and wreck buildings.
   // It can only fire at what your side can see (its own sight is short), can't hit anything too close, and the
   // shells take a while to land, so moving units can dodge them.
-  flamer:    { hp: 60,  speed: 58, r: 9,  sight: 160, range: 55, dmg: 6, cooldown: 0.25, flame: true, vsInfantry: 1.5, vsBuilding: 1.5, vsVehicle: 0.4 },   // Flamethrower (v5.69): a short jet of fire, deadly to infantry and buildings, sets trees alight
+  flamer:    { hp: 60,  speed: 58, r: 9,  sight: 160, range: 55, dmg: 6, cooldown: 0.25, flame: true, flameSplash: 30, vsInfantry: 1.5, vsBuilding: 1.5, vsVehicle: 0.4 },   // (v6.05, your calls: $200, was $250; its jet scorches anyone within 30 of the target at half damage, was 18)   // Flamethrower (v5.69): a short jet of fire, deadly to infantry and buildings, sets trees alight
   flametank: { hp: 700, speed: 55, r: 15, sight: 180, range: 70, dmg: 13, cooldown: 0.25, tank: true, flame: true, vsInfantry: 1.5, vsBuilding: 1.5, vsVehicle: 0.3 },   // Flame Tank (v5.69): the same, bigger; weak against other tanks   // (v5.93, your calls: health 450 -> 580 -> 700, damage 10 -> 13 a tick (52/s; it was 0.41 per $1 in the v5.93 Medium test))
   mrl:       { hp: 200, speed: 50, r: 15, sight: 180, range: 200, minRange: 90, dmg: 23, cooldown: 2, siege: true, salvo: 2, salvoGap: 0.12, splash: 35, flight: 0.5, arc: 22, spread: 22, vsBuilding: 1.5, vsVehicle: 0.8 },   // (range 300 until v5.78, your call) // Rocket Launcher (v5.69): fragile, long range. v5.72 (your call): 2 fast missiles every 2 s (was a salvo of 6 slow rockets every 8 s; damage per missile 30 to 23 so its damage per second stays about the same)
   artillery: { hp: 120, speed: 40, r: 13, sight: 150, range: 250, minRange: 80, dmg: 45, cooldown: 4, siege: true, splash: 40, flight: 1.3, spread: 14, vsBuilding: 3, vsVehicle: 0.6 },   // (speed 32 until v5.62, +25%) // (speed 28 until v5.56)
@@ -2703,7 +2703,7 @@ function fireShot(e, t, s) {
       const mult = isInfantry(t) ? s.vsInfantry : isBuilding(t) ? s.vsBuilding : s.vsVehicle;
       sfxEvery(e, 'flame', 1, e.x, e.y);
       hurt(t, s.dmg * mult, e.type, e.team);
-      for (const o of game.ents) if (o !== t && o.team !== e.team && o.team !== NEUTRAL && isUnit(o) && !o.air && o.hp > 0 && Math.hypot(o.x - t.x, o.y - t.y) < 18) hurt(o, s.dmg * 0.5 * (isInfantry(o) ? s.vsInfantry : s.vsVehicle), e.type, e.team);
+      for (const o of game.ents) if (o !== t && o.team !== e.team && o.team !== NEUTRAL && isUnit(o) && !o.air && o.hp > 0 && Math.hypot(o.x - t.x, o.y - t.y) < (s.flameSplash || 18)) hurt(o, s.dmg * 0.5 * (isInfantry(o) ? s.vsInfantry : s.vsVehicle), e.type, e.team);
       const aim = s.tank ? e.turret : e.facing;
       game.effects.push({ kind: 'flame', x: e.x + Math.cos(aim) * (e.r + 4), y: e.y + Math.sin(aim) * (e.r + 4), x2: t.x, y2: t.y, t: 0, big: !!s.tank });
       igniteAt(t.x, t.y, e.team);
@@ -4045,7 +4045,7 @@ function runAIInner(dt) {
   // scout: one unit (a buggy if it has one) looks for your base, then runs home to report
   const scout = ai.scout && byId(ai.scout);
   if (!ai.known.size && army.length) {
-    const sc = scout || army.find(u => u.type === 'buggy' && !u.role) || army.find(u => !u.role);
+    const sc = scout || army.find(u => u.type === 'buggy' && !u.role) || army.find(u => !u.role && u.type !== 'flamer');   // (never a Flamethrower, v6.05)
     if (sc) {
       ai.scout = sc.id; sc.role = 'scout'; sc.passive = true;
       // scouts fight each other (v5.83, your call): it goes for the other side's scout (or a lone Buggy or Rocket Bike, which is
@@ -4082,7 +4082,7 @@ function runAIInner(dt) {
   }
   // high ground and derricks: once it has a few units to spare, it holds its best plateaus with its longest-range
   // units, and leaves a small garrison at every Oil Derrick it owns. Losses are topped up from new units.
-  const keepStalker = u => u.type === 'stalker' && !!(ai.forestPosts || aiForestPosts()).length;   // (v5.81: its Stalkers are kept for the forest posts, not sent on waves or other jobs first)
+  const keepStalker = u => (u.type === 'stalker' && !!(ai.forestPosts || aiForestPosts()).length) || u.type === 'flamer';   // (v5.81: its Stalkers are kept for the forest posts, not sent on waves or other jobs first; its Flamethrowers too since v6.05: forest ambushes or the base entrances)
   const spare = () => army.filter(u => !u.role && !keepStalker(u) && !(u.order && u.order.type === 'attack'));
   const spareNow = (ai.wavesSent || 0) >= 1 || army.length >= D.guard + D.minWave + 2;
   // more waiting at home than the next wave needs: the extras go out (one at a time) to hold useful ground instead of
@@ -4094,6 +4094,7 @@ function runAIInner(dt) {
   if (spareNow && D.garrison) aiGarrisonDerricks(army, spare, surplus ? 5 : D.garrison);
   if (surplus) aiManOutposts(army, spare);
   aiHeal(army, of('medbay').find(b => b.built));
+  aiFlamers(army);   // Flamethrowers ambush from the forest posts or guard the entrances (v6.05)
   if (ai.forestOn) aiForestStalkers(army);   // the Ashen post their Stalkers in the forests (v5.78; once its last home Refinery is up or at 6 minutes since v5.81)
   aiBulwarks(army, rally);   // the Legion carry infantry in their Bulwarks (v5.78)
 
@@ -4162,7 +4163,7 @@ function runAIInner(dt) {
   const yourArmy = game.ents.filter(e => e.team === 0 && isCombat(e) && visibleAt(e.x, e.y, 1)).length;
   const allIn = ai.known.size > 0 && ai.known.size <= 3 && army.length >= Math.max(6, yourArmy * 2);
   const keepSnipers = D.hill > 0 && game.time > D.hillAfter && (game.ai.hills || []).length;   // Snipers wait for a place on the high ground instead of joining waves
-  const gathered = army.filter(u => !(keepSnipers && u.type === 'sniper' && !allIn) && !(keepStalker(u) && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - homeOf(u).x, u.y - homeOf(u).y) < 160));
+  const gathered = army.filter(u => u.type !== 'flamer' && !(keepSnipers && u.type === 'sniper' && !allIn) && !(keepStalker(u) && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - homeOf(u).x, u.y - homeOf(u).y) < 160));
   const lost = !ai.known.size && game.time > D.attackAfter + 90;   // still hasn't found you: go looking in force
   const due = game.time >= D.attackAfter && game.time >= (ai.nextWave || 0);
   // when it's due it waits for a full wave (its target size), but not for ever: after waveWait more seconds it goes with what it has, as long as there's a minimum
@@ -4616,6 +4617,22 @@ function aiForestPosts() {
   for (const p of cands) { if (posts.length >= 4) break; if (posts.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 260)) posts.push({ x: p.x, y: p.y }); }
   ai.forestPosts = posts;
   return posts;
+}
+// The computer's Flamethrowers (v6.05, your call "smarter"): they're deadly up close but die crossing open ground (a Sniper
+// outranges them about 3 to 1), so they no longer go on attack waves. One waits hidden at each forest post (beside the
+// Stalkers) to burn whatever comes past; the rest, and all of them on a map with no forest posts, guard the base entrances.
+function aiFlamers(army) {
+  const posts = aiForestPosts(), flamers = army.filter(u => u.type === 'flamer');
+  for (const u of flamers) {
+    if (u.role === 'forest' || (u.role && u.role !== 'guard')) continue;   // (posted, or busy: healing, a wave it was already on)
+    const k = posts.findIndex((p, i) => !flamers.some(v => v.role === 'forest' && v.post === i));
+    if (k >= 0) { u.role = 'forest'; u.post = k; u.passive = false; u.order = null; }
+    else if (!u.role) u.role = 'guard';
+  }
+  for (const u of flamers) if (u.role === 'forest') {
+    const p = posts[u.post % posts.length], x = p.x, y = p.y + 24;
+    if (!u.order && Math.hypot(u.x - x, u.y - y) > 30) u.order = { type: 'move', x, y };
+  }
 }
 function aiForestStalkers(army) {
   const posts = aiForestPosts(); if (!posts.length) return;

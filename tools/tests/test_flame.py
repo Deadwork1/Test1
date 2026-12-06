@@ -30,7 +30,7 @@ with sync_playwright() as p:
       const a={bar:btns(bar), fac:btns(f)}; put('power',-300,120); const c={bar:btns(bar)}; put('tech',190,-130); const d={fac:btns(f)};
       return JSON.stringify({a,c,d}); })()"""))
     print(r)
-    check(not any('Flame' in t for t in r['a']['bar']) and any(t == 'Flamethrower $250' for t in r['c']['bar']), 'Flamethrower ($250) appears at the Barracks with a Power Plant')
+    check(not any('Flame' in t for t in r['a']['bar']) and any(t == 'Flamethrower $200' for t in r['c']['bar']), 'Flamethrower ($200 since v6.05) appears at the Barracks with a Power Plant')
     check(not any('Flame Tank' in t or 'Rocket Launcher' in t for t in r['a']['fac']) and 'Flame Tank $800' in r['d']['fac'] and 'Rocket Launcher $900' in r['d']['fac'], 'Flame Tank ($800) and Rocket Launcher ($900) appear at the War Factory with a Tech Centre')
     # damage
     r = json.loads(pg.evaluate("""(()=>{ sight(); const out={};

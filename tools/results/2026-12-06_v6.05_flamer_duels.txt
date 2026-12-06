@@ -1,0 +1,12 @@
+Flamethrower matchups, v6.04 vs v6.05 (tools/tests/pic_flamer_duels.py, 6 repeats each, open ground, the Flamethrowers walk in)
+
+                                       v6.04 ($250, splash 18)        v6.05 ($200, splash 30)
+2 Flamethrowers vs 4 Soldiers          win 5 of 6, 0.8 left, 6.2 s    win 6 of 6, 1.0 left, 4.1 s
+2 Flamethrowers vs 3 Grenadiers        win 0 of 6, 0.0 left, 3.8 s    win 6 of 6, 2.0 left, 3.3 s
+2 Flamethrowers vs 2 Rocket Soldiers   win 6 of 6, 2.0 left, 4.2 s    win 6 of 6, 2.0 left, 3.6 s
+1 Flamethrower vs 1 Sniper             win 0 of 6, dies in 0.5 s      win 0 of 6, dies in 0.5 s
+3 Flamethrowers vs 6 Soldiers          win 0 of 6, 0.0 left, 4.5 s    win 4 of 6, 1.3 left, 4.2 s
+
+The Sniper still beats it in the open (range 160 vs 55); that's why the computer now keeps them in forest posts and at home.
+Computer behaviour: tools/tests/test_ai_flamers.py (Ashen Hard, 5 Flamethrowers, 8 min): 3 waves sent, no Flamethrower
+went with them, one in each of the 4 forest posts, the 5th guarding the base, none past the middle of the map.
