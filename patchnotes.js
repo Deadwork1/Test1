@@ -2,6 +2,18 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.02', date: '6 Dec 2026', title: 'Settings (thanks, Chin)',
+    changes: [
+      'A new Settings screen, from the main menu or the pause menu. Sound and volume have moved there from the pause menu.',
+      'Button size: Standard or Large, for bigger buttons in the menus and the game.',
+      'Animations: menus slide in gently and buttons press in when tapped. Turn them off and the flashing messages stay still too; they are off by themselves if your phone is set to reduce motion.',
+      'Speed button in Skirmish: off unless you turn it on. Then a skirmish you play has the 1×, 2× and 4× speed button, as when spectating. Never in missions.',
+      'Delete your saved game from Settings (tap twice).',
+      'When an update downloads in the middle of a game, a message says so; the new version is used next time you open the game.',
+      'Behind the scenes: the page styles have their own file, offline storage only clears the game\'s own old copies, and the start of a multiplayer command format (not in the game yet). Thanks to Chin (ChinITRepo) for these ideas and the first versions.',
+    ],
+  },
+  {
     version: '6.01', date: '6 Dec 2026', title: 'Phone fixes (thanks, Chin)',
     changes: [
       'Menus scroll when they don\'t fit the screen, rows of buttons wrap on narrow phones, and menus keep clear of the notch and the rounded corners.',
