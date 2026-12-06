@@ -37,7 +37,7 @@ tech (games where it came / median time):
 
 Game length, same maps: v5.93 1 game over by 11 min, 4 by 15, median 29:18; v6.04 4 by 11 min, 6 by 15, median 26:22 (timeouts 6 -> 4).
 Wins: v5.93 Legion 14, Ashen 5; v6.04 Legion 12, Ashen 9. Income per 10 min: Legion $25.7k -> $20.7k, Ashen $21.3k -> $22.0k (even now).
-Same map, different result in most games: only 6 of 25 had the same winner and a similar length, so a single map says little.
+Same map, often a different result: 10 of 25 had the same winner (draws counted), 5 of them within 5 minutes of the same length, so a single map says little.
 
 The four games over by 11 minutes:
   404744 5:17 Legion won; HQ killed by a Light Tank; the Ashen still had 6 units (3 Light Tanks) but its army was out.
