@@ -4,7 +4,7 @@ const PATCH_NOTES = [
   {
     version: '6.00', date: '6 Dec 2026', title: 'A deeper Heavy Tank',
     changes: [
-      'The Heavy Tank\'s twin cannon sounds lower and heavier, with a longer rumble.',
+      'The Heavy Tank\'s twin cannon sounds much deeper and heavier, with a longer rumble.',
     ],
   },
   {
