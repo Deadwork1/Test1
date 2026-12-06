@@ -29,7 +29,9 @@ try:
         ctx = b.new_context(); pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         url = f'http://127.0.0.1:{sys.argv[2]}/index.html'
         # 1. install
-        pg.goto(url); pg.evaluate("navigator.serviceWorker.ready"); pg.wait_for_timeout(1500)
+        pg.goto(url); pg.evaluate("window.firstVisit = 1"); pg.evaluate("navigator.serviceWorker.ready"); pg.wait_for_timeout(1500)
+        fv = pg.evaluate("[window.firstVisit || null, !!navigator.serviceWorker.controller]")
+        check(fv == [1, True], "first visit: offline storage is set up without reloading the page (%s)" % fv)
         if not pg.evaluate("!!navigator.serviceWorker.controller"): pg.reload(); pg.wait_for_timeout(1000)
         st = json.loads(pg.evaluate("""(async () => { const keys = await caches.keys(); const c = await caches.open(%s);
             const have = (await c.keys()).map(r => new URL(r.url).pathname); return JSON.stringify({ keys, have, ctl: !!navigator.serviceWorker.controller }); })()""" % json.dumps(VER)))

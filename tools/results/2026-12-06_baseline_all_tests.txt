@@ -1,0 +1,143 @@
+/home/user/wt-base
+ERROR 39 PASS 54 PASS? 41 FAIL 6
+
+ERROR    test_ai2.py                             0s  IndexError: list index out of range
+ERROR    test_ai3.py                             0s  IndexError: list index out of range
+ERROR    test_ai3d.py                            0s  IndexError: list index out of range
+ERROR    test_ai3e.py                            0s  IndexError: list index out of range
+ERROR    test_ai3l.py                            0s  IndexError: list index out of range
+ERROR    test_ai4.py                             0s  IndexError: list index out of range
+PASS     test_ai_forest_bulwark.py              54s  
+PASS?    test_ai_heli.py                       110s  
+PASS?    test_ai_heli_giveup.py                 39s  
+ERROR    test_ai_large.py                        0s  IndexError: list index out of range
+ERROR    test_ai_large_dbg.py                    0s  IndexError: list index out of range
+ERROR    test_ai_large_dbg2.py                   0s  IndexError: list index out of range
+PASS?    test_ai_rocket.py                      20s  
+ERROR    test_ai_ruins.py                        1s  IndexError: list index out of range
+ERROR    test_ai_tanks.py                       11s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+PASS?    test_aifog.py                          15s  
+PASS     test_airlift.py                        14s  
+PASS?    test_alarm.py                          15s  
+ERROR    test_allbuildings.py                   11s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+PASS?    test_area.py                           11s  
+ERROR    test_arty.py                           11s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+ERROR    test_arty2.py                          10s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+FAIL     test_autoheal.py                       25s  FAIL
+PASS     test_back_to_menu.py                   13s  
+PASS     test_barrage.py                        25s  
+PASS?    test_behaviours.py                     24s  
+FAIL     test_bike.py                           54s    FAIL fires two rockets at once and kills a Light Tank in 32 s | FAIL
+ERROR    test_bld.py                            11s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'id')
+ERROR    test_buggy.py                          36s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+PASS?    test_buggy2.py                         17s  
+PASS?    test_buggy5.py                         12s  
+PASS     test_building_edges.py                 13s  
+PASS     test_bulwark.py                        53s  
+PASS     test_campaign.py                       22s  
+PASS     test_canvas_memory.py                  52s  
+PASS?    test_capgone.py                        11s  
+PASS?    test_chase.py                          10s  
+PASS     test_civ_sell.py                       17s  
+PASS     test_continue.py                       89s  
+PASS     test_deep_tech.py                      86s  
+PASS?    test_defend.py                         13s  
+PASS     test_defend_gates.py                  131s  
+ERROR    test_deplete.py                        12s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'length')
+PASS     test_derrick.py                        22s  
+PASS?    test_diff.py                           18s  
+PASS?    test_dock.py                           13s  
+PASS     test_early_engineers.py                36s  
+ERROR    test_engineer2.py                      37s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+FAIL     test_engineer_escort.py                22s    FAIL with escorts beside it, it heads out (136 from its HQ at most) | FAIL
+ERROR    test_engineer_taps.py                  39s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+PASS     test_extractor_crush.py                13s  
+PASS     test_extractor_factory.py              59s  
+PASS     test_extractor_guard.py                23s  
+PASS?    test_extractor_runover.py              15s  
+PASS     test_factions.py                       55s  
+ERROR    test_factoryshot.py                    13s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+FAIL     test_flame.py                          30s    FAIL Normal builds a Tech Centre and uses Flamethrowers, a Flame Tank and a Rocket Launcher | SOME FAILED
+PASS?    test_forest.py                         14s  
+PASS?    test_free.py                           14s  
+PASS     test_friendly_fire.py                  15s  
+ERROR    test_game.py                           12s  playwright._impl._errors.Error: Page.evaluate: ReferenceError: view is not defined
+PASS?    test_gate_attack.py                    36s  
+PASS?    test_gate_harvest.py                   48s  
+PASS?    test_gate_yield.py                     16s  
+PASS?    test_gatefit.py                        14s  
+ERROR    test_heavy2.py                         13s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+PASS     test_heavy_crush.py                    15s  
+PASS?    test_heavyrk.py                        14s  
+PASS?    test_heli.py                           17s  
+PASS?    test_heli_turret_tweaks.py             18s  
+PASS     test_highground_all.py                 44s  
+PASS     test_hold_ground.py                    19s  
+PASS     test_hq_capture.py                     33s   "winErrors": [], |  "loseErrors": [], |  "raidErrors": []
+PASS     test_hq_fits.py                        44s  
+ERROR    test_labels.py                         41s  playwright._impl._errors.TimeoutError: Page.inner_text: Timeout 30000ms exceeded.
+PASS?    test_large.py                          15s  
+PASS     test_legion2.py                        44s  
+PASS     test_legion3.py                        39s  
+PASS     test_lookout.py                        19s  
+ERROR    test_map.py                            38s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+PASS?    test_matchups.py                       13s  
+ERROR    test_medbay.py                         20s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'x')
+PASS     test_medbay_retreat.py                 14s  
+PASS     test_minimap_radar.py                  15s  
+PASS     test_napalm_passes.py                  15s  
+ERROR    test_newunits.py                       40s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+PASS     test_no_see_through_rock.py            11s  
+PASS?    test_notes.py                          16s  
+PASS     test_one_build.py                      23s  
+PASS?    test_paths.py                          30s  
+ERROR    test_pause.py                          37s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+PASS?    test_plateau.py                        64s  
+ERROR    test_power.py                          37s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+ERROR    test_powershot.py                      38s  playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+FAIL     test_radar.py                          15s  FAIL
+PASS?    test_raid.py                           52s  
+PASS     test_random_map.py                    491s  
+PASS?    test_reactor_satellite.py              47s  
+PASS     test_reinforcements.py                 13s  
+PASS?    test_rescue.py                         12s  
+ERROR    test_restart_economy.py                26s  BrokenPipeError: [Errno 32] Broken pipe | playwright._impl._errors.Error: Page.goto: Navigation to "http://127.0.0.1:9000/index.html" is interrupted by another navigation to "http://127.0.0.1:9000/index.html"
+PASS?    test_retake.py                         26s  
+PASS     test_rock_fire.py                      22s  
+PASS?    test_rocket_heavy.py                   50s  
+ERROR    test_rockets.py                        13s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+PASS?    test_route.py                          14s  
+PASS     test_ruin_base.py                      53s  
+PASS?    test_ruins.py                          50s  
+PASS     test_running_shots.py                  42s  
+PASS?    test_sam_heat.py                       23s  
+PASS     test_sandbox.py                        33s  
+PASS     test_scouts_fight.py                   99s  
+PASS     test_sea.py                            38s  
+FAIL     test_settler.py                        72s    FAIL it costs $3,000 and rolls out of the War Factory after 40 s, sped up by the Reactor's power (22.9 s) | SOME FAILED | BrokenPipeError: [Errno 32] Broken pipe
+PASS?    test_sniper.py                         15s  
+ERROR    test_soldier.py                        38s  playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+PASS     test_sound.py                          32s  
+PASS     test_spectate.py                       49s  
+PASS     test_stalker_ruin.py                   54s  
+PASS     test_stalker_veil.py                   60s  
+PASS?    test_stuck.py                          14s  
+ERROR    test_tanks.py                          12s  playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'hp')
+ERROR    test_techtree.py                       39s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+PASS?    test_terrain.py                        13s  
+PASS     test_tower_switch.py                   14s  
+PASS?    test_traffic.py                        12s  
+PASS     test_trickle.py                        69s  
+PASS     test_turret_tweaks.py                  13s  
+PASS     test_turrets.py                        42s  
+PASS     test_uphill.py                         18s  
+ERROR    test_v2.py                             42s  playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+ERROR    test_v38.py                            36s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+PASS     test_vehicle_jams.py                   12s  
+PASS     test_villages.py                       85s  
+PASS     test_wall_repair.py                    45s  
+ERROR    test_walls.py                          37s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+ERROR    test_walls_c.py                        42s  playwright._impl._errors.TimeoutError: Page.tap: Timeout 30000ms exceeded.
+ERROR    test_walls_c2.py                        0s  OSError: [Errno 98] Address already in use
+PASS     test_watch_again.py                    15s  
+PASS     test_wave_pecking.py                   18s  

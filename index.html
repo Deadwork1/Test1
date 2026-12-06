@@ -179,8 +179,10 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     // when a new version takes over, reload once so you're not left on the old one
     let reloaded = false;
+    // (only when a version was already running this page: the very first visit, when offline storage is first set up, no longer reloads, v6.02)
+    const hadWorker = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloaded || !navigator.serviceWorker.controller) return;
+      if (reloaded || !hadWorker || !navigator.serviceWorker.controller) return;
       reloaded = true;
       if (typeof game === 'undefined' || game.paused || !game.time) location.reload();
       // mid-game: don't interrupt, just say so; the new version loads next time you open the game (v6.02)

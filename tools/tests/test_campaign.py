@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.goto(url); pg.wait_for_timeout(1200)
     first = pg.evaluate("JSON.stringify({main:[...document.querySelectorAll('#mainMenu button')].filter(b=>b.offsetParent).map(b=>b.textContent), startShown:!!document.getElementById('ovBtn').offsetParent, mapShown:!!document.getElementById('mapRow').offsetParent})")
     first = json.loads(first); print(first)
-    check(first['main'] == ['Campaign', 'Skirmish', 'Patch notes'] and not first['startShown'] and not first['mapShown'], 'opening the game shows the main menu: Campaign, Skirmish, Patch notes (nothing else)')
+    check(first['main'] == ['Campaign', 'Skirmish', 'Settings', 'Patch notes'] and not first['startShown'] and not first['mapShown'], 'opening the game shows the main menu: Campaign, Skirmish, Settings, Patch notes (nothing else; Settings since v6.02)')
     if pics: pg.screenshot(path=f'{pics}/menu_main.png')
     pg.click('#menuSkirmish'); pg.wait_for_timeout(150)
     sk = json.loads(pg.evaluate("JSON.stringify({title:ui.ovTitle.textContent, shown:['mapRow','diffRow','factionRow','sandboxRow','ovBtn','ovBack'].filter(id=>!!document.getElementById(id).offsetParent)})"))
