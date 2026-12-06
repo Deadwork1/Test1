@@ -10,108 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #e8efe2;
-    user-select: none; -webkit-user-select: none; }
-  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  .bar { position: fixed; left: 0; right: 0; display: flex; align-items: center; gap: 6px;
-    padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
-    pointer-events: none; white-space: nowrap; }
-  .bar > * { pointer-events: auto; flex-shrink: 0; }
-  /* both bars scroll sideways when the buttons don't fit (narrow phones); no visible scrollbar */
-  .bar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; -webkit-overflow-scrolling: touch; }
-  .bar::-webkit-scrollbar { display: none; }
-  .bar > * { touch-action: pan-x; }
-  #top { top: 0; padding-top: max(6px, env(safe-area-inset-top)); }
-  #panel { bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); overflow-x: auto; }
-  .chip { background: rgba(10,16,8,.82); border: 1px solid rgba(255,255,255,.12); border-radius: 10px;
-    padding: 7px 10px; font-weight: 600; font-size: 14px; }
-  #credits { color: #ffd86b; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; }
-  /* money sits on its own just above the bottom bar, so it stays put while the bar slides */
-  #sellBox { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); pointer-events: none; z-index: 5; }
-  #sellBox button { pointer-events: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
-  #money { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: calc(58px + env(safe-area-inset-bottom)); pointer-events: none; }
-  #info { font-weight: 500; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
-  .spacer { flex: 1 1 auto !important; pointer-events: none; }
-  button { font: inherit; font-size: 14px; font-weight: 600; color: #e8efe2; background: #2c4a22;
-    border: 1px solid #5b8a45; border-radius: 10px; padding: 8px 12px; min-height: 40px; touch-action: manipulation; }   /* (v6.01: no double-tap zoom on buttons now the page itself isn't locked, only the map) */
-  button:active { background: #3d6630; }
-  button:disabled { opacity: .45; }
-  button.ghost { background: rgba(10,16,8,.82); border-color: rgba(255,255,255,.2); }
-  button.on { background: #6b5a1a; border-color: #ffd86b; }
-  #overlay, #pauseMenu { z-index: 20; position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
-    background: rgba(0,0,0,.7); flex-direction: column; gap: 14px; text-align: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); overflow-y: auto; touch-action: pan-y; }
-  #overlay h1, #pauseMenu h1 { margin: 0; font-size: 32px; }
-  #pauseMenu .col { display: flex; flex-direction: column; gap: 10px; min-width: 220px; }
-  #pmVolRow { display: flex; align-items: center; gap: 10px; justify-content: center; font-size: 15px; opacity: .9; }
-  #pmVolRow input { width: 140px; accent-color: #ffd86b; }
-  button.danger { background: #6b2020; border-color: #e06060; }
-  #clock { font-variant-numeric: tabular-nums; color: #d8e4cf; }
-  #results { background: rgba(10,16,8,.85); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
-  #results .resTime { text-align: center; margin-bottom: 6px; opacity: .9; }
-  #results table { border-collapse: collapse; margin: 0 auto; }
-  #results td, #results th { padding: 3px 12px; text-align: right; font-variant-numeric: tabular-nums; }
-  #results td:first-child { text-align: left; opacity: .85; }
-  #results tr + tr td { border-top: 1px solid rgba(255,255,255,.07); }
-  #results th.you { color: #7fb1ff; } #results th.foe { color: #ff8a8a; }
-  #overlay p { margin: 0; max-width: 520px; line-height: 1.45; opacity: .9; font-size: 15px; }
-  #version { font-size: 13px; opacity: .6; margin-top: -8px; }
-  /* "New construction options" (v5.67): flickers in the middle of the screen when something new can be built or trained */
-  #newOpts { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); pointer-events: none; z-index: 30; opacity: 0;
-    font: 800 clamp(13px, 4.6vw, 22px) system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #9dff9d; white-space: nowrap;
-    text-shadow: 0 0 8px rgba(80,255,120,.8), 0 0 2px #000, 0 2px 3px #000; padding: 6px 16px; border-radius: 8px;
-    background: rgba(6,20,8,.55); border: 1px solid rgba(120,255,140,.35); }
-  #newOpts.on { animation: newOpts 2.2s steps(1, end) forwards; }
-  /* "Reinforcements have arrived" (v5.76): the same flicker, in amber, a little lower, when a boat or a Skylift brings troops in */
-  #reinf { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); pointer-events: none; z-index: 30; opacity: 0;
-    font: 800 clamp(13px, 4.6vw, 22px) system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #ffd27a; white-space: nowrap;
-    text-shadow: 0 0 8px rgba(255,190,80,.8), 0 0 2px #000, 0 2px 3px #000; padding: 6px 16px; border-radius: 8px;
-    background: rgba(24,16,4,.55); border: 1px solid rgba(255,200,110,.35); }
-  #reinf.on { animation: newOpts 2.6s steps(1, end) forwards; }
-  @keyframes newOpts { 0% { opacity: 1 } 12% { opacity: .15 } 20% { opacity: 1 } 32% { opacity: .15 } 40% { opacity: 1 } 52% { opacity: .2 } 60% { opacity: 1 } 88% { opacity: 1 } 94% { opacity: .3 } 100% { opacity: 0 } }
-  #factionRow button { display: inline-flex; align-items: center; gap: 6px; }
-  /* the main menu (v5.77): big stacked buttons */
-  .menuCol { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: min(320px, 86vw); }
-  .menuCol button.big, #campSides button.big { font-size: 20px; padding: 14px 18px; }
-  #campSides { gap: 12px; } #campSides button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  #campSides button.on { outline: 2px solid #ffd86b; }
-  #campMissions button { text-align: left; }
-  /* Campaign (v5.76): the objectives box and radio messages */
-  #ovTitle .crest { vertical-align: middle; }
-  #objectives { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); z-index: 6; pointer-events: none;
-    background: rgba(10,16,8,.82); border: 1px solid rgba(255,214,90,.35); border-radius: 10px; padding: 7px 10px; font-size: 13px; line-height: 1.5; max-width: min(300px, 70vw); }
-  #objectives b { color: #ffd86b; display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
-  #objectives .done { opacity: .55; text-decoration: line-through; }
-  #radio { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); z-index: 6; pointer-events: none; opacity: 0;
-    background: rgba(8,14,22,.88); border: 1px solid rgba(127,177,255,.45); border-radius: 10px; padding: 8px 12px; font-size: 14px; max-width: min(460px, 86vw); color: #dce8ff; }
-  #radio.on { animation: radio 7s ease forwards; }
-  @keyframes radio { 0% { opacity: 0 } 4% { opacity: 1 } 90% { opacity: 1 } 100% { opacity: 0 } }
-  .crest { vertical-align: middle; flex: none; }
-  #diffInfo, .sub { font-size: 13px; opacity: .75; margin-top: -6px; max-width: 460px; }
-  #overlay { overflow-y: auto; justify-content: flex-start; }
-  #overlay > :first-child { margin-top: auto; } #overlay > :last-child { margin-bottom: auto; }   /* centred, but scrolls from the top when it doesn't fit */
-  @media (max-height: 520px) {
-    #overlay { gap: 9px; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); } #overlay h1 { font-size: 26px; }
-    #results { padding: 6px 10px; font-size: 12.5px; } #results td, #results th { padding: 1px 10px; }
-  }
-  #overlay > * { flex-shrink: 0; }
-  .row { display: flex; gap: 10px; }
-  #mapRow, #randRow, #diffRow, #factionRow, #ovButtons { flex-wrap: wrap; justify-content: center; }
-  #notes { z-index: 30; position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
-    background: rgba(0,0,0,.75); padding: 14px; }
-  #notesBox { background: #141d11; border: 1px solid #5b8a45; border-radius: 14px; width: min(640px, 100%);
-    max-height: 100%; display: flex; flex-direction: column; }
-  #notesHead { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;
-    border-bottom: 1px solid rgba(255,255,255,.12); }
-  #notesHead h2 { margin: 0; font-size: 20px; }
-  #notesBody { overflow-y: auto; padding: 4px 18px 16px; touch-action: pan-y; user-select: text; -webkit-user-select: text; }
-  #notesBody h3 { margin: 16px 0 6px; font-size: 16px; color: #ffd86b; }
-  #notesBody h3 small { color: #e8efe2; opacity: .6; font-weight: 500; margin-left: 6px; }
-  #notesBody ul { margin: 0; padding-left: 20px; line-height: 1.45; font-size: 14px; }
-  #notesBody li { margin: 3px 0; }
-</style>
+<link rel="stylesheet" href="src/ui/game.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -177,6 +76,7 @@
     <button id="menuContinue" class="big" style="display:none">Continue</button>
     <button id="menuCampaign" class="big">Campaign</button>
     <button id="menuSkirmish" class="big">Skirmish</button>
+    <button id="menuSettings" class="big ghost">Settings</button>
     <button id="ovNotes" class="big ghost">Patch notes</button>
   </div>
   <!-- Campaign: pick a side, then a mission -->
@@ -236,10 +136,22 @@
     <button id="pmMenu" class="ghost">Exit Game</button>
     <button id="pmNotes" class="ghost">Patch notes</button>
     <button id="pmReport" class="ghost">Save game report</button>
-    <button id="pmSound" class="ghost">Sound: On</button>
-    <label id="pmVolRow">Volume <input id="pmVol" type="range" min="0" max="100" value="70"></label>
+    <button id="pmSettings" class="ghost">Settings</button>
   </div>
 </div>
+
+<!-- Settings (v6.02): kept on the phone; presentation only -->
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Settings</h2>
+  <div class="set"><span>Sound</span><button id="setSound" class="ghost">On</button></div>
+  <div class="set"><label for="setVol">Volume</label><input id="setVol" type="range" min="0" max="100" value="70"></div>
+  <div class="set"><span>Button size<small>Bigger buttons in menus and the game</small></span><button id="setSize" class="ghost">Standard</button></div>
+  <div class="set"><span>Animations<small>Menu movement and flashing messages. Off if your phone is set to reduce motion</small></span><button id="setMotion" class="ghost">On</button></div>
+  <div class="set"><span>Speed button in Skirmish<small>1×, 2× or 4×, as when spectating. Never in missions</small></span><button id="setSpeed" class="ghost">Off</button></div>
+  <div class="set" id="setSaveRow"><span>Saved game<small id="setSaveInfo"></small></span><button id="setSaveDel" class="ghost">Delete</button></div>
+  <button id="setDone" class="done">Done</button>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div id="notes">
   <div id="notesBox">
@@ -261,6 +173,7 @@
 </script>
 <script src="patchnotes.js"></script>
 <script src="game.js"></script>
+<script src="src/ui/settings.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -270,6 +183,8 @@
       if (reloaded || !navigator.serviceWorker.controller) return;
       reloaded = true;
       if (typeof game === 'undefined' || game.paused || !game.time) location.reload();
+      // mid-game: don't interrupt, just say so; the new version loads next time you open the game (v6.02)
+      else if (typeof showToast === 'function') showToast('Update downloaded. It will be used next time you open the game.', 6000);
     });
   }
 </script>
