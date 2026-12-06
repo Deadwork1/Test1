@@ -1,0 +1,51 @@
+v6.04 Medium spectated test (6 Dec 2026): 25 Legion vs Ashen computer games, Huge, Hard, the same 25 maps and factions as the v5.93 Medium test (seeds from random.seed(593), factions alternating, the Legion blue first), 40-minute cap. Game as of main 4e97221 (v6.04).
+Tools: sim/spectate_batch.py (4 batches at once), sim/spectate_analyse.py. Raw results: reports/batches/2026-12-06_v6.04_medium.jsonl. Compare: 2026-12-02_v5.93_medium_spectate.txt.
+
+games 25 (errors 0), timeouts at 40 min 4
+wins: {'legion': 12, 'ashen': 9}  median length 20:59
+  legion: income per 10 min median $20654
+  ashen: income per 10 min median $21994
+
+value killed per $1 spent (units made >= 3):
+ legion:
+   rocket     1.83  made 668  lost 625 (93%)  kills 656
+   sniper     1.45  made 465  lost 412 (88%)  kills 800
+   soldier    1.26  made 318  lost 375 (117%)  kills 174
+   mrl        1.11  made  59  lost  39 (66%)  kills 192
+   heli       1.01  made 138  lost 105 (76%)  kills 317
+   artillery  0.91  made  80  lost  58 (72%)  kills 116
+   heavy      0.84  made  73  lost  27 (36%)  kills 201
+   bulwark    0.83  made  84  lost  60 (71%)  kills 191
+   grenadier  0.64  made 164  lost 134 (81%)  kills 80
+   light      0.62  made 127  lost  79 (62%)  kills 232
+   buggy      0.60  made 339  lost 321 (94%)  kills 296
+ ashen:
+   soldier    1.72  made 170  lost 328 (192%)  kills 140
+   veil       1.59  made  72  lost  51 (70%)  kills 275
+   rocket     1.10  made 1380  lost 1353 (98%)  kills 863
+   light      0.83  made 148  lost 102 (68%)  kills 380
+   buggy      0.73  made 297  lost 290 (97%)  kills 355
+   bike       0.69  made 228  lost 192 (84%)  kills 192
+   artillery  0.57  made 104  lost  80 (76%)  kills 116
+   stalker    0.52  made 206  lost 183 (88%)  kills 139
+   flametank  0.51  made  59  lost  43 (72%)  kills 100
+   flamer     0.09  made  36  lost  33 (91%)  kills 5
+
+tech (games where it came / median time):
+  legion: reactor 17/25 @10:19, satellite 16/25 @14:24, missile 19/25 @8:41, heavy 15/25 @15:26; strikes per game 2.4
+  ashen: reactor 21/25 @8:43, satellite 19/25 @11:56, laser 20/25 @10:24, veil 20/25 @9:05; strikes per game 2.2
+
+Game length, same maps: v5.93 1 game over by 11 min, 4 by 15, median 29:18; v6.04 4 by 11 min, 6 by 15, median 26:22 (timeouts 6 -> 4).
+Wins: v5.93 Legion 14, Ashen 5; v6.04 Legion 12, Ashen 9. Income per 10 min: Legion $25.7k -> $20.7k, Ashen $21.3k -> $22.0k (even now).
+Same map, different result in most games: only 6 of 25 had the same winner and a similar length, so a single map says little.
+
+The four games over by 11 minutes:
+  404744 5:17 Legion won; HQ killed by a Light Tank; the Ashen still had 6 units (3 Light Tanks) but its army was out.
+  330733 5:26 Legion won; HQ killed by a Bulwark; the Ashen had built 13 Refineries (12 destroyed) and had no army left.
+  841955 6:14 Ashen won; HQ killed by a Light Tank; the Legion had built 24 Refineries in 6 minutes (23 destroyed): about $12,000.
+  688903 7:07 Legion won; HQ killed by Rocket Soldiers; the Ashen made 10 Engineers and 17 Rocket Soldiers and lost them.
+
+FINDING: the computer keeps rebuilding a Refinery that the enemy keeps destroying. 11 sides in this batch built 6 or more
+Refineries; 7 built 11-25 (almost all destroyed by enemy units, usually Light Tanks, Heavy Tanks, Rocket Soldiers, Artillery).
+In v5.93 too (one side built 89 in 16 minutes). Money that should go to troops goes into Refineries put up under the enemy's
+guns, and two of the four early losses had it. Not changed (an AI behaviour change: your call).
