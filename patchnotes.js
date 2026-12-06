@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.00', date: '6 Dec 2026', title: 'A deeper Heavy Tank',
+    changes: [
+      'The Heavy Tank\'s twin cannon sounds lower and heavier, with a longer rumble.',
+    ],
+  },
+  {
     version: '5.99', date: '6 Dec 2026', title: 'Sound',
     changes: [
       'The game has sound effects: rifles, machine guns, tank cannons (deeper for the Heavy Tank), rockets, grenades, flamethrowers, Artillery, the Laser Turret and SAM Site, explosions, collapsing buildings and the Napalm Strike.',
