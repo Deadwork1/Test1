@@ -1307,7 +1307,7 @@ const earn = (team, n) => { game.credits[team] += n; if (game.stats[team]) game.
 // ---------- Sound (v5.99, your picks from the sound test page: Rifle A, Tank cannon B, Select B, Move order B) ----------
 // Every sound is made in code with the Web Audio API (no sound files). Battle sounds come from where they happen: loud on
 // screen, fading out just past its edges, panned left or right, and only where you can see (spectating: everywhere).
-// Sound on/off and volume are in the pause menu and kept on the phone ('mini-rts-sound').
+// Sound on/off and volume are in Settings (main menu and pause menu, src/ui/settings.js) and kept on the phone ('mini-rts-sound').
 const SND = { on: true, vol: 0.7, count: {} };   // (count: how many of each played, for the tests)
 try { const v = JSON.parse(localStorage.getItem('mini-rts-sound') || 'null'); if (v) { SND.on = v.on !== false; if (typeof v.vol === 'number') SND.vol = v.vol; } } catch (err) {}
 function saveSound() { try { localStorage.setItem('mini-rts-sound', JSON.stringify({ on: SND.on, vol: SND.vol })); } catch (err) {} }
@@ -7989,15 +7989,8 @@ ui.all.addEventListener('click', () => {
   game.selected = new Set(soldiers.map(e => e.id));
 });
 // ---------- Pause menu ----------
-const pm = { menu: $('pauseMenu'), resume: $('pmResume'), restart: $('pmRestart'), toMenu: $('pmMenu'), notes: $('pmNotes'), report: $('pmReport'), sound: $('pmSound'), vol: $('pmVol') };
-// Sound on/off and volume (v5.99), kept on the phone
-function showSoundSetting() { if (!pm.sound) return; pm.sound.textContent = 'Sound: ' + (SND.on ? 'On' : 'Off'); pm.sound.classList.toggle('on', SND.on); pm.vol.value = Math.round(SND.vol * 100); pm.vol.disabled = !SND.on; }
-if (pm.sound) {
-  pm.sound.addEventListener('click', () => { SND.on = !SND.on; saveSound(); showSoundSetting(); });
-  pm.vol.addEventListener('input', () => setSoundVol(pm.vol.value / 100));
-  pm.vol.addEventListener('change', () => { const was = game.paused; game.paused = false; sfx('rifle'); game.paused = was; });   // (a sample shot at the new volume)
-  showSoundSetting();
-}
+const pm = { menu: $('pauseMenu'), resume: $('pmResume'), restart: $('pmRestart'), toMenu: $('pmMenu'), notes: $('pmNotes'), report: $('pmReport') };
+// (Sound, button size, animations and the Skirmish speed button are in Settings since v6.02: src/ui/settings.js)
 pm.report.addEventListener('click', () => saveReport());
 $('ovReport').addEventListener('click', () => saveReport());
 let restartArmed = false, menuArmed = false;
@@ -8107,7 +8100,7 @@ ui.ovBtn.addEventListener('click', () => {
     const s0 = game.ents.find(e => e.team === 0 && e.type === 'settler'); if (s0) { s0.boarded = false; s0.landing = false; s0.x = START[0].x; s0.y = START[0].y; }
     game.landing = null; game.aiDeployAt = 0; game.selected = new Set();
   }
-  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.spectate ? '' : 'none'; specSpeed = 1; $('btnSpeed').textContent = 'Speed 1×';
+  $('panel').style.display = game.spectate ? 'none' : ''; specSpeed = 1; showSpeedButton();
   if (game.time < 1) { game.factions = rollFactions(); applyFactionColours(); }   // (the faction picker as it is when you press Start, v5.74)
   if (!sandbox && game.time < 1) game.credits[0] = Math.min(game.credits[0], START_CREDITS);
   updateFog();
@@ -8773,7 +8766,16 @@ function spectatorAI(dt) {
   keepRoutes = true; swapSides();
   try { runAI(dt); } finally { swapSides(); keepRoutes = !wasDirty && sig() === before; rebuildBuildingGrid(); keepRoutes = false; }   // (rebuild now: the wall grid made while swapped had the sides the wrong way round, so walls flickered, v5.78)
 }
-var spectateNext = false, specSpeed = 1, spectatorFog = null;   // (spectatorFog: what you see while spectating, everything; swapped in only while drawing)
+var spectateNext = false, specSpeed = 1, spectatorFog = null;
+// Game speed (v6.02, from Chin's PR #4, reworked): spectating can always run at 2x or 4x; a Skirmish too, but only once Settings
+// turns its Speed button on (off unless you choose it: it's your call whether Skirmish should be sped up). Never in a mission.
+var speedPref = (() => { try { return localStorage.getItem('mini-rts-speedbtn') === 'on'; } catch (err) { return false; } })();
+function speedAllowed() { return !!game && !game.mission && (!!game.spectate || speedPref); }
+function showSpeedButton() {
+  const b = $('btnSpeed'); if (!b) return;
+  const on = speedAllowed(); if (!on) specSpeed = 1;
+  b.style.display = on ? '' : 'none'; b.textContent = 'Speed ' + specSpeed + '×';
+}   // (spectatorFog: what you see while spectating, everything; swapped in only while drawing)
 function withSpectatorView(fn) {
   if (!game.spectate) return fn();
   if (!spectatorFog || spectatorFog.vis.length !== fog[0].vis.length) spectatorFog = { vis: new Uint8Array(fog[0].vis.length).fill(1), exp: new Uint8Array(fog[0].exp.length).fill(1) };
@@ -8843,7 +8845,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  for (let k = 0; k < (game.spectate ? specSpeed : 1); k++) update(dt);   // (spectating can run at 2x or 4x)
+  for (let k = 0; k < (speedAllowed() ? specSpeed : 1); k++) update(dt);   // (spectating, or a Skirmish with the Speed button on, can run at 2x or 4x)
   withSpectatorView(draw);
   updateHUD();
   requestAnimationFrame(frame);
@@ -8935,8 +8937,7 @@ function restoreGame(d) {
   bldDirty = true; mmHad = null; optsKnown = null; optsCheckAt = 0;
   applyFactionColours();
   cam.x = d.cam.x; cam.y = d.cam.y; setZoom(d.cam.zoom); clampCam();
-  $('panel').style.display = game.spectate ? 'none' : ''; $('btnSpeed').style.display = game.spectate ? '' : 'none';
-  specSpeed = game.spectate ? (d.specSpeed || 1) : 1; $('btnSpeed').textContent = 'Speed ' + specSpeed + '×';
+  $('panel').style.display = game.spectate ? 'none' : ''; specSpeed = [1, 2, 4].includes(d.specSpeed) ? d.specSpeed : 1; showSpeedButton();
   updateFog();
   $('ovReport').style.display = 'none';
   setPaused(false); ui.overlay.style.display = 'none';
