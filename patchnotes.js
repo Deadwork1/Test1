@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.04', date: '6 Dec 2026', title: 'Legion 2: more time to dig in',
+    changes: [
+      'Legion 2: the first Rocket Bikes set off 20 seconds later, at 0:26, so they reach the base at about 0:35.',
+      'Every attack by boat comes 20 seconds later too: at 0:55 (the Buggies just behind, at 1:02), 2:20 and 4:20.',
+    ],
+  },
+  {
     version: '6.03', date: '6 Dec 2026', title: 'Bigger queues and new sounds',
     changes: [
       'No limit on how many units your Barracks, War Factory and Refinery can have queued (a Helipad still looks after one helicopter). The computer keeps its old limits.',

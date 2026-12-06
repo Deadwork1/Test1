@@ -2,6 +2,11 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
+## 6.04 – Legion 2: more time to dig in (6 Dec 2026)
+
+- Legion 2: the first Rocket Bikes set off 20 seconds later, at 0:26, so they reach the base at about 0:35.
+- Every attack by boat comes 20 seconds later too: at 0:55 (the Buggies just behind, at 1:02), 2:20 and 4:20.
+
 ## 6.03 – Bigger queues and new sounds (6 Dec 2026)
 
 - No limit on how many units your Barracks, War Factory and Refinery can have queued (a Helipad still looks after one helicopter). The computer keeps its old limits.

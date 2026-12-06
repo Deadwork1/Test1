@@ -8478,11 +8478,11 @@ const L2_HQ = [1150, 660];
 const L2_ONLY = ['power', 'barracks', 'refinery', 'soldier', 'extractor'];
 const L2_BIKES_FROM = [[40, 640], [40, 760], [40, 700]];
 const L2_FOOT_FROM = [[170, 680], [170, 710], [170, 740]];   // the opening wave's Soldiers, a little way in from the western edge   // the cup's western opening, at the map's left edge
-const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west (your timings)
-  { at: 0, bikes: 2, bikesAfter: 6 },   // the opening: 2 Rocket Bikes from the west, setting off at 0:06 (5 s later since your play test), at the base at about 0:15
-  { at: 35, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']], later: { after: 7, boats: [['buggy'], ['buggy']] } },   // (one wave since v5.82, your call: the Buggies' boats still put out 7 s behind, at 0:42, being faster, and the wave waits for them before it marches)
-  { at: 120, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy']] },   // (3 bikes and 3 Buggies since your first play test, the bikes by boat too)
-  { at: 240, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light'], ['light']], last: true },   // (the last wave: 2 Light Tanks and 15 Soldiers; the 2nd tank since your game, v5.80)
+const L2_WAVES = [   // at: seconds; boats: what each landing craft carries (5 infantry or 1 vehicle); bikes: Rocket Bikes from the west (your timings; every one 20 s later since v6.04, your call: 0:55, 2:20, 4:20)
+  { at: 0, bikes: 2, bikesAfter: 26 },   // the opening: 2 Rocket Bikes from the west, setting off at 0:26 (0:06 until v6.04: your call, 20 s later; 5 s later before that since your play test), at the base at about 0:35
+  { at: 55, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier']], later: { after: 7, boats: [['buggy'], ['buggy']] } },   // (one wave since v5.82, your call: the Buggies' boats still put out 7 s behind, at 0:42, being faster, and the wave waits for them before it marches)
+  { at: 140, boats: [['bike'], ['bike'], ['bike'], ['buggy'], ['buggy'], ['buggy']] },   // (3 bikes and 3 Buggies since your first play test, the bikes by boat too)
+  { at: 260, boats: [['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], ['light'], ['light']], last: true },   // (the last wave: 2 Light Tanks and 15 Soldiers; the 2nd tank since your game, v5.80)
 ];
 const L2_DX = [-230, -40, 140, -130, 50, 230];
 const L2_RALLY = [520, 2080];   // where a landed wave gathers before it sets off: the beach's western end, by the way up off it (v5.80)
