@@ -54,7 +54,7 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--edge);margin-t
   </div>
   <p class="note">On an iPhone, flip the silent switch off: it mutes sounds made this way. Headphones show the left-to-right sounds best.</p>
   <div id="groups"></div>
-  <footer>Numbers (W1, U3…) are there so you can refer to a sound. Nothing here is in the game yet.</footer>
+  <footer>Numbers (N2, W1, U3…) are there so you can refer to a sound. The ones under New aren't in the game yet; the rest are (where there was an A and a B, the one you picked).</footer>
 </div>
 
 <script>
@@ -151,9 +151,69 @@ const S = {
   reinf: (t = T()) => { [392, 523, 659, 784].forEach((f, i) => tone({ t: t + i * 0.13, dur: 0.3, wave: 'sawtooth', f, gain: 0.07 })); },
   win: (t = T()) => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ t: t + i * 0.16, dur: i > 3 ? 0.5 : 0.18, wave: 'triangle', f, gain: 0.2 })); },
   lose: (t = T()) => { [392, 349, 311, 262].forEach((f, i) => tone({ t: t + i * 0.3, dur: 0.4, wave: 'triangle', f, gain: 0.2 })); },
+  // ----- new candidates (v6.03 requests) -----
+  // Rifle: a real shot is a very sharp click, a short bang, then the shot echoing off the ground
+  rifleC: (t = T(), pan) => {
+    noise({ t, dur: 0.025, type: 'highpass', f: 1200, gain: 1, a: 0.0005, pan });
+    noise({ t, dur: 0.12, type: 'bandpass', f: 650, q: 0.7, gain: 0.7, a: 0.001, pan });
+    tone({ t, dur: 0.09, f: 130, f2: 45, gain: 0.6, pan });
+    noise({ t: t + 0.01, dur: 0.35, type: 'lowpass', f: 2000, f2: 300, gain: 0.13, a: 0.01, pan });
+  },
+  rifleD: (t = T(), pan) => {
+    noise({ t, dur: 0.015, type: 'highpass', f: 3000, gain: 0.8, a: 0.0005, pan });
+    noise({ t, dur: 0.18, type: 'lowpass', f: 4500, f2: 400, gain: 1, a: 0.001, pan });
+    tone({ t, dur: 0.13, f: 95, f2: 38, gain: 0.75, pan });
+    noise({ t: t + 0.09, dur: 0.28, type: 'lowpass', f: 1200, gain: 0.16, a: 0.02, pan });
+  },
+  rifleE: (t = T(), pan) => {
+    [0, 0.13, 0.27].forEach((d, i) => {
+      const k = [1, 0.3, 0.12][i];
+      noise({ t: t + d, dur: 0.07, type: i ? 'lowpass' : 'bandpass', f: i ? 900 : 1300, q: 0.5, gain: 0.9 * k, a: 0.0008, pan });
+      tone({ t: t + d, dur: 0.07, f: 200, f2: 65, gain: 0.45 * k, pan });
+    });
+  },
+  // Medbay healing
+  healA: (t = T()) => { [784, 988, 1175, 1568].forEach((f, i) => tone({ t: t + i * 0.08, dur: 0.5, wave: 'sine', f, gain: 0.12, a: 0.02 })); noise({ t, dur: 0.6, type: 'highpass', f: 6000, gain: 0.04, a: 0.1 }); },
+  healB: (t = T()) => { for (const d of [0, 0.32]) { tone({ t: t + d, dur: 0.14, wave: 'sine', f: 1046, gain: 0.18 }); tone({ t: t + d, dur: 0.14, wave: 'sine', f: 2092, gain: 0.04 }); } },
+  healC: (t = T()) => {
+    noise({ t, dur: 0.9, type: 'bandpass', f: 700, f2: 3200, q: 3, gain: 0.18, a: 0.25 });
+    const o = tone({ t, dur: 0.9, wave: 'sine', f: 660, f2: 1320, gain: 0.1, a: 0.3 });
+    const v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = 7; vg.gain.value = 18; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 1.1); live.push(v);
+  },
+  // Unit ready: infantry
+  infA: (t = T()) => { noise({ t, dur: 0.02, type: 'bandpass', f: 3200, q: 4, gain: 0.5 }); noise({ t: t + 0.08, dur: 0.025, type: 'bandpass', f: 2400, q: 4, gain: 0.5 }); tone({ t: t + 0.16, dur: 0.12, wave: 'triangle', f: 523, gain: 0.2 }); tone({ t: t + 0.29, dur: 0.18, wave: 'triangle', f: 784, gain: 0.2 }); },
+  infB: (t = T()) => { tone({ t, dur: 0.1, wave: 'sine', f: 880, f2: 1175, gain: 0.2 }); tone({ t: t + 0.12, dur: 0.16, wave: 'sine', f: 1175, f2: 1320, gain: 0.2 }); },
+  infC: (t = T()) => { for (let i = 0; i < 4; i++) noise({ t: t + i * 0.11, dur: 0.05, type: 'lowpass', f: 500, gain: 0.45 }); tone({ t: t + 0.45, dur: 0.18, wave: 'triangle', f: 660, gain: 0.2 }); },
+  // Unit ready: vehicles
+  vehA: (t = T()) => { tone({ t, dur: 0.7, wave: 'sawtooth', f: 55, f2: 110, gain: 0.12, a: 0.05 }); noise({ t, dur: 0.8, type: 'lowpass', f: 300, f2: 700, gain: 0.35, a: 0.08 }); tone({ t: t + 0.55, dur: 0.18, wave: 'triangle', f: 440, gain: 0.18 }); tone({ t: t + 0.7, dur: 0.22, wave: 'triangle', f: 660, gain: 0.18 }); },
+  vehB: (t = T()) => { noise({ t, dur: 0.12, type: 'bandpass', f: 400, q: 3, gain: 0.6 }); tone({ t, dur: 0.15, f: 90, f2: 50, gain: 0.5 }); noise({ t: t + 0.1, dur: 0.4, type: 'highpass', f: 3500, gain: 0.12 }); tone({ t: t + 0.35, dur: 0.14, wave: 'triangle', f: 330, gain: 0.2 }); tone({ t: t + 0.5, dur: 0.22, wave: 'triangle', f: 495, gain: 0.2 }); },
+  vehC: (t = T()) => { for (let i = 0; i < 8; i++) noise({ t: t + i * 0.06, dur: 0.04, type: 'bandpass', f: 900 + i * 40, q: 5, gain: 0.25 }); tone({ t, dur: 0.6, wave: 'square', f: 48, f2: 60, gain: 0.05 }); tone({ t: t + 0.55, dur: 0.2, wave: 'triangle', f: 523, gain: 0.18 }); },
+  // Crushed (a tank or Extractor running over infantry)
+  crushA: (t = T(), pan) => { for (let i = 0; i < 7; i++) noise({ t: t + R(0, 0.14), dur: R(0.015, 0.04), type: 'bandpass', f: R(800, 2600), q: 3, gain: R(0.3, 0.6), pan }); tone({ t, dur: 0.18, f: 95, f2: 40, gain: 0.55, pan }); },
+  crushB: (t = T(), pan) => { noise({ t, dur: 0.25, type: 'lowpass', f: 650, f2: 140, gain: 0.7, pan }); tone({ t, dur: 0.22, f: 70, f2: 30, gain: 0.6, pan }); for (let i = 0; i < 3; i++) noise({ t: t + 0.03 + i * 0.05, dur: 0.02, type: 'bandpass', f: 1800, q: 4, gain: 0.3, pan }); },
+  crushC: (t = T(), pan) => { noise({ t, dur: 0.08, type: 'bandpass', f: 1400, q: 1.5, gain: 0.6, pan }); noise({ t: t + 0.05, dur: 0.3, type: 'lowpass', f: 400, f2: 120, gain: 0.5, a: 0.02, pan }); tone({ t: t + 0.03, dur: 0.25, wave: 'triangle', f: 60, f2: 28, gain: 0.5, pan }); },
 };
 
 const GROUPS = [
+  ['New: pick one of each', [
+    ['N1', 'rifleA', 'Rifle now', 'The Soldier\'s rifle in the game today (A), to compare'],
+    ['N2', 'rifleC', 'Rifle C', 'Sharp crack, short bang and a little echo'],
+    ['N3', 'rifleD', 'Rifle D', 'Heavier, fuller bang'],
+    ['N4', 'rifleE', 'Rifle E', 'A pop that echoes twice, like across a valley'],
+    ['N5', 'healA', 'Medbay A', 'Rising chime with a sparkle'],
+    ['N6', 'healB', 'Medbay B', 'Two soft medical beeps'],
+    ['N7', 'healC', 'Medbay C', 'A warm rising shimmer'],
+    ['N8', 'ready', 'Unit ready now', 'Today: the same two notes for every unit'],
+    ['N9', 'infA', 'Infantry ready A', 'A rifle bolt clicks, then two notes'],
+    ['N10', 'infB', 'Infantry ready B', 'A quick rising whistle'],
+    ['N11', 'infC', 'Infantry ready C', 'Four marching footsteps, then a note'],
+    ['N12', 'vehA', 'Vehicle ready A', 'An engine revs up, then two low notes'],
+    ['N13', 'vehB', 'Vehicle ready B', 'A heavy clunk and a hiss of hydraulics, then two notes'],
+    ['N14', 'vehC', 'Vehicle ready C', 'Tracks clatter out, then a note'],
+    ['N15', 'crushA', 'Crushed A', 'A sharp crunch'],
+    ['N16', 'crushB', 'Crushed B', 'A heavy, dull squash'],
+    ['N17', 'crushC', 'Crushed C', 'A crack, then a thud'],
+  ]],
   ['Weapons', [
     ['W1', 'rifleA', 'Rifle A', 'Soldier: punchy, with a thump'],
     ['W2', 'rifleB', 'Rifle B', 'Soldier: crisper crack'],

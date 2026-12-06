@@ -1876,9 +1876,19 @@ function placeBuilding(team, type, x, y, vertical) {
   return true;
 }
 
+// How many a building can have queued. Yours: no limit since v6.03 (your call), except a Helipad's one helicopter.
+// The computer keeps the old limits (STATS maxQueue: Barracks 5, War Factory and Refinery 3), so its play is unchanged.
+function maxQueueOf(b) { return b.team === 0 && !game.spectate && b.type !== 'helipad' ? Infinity : STATS[b.type].maxQueue; }
+// Take the last queued unit out (v6.03). Only the one in training has been paid for, and all of that comes back.
+function unqueue(b) {
+  if (!b || !b.queue || !b.qTypes.length) return false;
+  b.qTypes.pop(); b.queue--;
+  if (!b.qTypes.length) { game.credits[b.team] += b.qPaid || 0; b.qPaid = 0; b.trainT = 0; }
+  return true;
+}
 function produce(b, unit) {
   unit = unit || (PRODUCES[b.type] || [])[0];
-  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !makesHere(b, unit) || !unlocked(b.team, unit) || !b.built || !ruinWorks(b) || b.queue >= STATS[b.type].maxQueue) return false;   // (no money needed to queue since v5.86: paid as it trains)
+  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !makesHere(b, unit) || !unlocked(b.team, unit) || !b.built || !ruinWorks(b) || b.queue >= maxQueueOf(b)) return false;   // (no money needed to queue since v5.86: paid as it trains)
   if (unit === 'heli' && padHeli(b)) return false;   // a Helipad looks after one helicopter at a time
   aiCommit(b.team, COST[unit]);
   b.queue++; b.qTypes.push(unit);
@@ -7930,9 +7940,10 @@ let produceFor = null;
 function syncProduceButtons(type) {
   if (type === produceFor) return;
   produceFor = type;
-  produceBox.innerHTML = type ? PRODUCES[type].map(u => `<button data-unit="${u}">${SHORT[u] || NAMES[u]} $${COST[u]}</button>`).join('') : '';
+  produceBox.innerHTML = type ? '<button data-remove="1" class="ghost" style="display:none">Remove</button>' + PRODUCES[type].map(u => `<button data-unit="${u}">${SHORT[u] || NAMES[u]} $${COST[u]}</button>`).join('') : '';   // (Remove, first so it's always in reach: takes out the last one queued, v6.03)
 }
 produceBox.addEventListener('click', ev => {
+  if (ev.target.closest('button[data-remove]')) { for (const b of [...game.selected].map(byId)) if (b && b.team === 0 && PRODUCES[b.type]) unqueue(b); return; }
   const btn = ev.target.closest('button[data-unit]');
   if (!btn) return;
   for (const b of [...game.selected].map(byId)) if (b && b.team === 0 && PRODUCES[b.type] && PRODUCES[b.type].includes(btn.dataset.unit)) produce(b, btn.dataset.unit);
@@ -8246,14 +8257,16 @@ function updateHUD() {
   else if (placing) ui.place.disabled = false;
   if (producer) {
     for (const btn of produceBox.children) {
+      if (btn.dataset.remove) { const v = producer.queue > 0 ? '' : 'none'; if (btn.style.display !== v) btn.style.display = v; continue; }
       const unit = btn.dataset.unit;
       const miss = unlocked(0, unit) && makesHere(producer, unit) ? [] : ['locked'];   // (the other faction's units too, v5.74; Stalkers only at a captured ruined Barracks, v5.84)
       const docked = unit === 'heli' && padHeli(producer);
       const vis = miss.length ? 'none' : '';   // locked units stay hidden too (v5.53)
       if (btn.style.display !== vis) btn.style.display = vis;
-      const label = docked ? 'Helicopter: this pad has one' : `${SHORT[unit] || NAMES[unit]} $${COST[unit]}`;
+      const nq = producer.qTypes.filter(q => q === unit).length;   // (how many of it are queued, v6.03)
+      const label = docked ? 'Helicopter: this pad has one' : `${SHORT[unit] || NAMES[unit]} $${COST[unit]}${nq ? ' ×' + nq : ''}`;
       if (btn.textContent !== label) btn.textContent = label;
-      btn.disabled = miss.length > 0 || !!docked || !producer.built || producer.queue >= STATS[producer.type].maxQueue;   // (v5.86: paid as it trains)
+      btn.disabled = miss.length > 0 || !!docked || !producer.built || producer.queue >= maxQueueOf(producer);   // (v5.86: paid as it trains)
     }
   }
 
