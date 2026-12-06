@@ -6,6 +6,8 @@ const PATCH_NOTES = [
     changes: [
       'Legion 2: the first Rocket Bikes set off 20 seconds later, at 0:26, so they reach the base at about 0:35.',
       'Every attack by boat comes 20 seconds later too: at 0:55 (the Buggies just behind, at 1:02), 2:20 and 4:20.',
+      'The radio now warns of the bikes at 0:20, just before they set off; the Skylift message stays at the start.',
+      'Fixed: the objective no longer counts the opening bike attack as beaten before the bikes have even set off.',
     ],
   },
   {

@@ -8622,7 +8622,8 @@ function legion2Setup(M) {
   airlift(0, ['soldier', 'soldier', 'soldier', 'soldier', 'soldier'], { x: W + 40, y: hq.y + 140 }, { x: hq.x + 40, y: hq.y + hq.size / 2 + 90 }, { auto: true });
   cam.x = hq.x; cam.y = hq.y + 120; clampCam();
   setObjectives([{ id: 'hold', text: 'Keep the Headquarters standing', at: { x: hq.x, y: hq.y } }, { id: 'waves', text: 'Beat every Ashen attack (0 of ' + L2_WAVES.length + ')' }]);
-  missionRadio('Command: Ashen bikes coming in from the west! Soldiers are on their way by Skylift.', 1);
+  missionRadio('Command: Soldiers are on their way by Skylift.', 1);
+  missionRadio('Command: Ashen bikes coming in from the west! Get ready.', 20);   // (0:20, just before they set off at 0:26: v6.04, your call; it was one message at 0:01)
 }
 function legion2Update(M) {
   const hq = byId(M.hq);
@@ -8677,7 +8678,7 @@ function legion2Update(M) {
     const pace = Math.min(...mates.map(u => STATS[u.type].speed));
     for (const u of mates) { u.marchSpeed = pace; u.order = { type: 'attackmove', x: hq.x, y: hq.y }; }
   }
-  const beaten = L2_WAVES.filter(w => M.t >= w.at).length - (game.ents.some(u => u.team === 1 && isUnit(u) && u.hp > 0) || (game.reinf || []).some(r => r.team === 1) || (game.boats || []).some(B => B.cargo.some(id => { const u = byId(id); return u && u.team === 1 && u.hp > 0; })) ? 1 : 0);
+  const beaten = L2_WAVES.filter(w => M.t >= w.at).length - ((M.later || []).length || game.ents.some(u => u.team === 1 && isUnit(u) && u.hp > 0) || (game.reinf || []).some(r => r.team === 1) || (game.boats || []).some(B => B.cargo.some(id => { const u = byId(id); return u && u.team === 1 && u.hp > 0; })) ? 1 : 0);
   const o = M.obj.find(o => o.id === 'waves'), txt = 'Beat every Ashen attack (' + Math.max(0, beaten) + ' of ' + L2_WAVES.length + ')';
   if (o && o.text !== txt) { o.text = txt; showObjectives(); }
   if (M.wave >= L2_WAVES.length && beaten >= L2_WAVES.length) { objDone('waves'); objDone('hold'); return missionOver(true, 'Every Ashen attack was beaten. The base is ours to keep.'); }

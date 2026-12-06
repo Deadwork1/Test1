@@ -42,11 +42,16 @@ with sync_playwright() as p:
     pg.evaluate("game.selected.clear()")
     vis = pg.evaluate("fog[0].vis.reduce((a,b)=>a+b,0) / fog[0].vis.length")
     check(vis > 0.99, 'the whole map is in view (%.0f%%)' % (vis * 100))
-    pg.evaluate("U(20*29)")
+    pg.evaluate("U(20*20)")
+    o = pg.evaluate("game.mission.obj.map(o=>o.text).join(' | ')")
+    check('(0 of 4)' in o, 'at 0:20, before the bikes set off, no attack counts as beaten yet: %s' % o)
+    pg.evaluate("U(20*9)")
     early = pg.evaluate("(()=>{ const hq=hqOf(0); return game.ents.filter(e=>e.team===1&&e.type==='bike').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))); })()")
     check(len(early) == 2 and min(early) > 450, 'at 30 s the bikes are still on their way (they set off at 0:26 since v6.04): %s from the HQ' % early)
+    rw = json.loads(pg.evaluate("JSON.stringify(game.mission.radio.filter(r=>/bikes coming|Skylift/.test(r.text)).map(r=>[r.at, !!r.shown]))"))
+    check(rw == [[1, True], [20, True]], 'the radio: the Skylift at 0:01, the bike warning at 0:20, just before they set off (v6.04): %s' % rw)
     pg.evaluate("U(20*5)")
-    t1 = json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); return JSON.stringify({ soldiers: game.ents.filter(e=>e.team===0&&e.type==='soldier').length,
+    t1 =json.loads(pg.evaluate("""(()=>{ const hq=hqOf(0); return JSON.stringify({ soldiers: game.ents.filter(e=>e.team===0&&e.type==='soldier').length,
       foot: game.ents.filter(e=>e.team===1&&e.type==='soldier').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))),
       bikes: game.ents.filter(e=>e.team===1&&e.type==='bike').map(e=>Math.round(Math.hypot(e.x-hq.x,e.y-hq.y))), t: Math.round(game.time) }); })()"""))
     print(t1)
