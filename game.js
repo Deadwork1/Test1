@@ -8760,7 +8760,8 @@ function legion4Update(M) {
     M.samDown = true; M.only = [...M.only, 'rocket'];
     const to = { x: L4_SAM[0], y: L4_SAM[1] };   // (in from the right edge, landing where the SAM Site stood, and back out the same way: your call)
     airlift(0, ['rocket', 'rocket', 'rocket', 'rocket', 'rocket'], { x: W + 60, y: to.y }, to, { auto: true });
-    missionRadio('Command: SAM Site down! A Skylift is bringing you 5 Rocket Soldiers, and your Barracks can train them now.');
+    for (const dy of [-30, 30]) { const b = spawn('buggy', 0, W - 15, to.y + 60 + dy); b.facing = Math.PI; b.order = { type: 'move', x: to.x + 60, y: to.y + 70 + dy }; }   // (2 Scout Buggies drive in from the right edge alongside it: your call)
+    missionRadio('Command: SAM Site down! A Skylift is bringing you 5 Rocket Soldiers, with 2 Buggies driving in, and your Barracks can train Rocket Soldiers now.');
   }
   if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && !isWallType(e.type) && e.type !== 'cannon' && e.type !== 'sam' && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. That wall has one gate.'); }
   const theirs = game.ents.filter(e => e.team === 1 && e.hp > 0 && !isWallType(e.type) && (isUnit(e) || isBuilding(e)));

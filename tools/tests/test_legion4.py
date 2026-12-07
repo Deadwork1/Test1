@@ -54,15 +54,16 @@ with sync_playwright() as p:
     check(r['cleared'] < 40 and dict(r['objs'])['clear'], 'the starting troops clear the corner (%d s)' % r['cleared'])
     check(sorted(t for t, x, y in r['arrived']) == ['light', 'light', 'settler'] and all(x < 300 and y < 300 for t, x, y in r['arrived']) and r['reinf'] >= 1, 'then the Settler and 2 Light Tanks drive in from the top-left corner (%s)' % r['arrived'])
     check(r['hq'] and dict(r['objs'])['set'], 'your Headquarters goes up in the corner')
-    r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const before=game.ents.filter(e=>e.team===0&&e.type==='rocket').length;
+    r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const before=game.ents.filter(e=>e.team===0&&e.type==='rocket').length; const bug0=game.ents.filter(e=>e.team===0&&e.type==='buggy').length;
       const sam=byId(game.mission.sam); sam.hp=0; U(2); const sk=game.ents.find(e=>e.team===0&&e.type==='airlift'), flying=!!sk, fromRight=!!sk&&sk.x>W-20; const radio=game.mission.radio.map(x=>x.text).filter(t=>t.includes('SAM'));
       let k=0; while(k<20*60 && game.ents.filter(e=>e.team===0&&e.type==='rocket').length<before+5){ U(1); k++; }
       const hq=hqOf(0), rk=game.ents.filter(e=>e.team===0&&e.type==='rocket'); U(20*25);
-      return JSON.stringify({flying, radio, rockets:rk.length-before, fromRight, near:rk.filter(u=>Math.hypot(u.x-L4_SAM[0],u.y-L4_SAM[1])<250).length, secs:Math.round(k/20), only:game.mission.only.includes('rocket'), canTrain:unlocked(0,'rocket')||missingFor(0,'rocket').length>0, skyliftLeft:!game.ents.some(e=>e.type==='airlift'&&e.hp>0)}); })()"""))
+      return JSON.stringify({flying, radio, rockets:rk.length-before, fromRight, bugs:game.ents.filter(e=>e.team===0&&e.type==='buggy'&&e.hp>0).map(e=>[Math.round(e.x),Math.round(e.y)]), bug0, near:rk.filter(u=>Math.hypot(u.x-L4_SAM[0],u.y-L4_SAM[1])<250).length, secs:Math.round(k/20), only:game.mission.only.includes('rocket'), canTrain:unlocked(0,'rocket')||missingFor(0,'rocket').length>0, skyliftLeft:!game.ents.some(e=>e.type==='airlift'&&e.hp>0)}); })()"""))
     print(r)
     check(r['flying'] and r['fromRight'] and len(r['radio']) == 1, 'the SAM Site down: a Skylift comes in from the right edge and the radio says so (%s)' % r['radio'])
     check(r['rockets'] == 5 and r['near'] == 5, 'it drops 5 Rocket Soldiers where the SAM Site stood (%d s)' % r['secs'])
     check(r['only'] and r['canTrain'], 'and Rocket Soldiers join your Barracks list')
+    check(len(r['bugs']) - r['bug0'] == 2 and all(abs(x - 1800) < 200 and abs(y - 480) < 200 for x, y in r['bugs']), 'and 2 Buggies drive in from the right edge to the same spot (%s)' % r['bugs'])
     check(r['skyliftLeft'], 'the Skylift flies off again')
     r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const M=game.mission;
       const forestTiles=()=>{ let n=0; for(let r=Math.floor(760/TC); r<Math.floor(1360/TC); r++) for(let c=0; c<Math.floor(840/TC); c++) if(terrain[r*TCOLS+c]===T.FOREST) n++; return n; };

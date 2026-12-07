@@ -65,7 +65,7 @@ with sync_playwright() as p:
         pg.evaluate("cap('Skipping ahead: finishing off the SAM Site')"); pg.wait_for_timeout(1000)
         pg.evaluate("""(()=>{ const s = byId(game.mission.sam); let k = 0; while (k < 20 * 60 && s.hp > 0) { for (const u of army()) u.order = { type: 'attack', target: s.id }; U(1); k++; } U(2); })()""")
     log()
-    pg.evaluate("(()=>{ cap('SAM Site down: a Skylift flies in from the east and drops 5 Rocket Soldiers where it stood'); follow = () => { const a = game.ents.find(e => e.type === 'airlift' && e.hp > 0); return a ? { x: a.x + 60, y: a.y + 30 } : null; }; const a = game.ents.find(e => e.type === 'airlift'); if (a) { cam.x = a.x + 200; cam.y = a.y; } })()")
+    pg.evaluate("(()=>{ cap('SAM Site down: a Skylift drops 5 Rocket Soldiers where it stood, and 2 Buggies drive in from the east'); follow = () => { const a = game.ents.find(e => e.type === 'airlift' && e.hp > 0); return a ? { x: a.x + 60, y: a.y + 30 } : null; }; const a = game.ents.find(e => e.type === 'airlift'); if (a) { cam.x = a.x + 200; cam.y = a.y; } })()")
     pg.wait_for_timeout(9000); log()
     # 3. the Stalkers in the wood
     pg.evaluate("(()=>{ cap('Skipping ahead: the army goes into the wood south of the base'); follow = null; const st = game.mission.stalkers.map(byId).find(u => u && u.hp > 0); for (const u of army()) u.order = { type: 'attackmove', x: st.x, y: st.y }; })()"); pg.wait_for_timeout(1200)
