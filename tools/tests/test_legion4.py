@@ -1,0 +1,73 @@
+# Legion 4: River Crossing (v6.08). The map from your drawing, the walled Ashen base with its Gate and 4 Cannons, your start
+# (Settler, 2 Light Tanks, a Sniper, 5 Soldiers) against 10 Ashen Soldiers, and the Normal computer playing a full game on a
+# one-sided map: it mines, builds, trains, and its attacks find their way across the bridge to your base.
+# Usage: python3 tests/test_legion4.py <game folder> <port> [picture folder] [minutes, default 16]
+import sys, http.server, threading, functools, json
+from playwright.sync_api import sync_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[2])), functools.partial(Q, directory=sys.argv[1]))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+pics = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != '-' else None
+mins = float(sys.argv[4]) if len(sys.argv) > 4 else 16
+ok = True
+def check(cond, msg):
+    global ok
+    print(('  ok   ' if cond else '  FAIL ') + msg); ok = ok and cond
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    pg = b.new_context(service_workers='block', viewport={'width': 900, 'height': 600}, device_scale_factor=2).new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    url = f'http://127.0.0.1:{sys.argv[2]}/index.html'
+    pg.goto(url); pg.evaluate("localStorage.removeItem('mini-rts-campaign'); localStorage.removeItem('mini-rts-campaign-done')"); pg.goto(url); pg.wait_for_timeout(1000)
+    pg.click('#menuCampaign'); pg.wait_for_timeout(150); pg.click('#campSides button[data-side="legion"]')
+    lst = pg.evaluate("[...document.querySelectorAll('#campMissions button')].map(b=>({t:b.textContent, off:b.disabled, id:b.dataset.id}))")
+    check(any(x['id'] == 'legion4' and not x['off'] and 'River Crossing' in x['t'] for x in lst), 'Legion 4: River Crossing is on the campaign screen')
+    with pg.expect_navigation(): pg.click('#campMissions button[data-id="legion4"]')
+    pg.wait_for_timeout(1000); pg.click('#ovBtn'); pg.wait_for_timeout(500)
+    r = json.loads(pg.evaluate("""(()=>{ const t1=game.ents.filter(e=>e.team===1&&e.hp>0), t0=game.ents.filter(e=>e.team===0&&e.hp>0);
+      const cnt=l=>{const m={}; for(const e of l) m[e.type]=(m[e.type]||0)+1; return m;};
+      const gate=t1.find(e=>e.type==='gate');
+      return JSON.stringify({map:mapChoice, W, H, diff:diff().label, maxArmy:diff().maxArmy, aiOn:game.mission.aiOn, mine:cnt(t0), theirs:cnt(t1), gate:gate&&{x:gate.x,y:gate.y,v:gate.vertical}, money:[game.credits[0],game.credits[1]],
+        only:game.mission.only, foes:game.mission.foes, bridges:BRIDGES.filter(b=>b.x>0&&b.x<W).length, obj:game.mission.obj.map(o=>o.text)}); })()"""))
+    print(r)
+    check(r['map'] == 'legion4' and r['W'] == 2100 and r['H'] == 2980, 'its own map, 2100 x 2980')
+    check(r['diff'] == 'Mission' and r['maxArmy'] == 36 and r['aiOn'], 'the computer is on, playing as Normal')
+    check(r['mine'] == {'settler': 1, 'light': 2, 'sniper': 1, 'soldier': 5}, 'you: Settler, 2 Light Tanks, a Sniper, 5 Soldiers (%s)' % r['mine'])
+    check(len(r['foes']) == 10 and r['theirs'].get('soldier', 0) >= 8 and r['theirs'].get('hq') == 1 and r['theirs'].get('cannon') == 4 and r['theirs'].get('wall', 0) >= 15 and r['theirs'].get('gate') == 1, 'Ashen: HQ, 4 Cannons, a wall with a Gate, 10 Soldiers in your corner (%s)' % r['theirs'])
+    check(r['gate'] and r['gate']['v'], 'the Gate stands upright in the wall line')
+    check(r['money'][0] == 1500 and 'light' in r['only'] and 'artillery' in r['only'] and 'rocket' in r['only'] and 'heavy' not in r['only'], 'you have $1,500 and the Legion 3 list plus Rocket Soldiers, Light Tanks and Artillery')
+    check(r['bridges'] == 1 and len(r['obj']) == 3, 'one bridge; 3 objectives %s' % r['obj'])
+    if pics:
+        pg.evaluate("(()=>{ update(0.05); game.paused=true; })()"); pg.wait_for_timeout(400); pg.screenshot(path=f'{pics}/v608_legion4_start.png')
+        pg.evaluate("game.paused=false")
+    # your side clears the corner and sets up; then the computer plays on against a base it can't destroy
+    r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; let k=0;
+      for(const e of game.ents) if(e.team===0) { e.hp=e.maxHp=1e9; }
+      while(k<20*40 && game.mission.foes.map(byId).some(u=>u&&u.hp>0)){ for(const e of game.ents) if(e.team===0&&isUnit(e)&&!e.order&&e.type!=='settler'){ const f=game.mission.foes.map(byId).find(u=>u&&u.hp>0); if(f) e.order={type:'attack',target:f.id}; } U(1); k++; }
+      const cleared=Math.round(game.time); const s=game.ents.find(e=>e.team===0&&e.type==='settler'); deploy(s); U(40);
+      const hq=hqOf(0); return JSON.stringify({cleared, hq:!!hq, objs:game.mission.obj.map(o=>[o.id,!!o.done])}); })()"""))
+    print(r)
+    check(r['cleared'] < 40 and dict(r['objs'])['clear'], 'the starting troops clear the corner (%d s)' % r['cleared'])
+    check(r['hq'] and dict(r['objs'])['set'], 'your Headquarters goes up in the corner')
+    log = json.loads(pg.evaluate("""(mins=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const h0=hqOf(0); h0.hp=h0.maxHp=1e9;
+      const out={samples:[], near:0, crossed:0, firstNear:null}; let k=0;
+      while(game.time < mins*60 && !game.over){ U(20); k++;
+        const t1=game.ents.filter(e=>e.team===1&&e.hp>0&&isUnit(e)&&!e.mission);
+        const near=t1.filter(u=>Math.hypot(u.x-h0.x,u.y-h0.y)<700).length; if(near && out.firstNear===null) out.firstNear=Math.round(game.time); out.near=Math.max(out.near,near);
+        out.crossed=Math.max(out.crossed, t1.filter(u=>u.y<1380).length);
+        if(k%60===0){ const m={}; for(const e of game.ents) if(e.team===1&&e.hp>0&&!isWallType(e.type)) m[e.type]=(m[e.type]||0)+1; out.samples.push([Math.round(game.time/60), Math.round(game.credits[1]), game.ai.wavesSent||0, m]); } }
+      out.made=game.track.made[1]; out.built=game.track.built?game.track.built[1]:null; out.waves=game.ai.wavesSent||0; out.over=game.over; return JSON.stringify(out); })(MINS)""".replace('MINS', str(mins))))
+    for srow in log['samples']: print('   ', srow)
+    print('  made', log['made'], 'built', log['built'])
+    print('  waves', log['waves'], 'first near your base at', log['firstNear'], 's; most at once', log['near'], '; most across the river', log['crossed'])
+    check(log['built'] and sum(v for k, v in log['built'].items() if k not in ('wall', 'gate')) >= 3, 'the computer builds (%s)' % log['built'])
+    check(log['made'] and sum(log['made'].values()) >= 15, 'it trains an army (%d units)' % sum((log['made'] or {}).values()))
+    check(log['waves'] >= 1 and log['crossed'] >= 3, 'its attacks cross the river (%d waves, up to %d across)' % (log['waves'], log['crossed']))
+    check(log['firstNear'] is not None, 'and reach your base (first at %s s)' % log['firstNear'])
+    if pics:
+        pg.evaluate("(()=>{ const u=game.ents.find(e=>e.team===1&&isUnit(e)&&!e.mission&&e.y<1400)||hqOf(1); game.sandbox=true; update(0.05); cam.x=u.x; cam.y=u.y; setZoom(0.9); clampCam(); game.paused=true; })()")
+        pg.wait_for_timeout(400); pg.screenshot(path=f'{pics}/v608_legion4_attack.png')
+    check(not errs, 'no page errors %s' % errs[:3])
+    b.close()
+print('PASS' if ok else 'FAIL')

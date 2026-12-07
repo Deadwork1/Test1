@@ -469,7 +469,7 @@ try { if (DIFFICULTY[localStorage.getItem('mini-rts-difficulty')]) difficulty = 
 let sandbox = false;
 try { sandbox = localStorage.getItem('mini-rts-sandbox') === 'on'; } catch (err) {}
 if (campaignId) sandbox = false;   // (no Sandbox in a mission)
-if (campaignId) { DIFFICULTY.mission = { ...DIFFICULTY.easy, label: 'Mission' }; difficulty = 'mission'; }   // (missions run on Easy, with their own attack timing)
+if (campaignId) { DIFFICULTY.mission = { ...(campaignId === 'legion4' ? DIFFICULTY.normal : DIFFICULTY.easy), label: 'Mission' }; difficulty = 'mission'; }   // (Legion 4: a full base fight against the Normal computer, v6.08, your call)   // (missions run on Easy, with their own attack timing)
 const diff = () => DIFFICULTY[difficulty];
 // Power Plants: each finished one makes building and training 25% faster, up to double speed
 // Extra Headquarters (from bought Settlers, v5.65): each one past the first adds another 25% on top, up to triple speed in all
@@ -8493,6 +8493,13 @@ const MISSIONS = {
       '$1,000: you can build Power Plants, Barracks (Soldiers only) and a Refinery for the ore beside the base. We know this ground, so the whole map is in view. ' +
       'Their boats will land on the beach where we came ashore, and they will come in waves. Hold the Headquarters and beat every attack.',
   },
+  legion4: {
+    side: 'The Legion', num: 4, title: 'River Crossing',
+    briefing: 'The Ashen hold the far bank. Their base is in the south-east corner, walled in with a single gate, and they will build up ' +
+      'and come for you across the only bridge. Your Settler is coming in at the top left with 2 Light Tanks, a Sniper and 5 Soldiers, and $1,500. ' +
+      'Ashen Soldiers are already where you want your base: clear them out, then set up. You can build Power Plants, Refineries, Barracks ' +
+      '(Soldiers, Grenadiers, Rocket Soldiers and Engineers) and a War Factory (Scout Buggies, Light Tanks and Artillery). Destroy every Ashen unit and building.',
+  },
   legion3: {
     side: 'The Legion', num: 3, title: 'Into the Hills',
     briefing: 'The Ashen have dug in behind a wall at the far end of the old road, in the hills to the north-east. Your Settler is ' +
@@ -8502,7 +8509,7 @@ const MISSIONS = {
   },
 };
 const MISSION_LIST = [   // the campaign screen (locked ones are coming later)
-  { id: 'legion1', side: 'legion', label: 'Legion 1: Beachhead' }, { id: 'legion2', side: 'legion', label: 'Legion 2: Holdout' }, { id: 'legion3', side: 'legion', label: 'Legion 3: Into the Hills' }, { side: 'ashen', label: 'Ashen 1: coming soon' },
+  { id: 'legion1', side: 'legion', label: 'Legion 1: Beachhead' }, { id: 'legion2', side: 'legion', label: 'Legion 2: Holdout' }, { id: 'legion3', side: 'legion', label: 'Legion 3: Into the Hills' }, { id: 'legion4', side: 'legion', label: 'Legion 4: River Crossing' }, { side: 'ashen', label: 'Ashen 1: coming soon' },
 ];
 // Legion 1 (your design): five boats come in at the bottom right, where your drawing's arrows are: two with a Scout Buggy
 // each, then 4 s later three with 5 Soldiers each. No HQ for you. The Ashen base: HQ, 2 Power Plants, a Barracks and a
@@ -8671,6 +8678,63 @@ function legion3Update(M) {
   const mine = game.ents.some(e => e.team === 0 && (e.type === 'hq' || e.type === 'settler') && e.hp > 0);
   if (M.t > 5 && !mine) return missionOver(false, 'Your Headquarters and Settler are gone.');
 }
+// Legion 4: River Crossing (v6.08, your design and drawing). A real base fight: the Ashen computer plays on Normal from the
+// start (mines, builds, trains and attacks), from a walled base in the bottom-right corner with one Gate and 4 Cannons
+// (your purple dots: two by the bridge, two outside the Gate). You come in at the top left: Settler, 2 Light Tanks, a
+// Sniper and 5 Soldiers, with 10 Ashen Soldiers already there to clear out first.
+const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadier', 'rocket', 'engineer', 'buggy', 'light', 'artillery'];
+const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1620, 2760], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
+const L4_WALL = { x: 1322, top: 1990, gateY: 2480 };   // your red lines: the wall runs from the long ridge down to the bottom edge, the Gate in the gap
+const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
+const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [560, 420], [140, 250], [800, 330]];   // the 10 Ashen Soldiers in your corner, scattered
+function legion4Setup(M) {
+  M.only = L4_ONLY; M.aiOn = true;
+  game.credits[0] = 1500; game.credits[1] = 1500;
+  const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
+  const hq = mk('hq', ...L4_ASHEN.hq); hq.unfold = 1;
+  START[1] = { x: hq.x, y: hq.y }; game.startDeployed = [false, true];
+  for (const [type, x, y] of L4_ASHEN.buildings) mk(type, x, y);
+  for (const [x, y] of L4_CANNONS) mk('cannon', x, y);
+  // the wall, tile by tile down from the ridge, with a 3-tile Gate in the gap (the Ashen go through it; you have to break it)
+  const wx = Math.floor(L4_WALL.x / TC) * TC + TC / 2, gy = Math.floor(L4_WALL.gateY / TC) * TC + TC / 2;
+  const g = spawn('gate', 1, wx, gy); g.vertical = true; g.built = true; g.progress = 1; g.hp = g.maxHp;
+  for (let y = Math.floor(L4_WALL.top / TC) * TC + TC / 2; y < H; y += TC) {
+    if (Math.abs(y - gy) <= TC * 1.5 || terrainAt(wx, y) !== T.GRASS) continue;   // (the Gate's 3 tiles, and the rock it starts from)
+    const w = spawn('wall', 1, wx, y); w.built = true;
+  }
+  bldDirty = true;
+  const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
+  // you: in from the top-left corner
+  const settler = spawn('settler', 0, 40, 40); settler.order = { type: 'move', x: START[0].x - 160, y: START[0].y - 120 };
+  const mine = [['light', 120, 60], ['light', 60, 130], ['sniper', 30, 90], ['soldier', 160, 30], ['soldier', 190, 70], ['soldier', 100, 110], ['soldier', 20, 170], ['soldier', 150, 140]];
+  for (const [type, x, y] of mine) { const u = spawn(type, 0, x, y); u.facing = 0.8; u.order = { type: 'move', x: x + 120, y: y + 110 }; }
+  M.foes = L4_FOES.map(([x, y]) => { const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI + 0.6; return u.id; });
+  M.hq = hq.id;
+  cam.x = 400; cam.y = 300; clampCam();
+  setObjectives([{ id: 'clear', text: 'Clear the Ashen Soldiers out of your corner (10 left)' }, { id: 'set', text: 'Set up your base (deploy the Settler)' },
+    { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
+  missionRadio('Command: Ashen Soldiers are dug in right where we want our base. Clear them out, then get the Settler set up.', 2);
+  missionRadio('Command: The Ashen base is across the river, in the far corner. The bridge on the right is the only way over.', 50);
+}
+function legion4Update(M) {
+  // the Soldiers in your corner go for whatever of yours comes near (they're there to fight, not to wait)
+  const foes = (M.foes || []).map(byId).filter(u => u && u.hp > 0 && u.team === 1);
+  if (M.t > 1) for (const u of foes) if (!u.order) {
+    let best = null, bd = 420; for (const e of game.ents) if (e.team === 0 && e.hp > 0 && isUnit(e)) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; best = e; } }
+    if (best) u.order = { type: 'attackmove', x: best.x, y: best.y };
+  }
+  const co = M.obj.find(o => o.id === 'clear'), ctxt = 'Clear the Ashen Soldiers out of your corner (' + foes.length + ' left)';
+  if (co && !co.done && co.text !== ctxt) { co.text = ctxt; showObjectives(); }
+  if (co && !co.done && !foes.length) { objDone('clear'); missionRadio('Command: Corner clear. Get that Headquarters up.'); }
+  if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
+  if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && !isWallType(e.type) && e.type !== 'cannon' && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. That wall has one gate.'); }
+  const theirs = game.ents.filter(e => e.team === 1 && e.hp > 0 && !isWallType(e.type) && (isUnit(e) || isBuilding(e)));
+  const o = M.obj.find(o => o.id === 'all'), txt = 'Destroy every Ashen unit and building (' + theirs.length + ' left)';
+  if (o && o.text !== txt) { o.text = txt; showObjectives(); }
+  if (M.t > 5 && !theirs.length) { objDone('all'); return missionOver(true, 'Every Ashen unit and building is gone. The river is ours.'); }
+  const ours = game.ents.some(e => e.team === 0 && (e.type === 'hq' || e.type === 'settler') && e.hp > 0);
+  if (M.t > 5 && !ours) return missionOver(false, 'Your Headquarters and Settler are gone.');
+}
 function legion2Setup(M) {
   M.only = L2_ONLY; M.reveal = true; M.wave = 0; M.attackers = [];
   game.credits[0] = 1000;
@@ -8748,6 +8812,7 @@ function missionSetup() {
   game.credits[0] = 0; game.credits[1] = 1000;
   if (M.id === 'legion2') return legion2Setup(M);
   if (M.id === 'legion3') return legion3Setup(M);
+  if (M.id === 'legion4') return legion4Setup(M);
   const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
   const hq = mk('hq', ...L1_ASHEN.hq); hq.unfold = 1;
   for (const [type, x, y] of L1_ASHEN.buildings) mk(type, x, y);
@@ -8780,6 +8845,7 @@ function missionUpdate(dt) {
   for (const r of M.radio) if (!r.shown && M.t >= r.at) { r.shown = true; showRadio(r.text); }
   if (M.id === 'legion2') return legion2Update(M);
   if (M.id === 'legion3') return legion3Update(M);
+  if (M.id === 'legion4') return legion4Update(M);
   if ((M.ashenT = (M.ashenT || 0) - dt) <= 0) { M.ashenT = 1; missionAshen(); }
   if (!M.raided && M.t >= 3) { M.raided = true; for (const id of M.raiders) { const u = byId(id); if (u && u.hp > 0) u.order = { type: 'attackmove', x: START[0].x, y: START[0].y }; } }   // the beach three go for your landing
   if (!M.engRadio && game.time >= 58) { M.engRadio = true; missionRadio('Command: Two Engineers are coming ashore. Get them to the Ashen Headquarters and capture it.'); }

@@ -2,6 +2,15 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.08', date: '7 Dec 2026', title: 'Legion 4: River Crossing',
+    changes: [
+      'A new mission, drawn by you: a river across the middle with one bridge, the Ashen walled in at the bottom right behind a Gate and 4 Cannons, and you coming in at the top left.',
+      'You start with a Settler, 2 Light Tanks, a Sniper, 5 Soldiers and $1,500, but 10 Ashen Soldiers are already in your corner: clear them out, then set up.',
+      'A real base fight: for the first time in the campaign the Ashen play as the full computer, on Normal. They mine, build, train and send attack waves across the bridge.',
+      'You can build Power Plants, Refineries, Barracks (Soldiers, Grenadiers, Rocket Soldiers, Engineers) and a War Factory (Scout Buggies, Light Tanks, Artillery). Destroy every Ashen unit and building to win.',
+    ],
+  },
+  {
     version: '6.07', date: '7 Dec 2026', title: 'Fold away the objectives',
     changes: [
       'In a mission, tap the Objectives heading to fold the box down to one line, showing how many are done (like 1/2). Tap it again to open it.',
