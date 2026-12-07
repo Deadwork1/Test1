@@ -469,7 +469,7 @@ try { if (DIFFICULTY[localStorage.getItem('mini-rts-difficulty')]) difficulty = 
 let sandbox = false;
 try { sandbox = localStorage.getItem('mini-rts-sandbox') === 'on'; } catch (err) {}
 if (campaignId) sandbox = false;   // (no Sandbox in a mission)
-if (campaignId) { DIFFICULTY.mission = { ...(campaignId === 'legion4' ? DIFFICULTY.normal : DIFFICULTY.easy), label: 'Mission' }; difficulty = 'mission'; }   // (Legion 4: a full base fight against the Normal computer, v6.08, your call)   // (missions run on Easy, with their own attack timing)
+if (campaignId) { DIFFICULTY.mission = { ...(campaignId === 'legion4' ? { ...DIFFICULTY.normal, extractors: 3 } : DIFFICULTY.easy), label: 'Mission' };   /* (Legion 4: Extractors capped at 3, your call) */ difficulty = 'mission'; }   // (Legion 4: a full base fight against the Normal computer, v6.08, your call)   // (missions run on Easy, with their own attack timing)
 const diff = () => DIFFICULTY[difficulty];
 // Power Plants: each finished one makes building and training 25% faster, up to double speed
 // Extra Headquarters (from bought Settlers, v5.65): each one past the first adds another 25% on top, up to triple speed in all

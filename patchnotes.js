@@ -6,7 +6,7 @@ const PATCH_NOTES = [
     changes: [
       'A new mission, drawn by you: a river across the middle with one bridge, the Ashen walled in at the bottom right behind a Gate and 4 Cannons, and you coming in at the top left.',
       'You start with a Settler, 2 Light Tanks, a Sniper, 5 Soldiers and $1,500, but 10 Ashen Soldiers are already in your corner: clear them out, then set up.',
-      'A real base fight: for the first time in the campaign the Ashen play as the full computer, on Normal. They mine, build, train and send attack waves across the bridge.',
+      'A real base fight: for the first time in the campaign the Ashen play as the full computer, on Normal. They mine (with 3 Extractors at most), build, train and send attack waves across the bridge.',
       'They keep it simple here: all their Barracks units, but from the War Factory only Scout Buggies, Rocket Bikes, Light Tanks and Artillery. No Tech Centre, so no Flame Tanks, Veils, Laser Turrets or Napalm Strike.',
       'You can build Power Plants, Refineries, Barracks (Soldiers, Grenadiers, Engineers) and a War Factory (Scout Buggies, Light Tanks, Artillery). Destroy every Ashen unit and building to win.',
       'An Ashen SAM Site stands in the north-east, guarded by 4 Flamethrowers and a Buggy. Destroy it and a Skylift flies in 5 Rocket Soldiers, and from then on your Barracks can train them.',
