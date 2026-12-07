@@ -409,7 +409,16 @@ const factionOf = team => (game && game.factions && game.factions[team]) || null
 const allowed = (team, type) => { if (team === 0 && game && game.mission && game.mission.only) return game.mission.only.includes(type); const f = factionOf(team); return !f || !FACTIONS[otherFaction(f)].only.includes(type); };   // (a mission can cut your list down: Legion 2, v5.79)
 // each side wears its faction's colours (you and the computer are always different factions)
 function applyFactionColours() { for (const t of [0, 1]) { const f = factionOf(t); if (f) Object.assign(TEAMS[t], FACTIONS[f].colors); } }
-const unlocked = (team, type) => allowed(team, type) && missingFor(team, type).length === 0;
+// Captured buildings (v6.06, your calls): a Barracks, War Factory or Helipad taken from the other faction still makes that
+// faction's own units while you hold it, besides yours (a captured Ashen Barracks adds the Flamethrower, a captured Legion
+// Helipad the Attack Helicopter). Tech still comes from your own buildings. What it makes keeps the building's design, in
+// your colours. The computer gets the same. (Not in a mission that cuts your list down; Stalkers still only at the ruined
+// jungle Barracks, which is nobody's to begin with.)
+const capturedStyle = b => b && b.style && factionOf(b.team) && b.style !== factionOf(b.team) && (b.type === 'barracks' || b.type === 'factory' || b.type === 'helipad') ? b.style : null;
+const allowedAt = (b, type) => { if (allowed(b.team, type)) return true; const st = capturedStyle(b); return !!st && FACTIONS[st].only.includes(type) && !(b.team === 0 && game.mission && game.mission.only); };
+const unlockedAt = (b, type) => allowedAt(b, type) && missingFor(b.team, type).length === 0;
+const capturedMakes = (team, type) => !!game && game.ents.some(b => b.team === team && b.built && PRODUCES[b.type] && PRODUCES[b.type].includes(type) && capturedStyle(b) && allowedAt(b, type));
+const unlocked = (team, type) => (allowed(team, type) || capturedMakes(team, type)) && missingFor(team, type).length === 0;
 const TRAIN_TIME = { soldier: 4, buggy: 6, extractor: 6, grenadier: 4.5, engineer: 5, rocket: 5, sniper: 6, light: 10, heavy: 16, artillery: 12, heli: 15, settler: 40, flamer: 5, flametank: 12, mrl: 14, bike: 6, bulwark: 10, stalker: 6, veil: 12 };   // seconds to make each unit
 const isCombat = e => e.type === 'civilian' || e.type === 'soldier' || e.type === 'buggy' || e.type === 'grenadier' || e.type === 'rocket' || e.type === 'sniper' || e.type === 'light' || e.type === 'heavy' || e.type === 'artillery' || e.type === 'heli' || e.type === 'flamer' || e.type === 'flametank' || e.type === 'mrl' || e.type === 'bike' || e.type === 'bulwark' || e.type === 'stalker' || e.type === 'veil';
 const isTank = e => e.type === 'light' || e.type === 'heavy' || e.type === 'flametank' || e.type === 'bulwark';   // (the Bulwark too: armour, and it crushes infantry, v5.74)
@@ -1899,7 +1908,7 @@ function unqueue(b) {
 }
 function produce(b, unit) {
   unit = unit || (PRODUCES[b.type] || [])[0];
-  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !makesHere(b, unit) || !unlocked(b.team, unit) || !b.built || !ruinWorks(b) || b.queue >= maxQueueOf(b)) return false;   // (no money needed to queue since v5.86: paid as it trains)
+  if (!unit || !(PRODUCES[b.type] || []).includes(unit) || !makesHere(b, unit) || !unlockedAt(b, unit) || !b.built || !ruinWorks(b) || b.queue >= maxQueueOf(b)) return false;   // (no money needed to queue since v5.86: paid as it trains)
   if (unit === 'heli' && padHeli(b)) return false;   // a Helipad looks after one helicopter at a time
   aiCommit(b.team, COST[unit]);
   b.queue++; b.qTypes.push(unit);
@@ -3122,6 +3131,7 @@ const frontDoor = b => ({ x: b.x, y: b.y + b.size / 2 + 30 });
 function releaseUnit(b, type) {
   if (type === 'heli') {   // a new helicopter sits on its pad, armed and ready
     const u = spawn('heli', b.team, b.x, b.y);
+    if (capturedStyle(b)) u.style = b.style;
     u.pad = b.id; u.landed = true; u.facing = -Math.PI / 2;
     if (game.stats[b.team]) game.stats[b.team].units++;
     if (game.track && game.track.made[b.team]) { const m = game.track.made[b.team]; m.heli = (m.heli || 0) + 1; }
@@ -3129,6 +3139,7 @@ function releaseUnit(b, type) {
   }
   const d = frontDoor(b);
   const u = spawn(type || PRODUCES[b.type][0], b.team, d.x, d.y - 10);
+  if (capturedStyle(b)) u.style = b.style;   // made in a captured building: its design, your colours (v6.06)
   if (game.stats[b.team]) game.stats[b.team].units++;
   if (game.track && game.track.made[b.team]) { const m = game.track.made[b.team], k = type || PRODUCES[b.type][0]; m[k] = (m[k] || 0) + 1; }
   u.facing = Math.PI / 2;
@@ -3954,7 +3965,8 @@ function runAIInner(dt) {
   for (const f of of('factory')) {
     if (!vehicle || !f.built || f.queue >= 1 || army.length + queued >= D.maxArmy) continue;
     if (wantStalker && ruinBarracks.some(b => b.queue < 2) && game.credits[1] < COST.stalker + COST[vehicle] * 0.5 + vReserve) continue;   // (the Ashen saving for a Stalker at the jungle Barracks: its War Factories wait as well as its other Barracks, v5.94; starting vehicles at half price had left it 1 Stalker instead of 6)
-    if (game.credits[1] >= COST[vehicle] * 0.5 + vReserve + techWait) produce(f, vehicle);   // (half the price in hand, v5.94: since money trickles it's paid as it's built and counts as owed from then on, so the Barracks hold back; waiting for the whole price, its War Factories stood idle 74-92% of the time and the Legion made 2-4 tanks a game)
+    const v = allowedAt(f, vehicle) ? vehicle : wantTank && unlockedAt(f, 'light') ? 'light' : unlockedAt(f, 'buggy') ? 'buggy' : null;   // (a vehicle only a captured War Factory makes: the others make a tank or a Buggy meanwhile, v6.06)
+    if (v && game.credits[1] >= COST[v] * 0.5 + vReserve + techWait) produce(f, v);   // (half the price in hand, v5.94: since money trickles it's paid as it's built and counts as owed from then on, so the Barracks hold back; waiting for the whole price, its War Factories stood idle 74-92% of the time and the Legion made 2-4 tanks a game)
   }
   if (vehicle && defended && !of('factory').some(f => f.queue > 0)) reserve += COST[vehicle];
   aiHelis(D);
@@ -3972,10 +3984,10 @@ function runAIInner(dt) {
     }
     if (army.length + queued >= D.maxArmy) continue;
     if (wantRocket) { if (game.credits[1] >= COST.rocket) produce(b, 'rocket'); }   // answering your vehicles comes before saving up
-    else if (wantSniper) { if (game.credits[1] >= COST.sniper) produce(b, 'sniper'); }
+    else if (wantSniper && allowedAt(b, 'sniper')) { if (game.credits[1] >= COST.sniper) produce(b, 'sniper'); }
     else if (stalkerWait) { }
-    else if (wantFlamer) { if (game.credits[1] >= COST.flamer + reserve) produce(b, 'flamer'); }   // (v5.69: a few Flamethrowers against big infantry armies)
-    else if (wantGren) { if (game.credits[1] >= COST.grenadier + reserve) produce(b, 'grenadier'); }
+    else if (wantFlamer && allowedAt(b, 'flamer')) { if (game.credits[1] >= COST.flamer + reserve) produce(b, 'flamer'); }   // (v5.69: a few Flamethrowers against big infantry armies)
+    else if (wantGren && allowedAt(b, 'grenadier')) { if (game.credits[1] >= COST.grenadier + reserve) produce(b, 'grenadier'); }
     else if (game.credits[1] >= COST.soldier + reserve) produce(b, 'soldier');
   }
   // engineers fix its most damaged building, and otherwise wait safely by the HQ
@@ -8290,7 +8302,7 @@ function updateHUD() {
     for (const btn of produceBox.children) {
       if (btn.dataset.remove) { const v = producer.queue > 0 ? '' : 'none'; if (btn.style.display !== v) btn.style.display = v; continue; }
       const unit = btn.dataset.unit;
-      const miss = unlocked(0, unit) && makesHere(producer, unit) ? [] : ['locked'];   // (the other faction's units too, v5.74; Stalkers only at a captured ruined Barracks, v5.84)
+      const miss = unlockedAt(producer, unit) && makesHere(producer, unit) ? [] : ['locked'];   // (a captured Barracks, War Factory or Helipad adds the other faction's units, v6.06)   // (the other faction's units too, v5.74; Stalkers only at a captured ruined Barracks, v5.84)
       const docked = unit === 'heli' && padHeli(producer);
       const vis = miss.length ? 'none' : '';   // locked units stay hidden too (v5.53)
       if (btn.style.display !== vis) btn.style.display = vis;

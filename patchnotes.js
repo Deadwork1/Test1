@@ -2,6 +2,15 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.06', date: '7 Dec 2026', title: 'Captured buildings make their units',
+    changes: [
+      "Capture the other faction's Barracks, War Factory or Helipad and it trains their units as well as yours, for as long as you hold it. A captured Ashen Barracks adds the Flamethrower; a captured Legion War Factory adds the Bulwark, Rocket Launcher and Heavy Tank; a captured Legion Helipad gives the Ashen an Attack Helicopter.",
+      'They keep their own design, in your colours. A Light Tank or Buggy from a captured War Factory has its design too.',
+      'Tech still comes from your own buildings: a Flame Tank from a captured Ashen War Factory needs your own Tech Centre. You still can\'t build their buildings or call their strike.',
+      'If the building is destroyed or taken back, those units go from your list. The computer plays by the same rules.',
+    ],
+  },
+  {
     version: '6.05', date: '6 Dec 2026', title: 'Flamethrower: cheaper, wider, smarter',
     changes: [
       'The Flamethrower costs $200 (was $250).',
