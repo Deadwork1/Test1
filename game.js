@@ -39,14 +39,14 @@ const MAPS = {
     ridges: [   // your grey and white lines (all rock)
       [[[1277, -20], [1288, 217], [1231, 399], [1186, 490], [1167, 575]], 34],                         // down from the top, between the two top ore fields
       [[[838, 1530], [846, 1760], [855, 2018]], 30], [[[560, 1985], [855, 2018], [912, 1950]], 28],     // the spike below the river, by the left ore
-      [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006]], 34],   // the long line across the south: the high ground's edge
+      [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006], [1470, 2070], [1580, 2160]], 34],   // (its east end runs into the Ashen plateau's cliff, so there's no way round between them: 7 Dec, your call)   // the long line across the south: the high ground's edge
     ],
     forests: [[433, 1060, 400, 300, 0], [262, 1725, 270, 230, 0], [296, 2730, 260, 290, 0]],   // your green
     streams: [[[[-40, 1440], [500, 1445], [1000, 1452], [1500, 1458], [2140, 1462]], 70]],      // your blue river ([points], half its width)
     bridgesXY: [{ x: 1664, y: 1456, hw: 46, hh: 104, vertical: true }],                          // your brown bridge (runs north to south)
     plateaus: [{ x: 1222, y: 890, rx: 235, ry: 165, tilt: 0, ramps: [-Math.PI / 2], rim: 34 },  // your half circle: high ground over the river ore, climbed from the north
       { x: 150, y: 70, rx: 700, ry: 470, tilt: 0, ramps: [-0.06, 0.68], rampW: 0.1, rim: 46 },
-      { x: 2090, y: 2480, rx: 780, ry: 520, tilt: 0, ramps: [Math.PI], rampW: 0.1, rim: 46 }],          // the Ashen base's corner, high ground (7 Dec, your call; its cliff takes the place of the long ridge's east end): one ramp, facing west, closed by their Gate                // your base's corner, high ground too (7 Dec, your call; its cliff takes the place of the ridge that ran above the big wood): ramps east (towards the ore) and south-east (towards the river)
+      { x: 2094, y: 2465, rx: 780, ry: 520, tilt: 0, ramps: [Math.PI], rampW: 0.2, rim: 46 }],          // the Ashen base's corner, high ground (7 Dec, your call; its cliff takes the place of the long ridge's east end): one ramp, facing west, closed by their Gate                // your base's corner, high ground too (7 Dec, your call; its cliff takes the place of the ridge that ran above the big wood): ramps east (towards the ore) and south-east (towards the river)
     river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
   legion3: {
@@ -8697,8 +8697,8 @@ const L4_SAM_GUARDS = [['flamer', 1612, 249], ['flamer', 1931, 292], ['buggy', 1
 // what the Ashen computer may NOT have here (your call: too much otherwise): no Tech Centre, so no Flame Tank, Veil, Reactor, Laser
 // Turret, Satellite Radar or Napalm Strike. Its Barracks keep their whole list; its War Factory makes Buggies, Rocket Bikes, Light Tanks and Artillery.
 const L4_AI_NO = ['tech', 'reactor', 'satellite', 'laser', 'flametank', 'veil', 'napalm', 'settler'];
-const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1620, 2760], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
-const L4_WALL = { x: 1360, gateY: 2480 };   // your red lines: since their base went up on a plateau (7 Dec) the cliff does the wall's job, and a short wall with the Gate closes the ramp
+const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1600, 2600], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
+const L4_WALL = { x: 1360, gateY: 2465 };   // your red lines: since their base went up on a plateau (7 Dec) the cliff does the wall's job, and a short wall with the Gate closes the ramp
 const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
 const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [520, 360], [140, 250], [660, 250]];   // the 10 Ashen Soldiers in your corner, scattered
 function legion4Setup(M) {
@@ -8717,7 +8717,7 @@ function legion4Setup(M) {
   const gy0 = Math.floor(L4_WALL.gateY / TC) * TC + TC / 2;
   let wx = Math.floor(L4_WALL.x / TC) * TC + TC / 2, best = Infinity, top = gy0, bot = gy0;
   for (let x = wx - TC * 4; x <= wx + TC * 8; x += TC) {
-    let a = gy0, b = gy0; while (a > gy0 - TC * 12 && terrainAt(x, a - TC) === T.GRASS) a -= TC; while (b < gy0 + TC * 12 && terrainAt(x, b + TC) === T.GRASS) b += TC;
+    let a = gy0, b = gy0; while (a > gy0 - TC * 16 && terrainAt(x, a - TC) === T.GRASS) a -= TC; while (b < gy0 + TC * 16 && terrainAt(x, b + TC) === T.GRASS) b += TC;
     if (terrainAt(x, a - TC) === T.CLIFF && terrainAt(x, b + TC) === T.CLIFF && b - a < best) { best = b - a; wx = x; top = a; bot = b; }
   }
   const gy = Math.round((top + bot) / 2 / TC - 0.5) * TC + TC / 2;

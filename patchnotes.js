@@ -4,7 +4,7 @@ const PATCH_NOTES = [
   {
     version: '6.08', date: '7 Dec 2026', title: 'Legion 4: River Crossing',
     changes: [
-      'A new mission, drawn by you: a river across the middle with one bridge, the Ashen up on a big plateau at the bottom right, its one ramp closed by a Gate, with 4 Cannons, and you coming in at the top left.',
+      'A new mission, drawn by you: a river across the middle with one bridge, the Ashen up on a big plateau at the bottom right, its one wide ramp closed by a Gate (the long ridge runs right into its cliff, so the only way round is past the ridge\'s far end), with 4 Cannons, and you coming in at the top left.',
       'Your base\'s corner is a big plateau, its cliff curving round from the top edge to the left edge, with two ramps, north-east and south-east: high ground, so Snipers (and everything else) see and shoot further from up there, and attackers shooting up do half damage. The briefing says Snipers will be useful.',
       'You start with a Sniper, 5 Soldiers and $1,500, and 10 Ashen Soldiers are already in your corner. Clear them out and your Settler and 2 Light Tanks drive in; then set up.',
       'A real base fight: for the first time in the campaign the Ashen play as the full computer, on Normal. They mine (with 3 Extractors at most), build, train and send attack waves across the bridge. Their first wave is a small one: 8 units at most and no tanks.',
