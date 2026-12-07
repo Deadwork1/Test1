@@ -45,7 +45,8 @@ const MAPS = {
     forests: [[433, 1060, 400, 300, 0], [262, 1725, 270, 230, 0], [296, 2730, 260, 290, 0]],   // your green
     streams: [[[[-40, 1440], [500, 1445], [1000, 1452], [1500, 1458], [2140, 1462]], 70]],      // your blue river ([points], half its width)
     bridgesXY: [{ x: 1664, y: 1456, hw: 46, hh: 104, vertical: true }],                          // your brown bridge (runs north to south)
-    plateaus: [{ x: 1222, y: 890, rx: 235, ry: 165, tilt: 0, ramps: [-Math.PI / 2], rim: 34 }],  // your half circle: high ground over the river ore, climbed from the north
+    plateaus: [{ x: 1222, y: 890, rx: 235, ry: 165, tilt: 0, ramps: [-Math.PI / 2], rim: 34 },  // your half circle: high ground over the river ore, climbed from the north
+      { x: 300, y: 220, rx: 520, ry: 330, tilt: 0, ramps: [-0.05, 0.62], rampW: 0.15, rim: 46 }],                // your base's corner, high ground too (7 Dec, your call): ramps east (towards the ore) and south-east (towards the river)
     river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
   legion3: {
@@ -603,7 +604,7 @@ function buildTerrain() {
         const rimW = (pl.rim || 42) / Math.min(pl.rx, pl.ry);   // thick enough that the cliff never has holes (small plateaus use a thinner rim, or they'd be all cliff)
         if (d < 1 && dI > ISLAND.r + (pl.overhang ? 0 : 34)) {
           const ang = Math.atan2(dy, dx);
-          const onRamp = pl.ramps.some(ra => Math.abs(Math.atan2(Math.sin(ang - ra), Math.cos(ang - ra))) < 0.3);
+          const onRamp = pl.ramps.some(ra => Math.abs(Math.atan2(Math.sin(ang - ra), Math.cos(ang - ra))) < (pl.rampW || 0.3));   // (rampW: a big plateau's ramps narrower, v6.08)
           elev[r * TCOLS + c] = 1;
           if (d > 1 - rimW && !onRamp) t = T.CLIFF;
           else if (t === T.FOREST && d > 1 - rimW) t = T.GRASS;   // keep ramps clear of trees
@@ -8498,7 +8499,7 @@ const MISSIONS = {
     briefing: 'The Ashen hold the far bank. Their base is in the south-east corner, walled in with a single gate, and they will build up ' +
       'and come for you across the only bridge. A Sniper and 5 Soldiers go in first, at the top left, and you have $1,500. ' +
       'Ashen Soldiers are already where you want your base: clear them out, and your Settler and 2 Light Tanks will follow. Then set up. You can build Power Plants, Refineries, Barracks ' +
-      '(Soldiers, Grenadiers, Snipers and Engineers), a War Factory (Scout Buggies, Light Tanks and Artillery), a Radar, a Medbay, Walls, Gates and Machine Gun Turrets. There is an Ashen SAM Site to the north-east: take it out and we can fly in Rocket Soldiers. Destroy every Ashen unit and building.',
+      '(Soldiers, Grenadiers, Snipers and Engineers), a War Factory (Scout Buggies, Light Tanks and Artillery), a Radar, a Medbay, Walls, Gates and Machine Gun Turrets. Your base sits on a plateau, and with all these hills and plateaus Snipers will be useful: high ground lets units see and shoot further. There is an Ashen SAM Site to the north-east: take it out and we can fly in Rocket Soldiers. Destroy every Ashen unit and building.',
   },
   legion3: {
     side: 'The Legion', num: 3, title: 'Into the Hills',
@@ -8698,7 +8699,7 @@ const L4_AI_NO = ['tech', 'reactor', 'satellite', 'laser', 'flametank', 'veil', 
 const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1620, 2760], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
 const L4_WALL = { x: 1322, top: 1990, gateY: 2480 };   // your red lines: the wall runs from the long ridge down to the bottom edge, the Gate in the gap
 const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
-const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [560, 420], [140, 250], [800, 330]];   // the 10 Ashen Soldiers in your corner, scattered
+const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [560, 420], [140, 250], [720, 300]];   // the 10 Ashen Soldiers in your corner, scattered
 function legion4Setup(M) {
   M.only = L4_ONLY; M.aiNo = L4_AI_NO; M.aiOn = true;
   game.credits[0] = 1500; game.credits[1] = 1500;
@@ -8742,6 +8743,8 @@ function legion4Update(M) {
   if (co && !co.done && co.text !== ctxt) { co.text = ctxt; showObjectives(); }
   if (co && !co.done && !foes.length) { objDone('clear'); legion4Arrive(M); missionRadio('Command: Corner clear. Your Settler and 2 Light Tanks are rolling in. Get that Headquarters up.'); }
   if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
+  // the Ashen know where your base is (it's up on a plateau, out of sight from below, so their scouts never spotted it and their attacks wandered: v6.08)
+  if (game.ai && game.ai.known) for (const e of game.ents) if (e.team === 0 && isBuilding(e) && !isWallType(e.type) && e.hp > 0) game.ai.known.set(e.id, { x: e.x, y: e.y, type: e.type });
   // the Stalkers in the wood below your base: both dead, and Ashen Flamethrowers come in from the west to burn it down
   if (!M.burnOut && (M.stalkers || []).every(id => { const u = byId(id); return !u || u.hp <= 0; })) {
     M.burnOut = true;
