@@ -28,6 +28,26 @@ const MAPS = {
   // Legion 3 (v5.87, from your drawing, turned on its side): ONE-SIDED. You drive in at the bottom right; a dirt road winds
   // left along the bottom, up and round the forests on the left, and back across the top to the Ashen base in the top
   // right, which is walled off (a gap where the road goes in) with the mountain closing it off below.
+  legion4: {   // (v6.08, your drawing: a river across the middle, the low ground; the north and south high; you top left, the Ashen bottom right behind a wall)
+    label: 'Legion 4', W: 2100, H: 2980, start: { x: 400, y: 270 }, solo: true, noSea: true,
+    fields: [   // your yellow dots
+      { x: 1106, y: 110, nodes: 7, amount: 500, spread: 80 }, { x: 1470, y: 190, nodes: 7, amount: 500, spread: 80 },
+      { x: 1288, y: 1235, nodes: 8, amount: 500, spread: 85 }, { x: 640, y: 1770, nodes: 8, amount: 500, spread: 85 },
+      { x: 1094, y: 2800, nodes: 8, amount: 500, spread: 85 },
+    ],
+    island: { r: 0, nodes: 0, amount: 0, spread: 0 },
+    ridges: [   // your grey and white lines (all rock)
+      [[[1277, -20], [1288, 217], [1231, 399], [1186, 490], [1167, 575]], 34],                         // down from the top, between the two top ore fields
+      [[[-20, 547], [217, 593], [296, 632], [456, 547], [593, 518], [832, 525]], 34],                  // across the top left, above the big wood
+      [[[838, 1530], [846, 1760], [855, 2018]], 30], [[[560, 1985], [855, 2018], [912, 1950]], 28],     // the spike below the river, by the left ore
+      [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006], [1596, 2018], [2120, 1995]], 34],   // the long line across the south: the high ground's edge
+    ],
+    forests: [[433, 1060, 400, 300, 0], [262, 1725, 270, 230, 0], [296, 2730, 260, 290, 0]],   // your green
+    streams: [[[[-40, 1440], [500, 1445], [1000, 1452], [1500, 1458], [2140, 1462]], 70]],      // your blue river ([points], half its width)
+    bridgesXY: [{ x: 1664, y: 1456, hw: 46, hh: 104, vertical: true }],                          // your brown bridge (runs north to south)
+    plateaus: [{ x: 1222, y: 890, rx: 235, ry: 165, tilt: 0, ramps: [-Math.PI / 2], rim: 34 }],  // your half circle: high ground over the river ore, climbed from the north
+    river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
+  },
   legion3: {
     label: 'Legion 3', W: 3000, H: 2120, start: { x: 2721, y: 1833 }, solo: true, noSea: true,   // (no sea on this one: your call)
     fields: [   // your pink specks
@@ -273,7 +293,7 @@ try {
 } catch (err) {}
 if (!mapNumber) { mapNumber = newMapNumber(); try { localStorage.setItem('mini-rts-seed', mapNumber); } catch (err) {} }
 // Campaign (v5.76): a mission is picked on the start screen and kept here; it brings its own map (the page reloads)
-const MISSION_MAPS = { legion1: 'legion1', legion2: 'legion1', legion3: 'legion3' };   // (Legion 3 has its own map, v5.87)   // (Legion 2 is fought on Legion 1's map, v5.79)
+const MISSION_MAPS = { legion1: 'legion1', legion2: 'legion1', legion3: 'legion3', legion4: 'legion4' };   // (Legion 3 has its own map, v5.87)   // (Legion 2 is fought on Legion 1's map, v5.79)
 let campaignId = null;
 try { const c = localStorage.getItem('mini-rts-campaign'); if (MISSION_MAPS[c]) campaignId = c; } catch (err) {}
 if (campaignId) mapChoice = MISSION_MAPS[campaignId];
@@ -535,6 +555,7 @@ let ISLAND = { x: MAP.solo ? -9999 : W / 2, y: H / 2, r: MAP.island.r };   // th
 let BRIDGES = [
   ...MAP.bridges.map(b => ({ x: riverX(b.y), y: b.y, hw: b.hw, hh: 24 })),
   { x: ISLAND.x - ISLAND.r, y: H / 2, hw: 58, hh: 24 },
+  ...(MAP.bridgesXY || []),   // (a mission map's bridges, where it says: v6.08)
 ];
 for (const b of [...BRIDGES]) { const [x, y] = mirror([b.x, b.y]); BRIDGES.push({ ...b, x, y }); }
 
@@ -596,6 +617,8 @@ function buildTerrain() {
       if (Math.abs(dI - ISLAND.r) < (MAP.ringW || 34) || (Math.abs(x - riverX(y)) < MAP.river.half && dI > ISLAND.r)) {
         if (!(elev[r * TCOLS + c] && overhung(x, y))) t = T.WATER;   // a lookout plateau's rock juts out over the river here
       }
+      for (const [pts, half] of MAP.streams || []) for (let i = 0; i < pts.length - 1; i++)   // a river along a line (Legion 4, v6.08), its banks a little ragged
+        if (segDist(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) < half * (1 + 0.08 * Math.sin(x / 61) + 0.05 * Math.sin(x / 23 + 1))) { t = T.WATER; elev[r * TCOLS + c] = 0; }
       for (const [px, py, prx, pry, pt] of ponds) {   // ponds (random maps), with a slightly ragged shore
         const dx = x - px, dy = y - py, co = Math.cos(pt), si = Math.sin(pt), u = (dx * co + dy * si) / prx, v = (-dx * si + dy * co) / pry, a = Math.atan2(v, u);
         if (Math.hypot(u, v) < 0.92 + 0.08 * Math.sin(a * 5 + px)) { t = T.WATER; elev[r * TCOLS + c] = 0; }
@@ -627,7 +650,7 @@ function buildWorld() {
   RIDGES = MAP.ridges; FORESTS = MAP.forests;
   START = [{ x: MAP.start.x, y: MAP.start.y }, { x: W - MAP.start.x, y: H - MAP.start.y }];
   ISLAND = { x: MAP.solo ? -9999 : W / 2, y: H / 2, r: MAP.island.r };
-  BRIDGES = [...MAP.bridges.map(b => ({ x: riverX(b.y), y: b.y, hw: b.hw, hh: 24 })), { x: ISLAND.x - ISLAND.r, y: H / 2, hw: (MAP.ringW || 34) + 24, hh: 24 }];
+  BRIDGES = [...MAP.bridges.map(b => ({ x: riverX(b.y), y: b.y, hw: b.hw, hh: 24 })), { x: ISLAND.x - ISLAND.r, y: H / 2, hw: (MAP.ringW || 34) + 24, hh: 24 }, ...(MAP.bridgesXY || [])];
   for (const b of [...BRIDGES]) { const [x, y] = mirror([b.x, b.y]); BRIDGES.push({ ...b, x, y }); }
   terrain.fill(0); elev.fill(0);
   buildTerrain();
@@ -1028,6 +1051,11 @@ const bg = document.createElement('canvas');
     b.fillStyle = 'rgba(0,0,0,0.35)'; b.fillRect(br.x - br.hw + 4, br.y - br.hh + 5, br.hw * 2, br.hh * 2);
     b.fillStyle = '#8b6a3e'; b.fillRect(br.x - br.hw, br.y - br.hh, br.hw * 2, br.hh * 2);
     b.strokeStyle = '#5e4526'; b.lineWidth = 2;
+    if (br.vertical) {   // (one you cross going north or south, v6.08: planks across, rails down the sides)
+      for (let y = br.y - br.hh + 8; y < br.y + br.hh; y += 9) { b.beginPath(); b.moveTo(br.x - br.hw, y); b.lineTo(br.x + br.hw, y); b.stroke(); }
+      b.fillStyle = '#4a3720'; b.fillRect(br.x - br.hw, br.y - br.hh, 4, br.hh * 2); b.fillRect(br.x + br.hw - 4, br.y - br.hh, 4, br.hh * 2);
+      continue;
+    }
     for (let x = br.x - br.hw + 8; x < br.x + br.hw; x += 9) { b.beginPath(); b.moveTo(x, br.y - br.hh); b.lineTo(x, br.y + br.hh); b.stroke(); }
     b.fillStyle = '#4a3720'; b.fillRect(br.x - br.hw, br.y - br.hh, br.hw * 2, 4); b.fillRect(br.x - br.hw, br.y + br.hh - 4, br.hw * 2, 4);
   }
