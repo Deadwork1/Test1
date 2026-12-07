@@ -61,6 +61,20 @@ with sync_playwright() as p:
     check(r['rockets'] == 5 and r['near'] == 5, 'it drops 5 Rocket Soldiers at your base (%d s)' % r['secs'])
     check(r['only'] and r['canTrain'], 'and Rocket Soldiers join your Barracks list')
     check(r['skyliftLeft'], 'the Skylift flies off again')
+    r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const M=game.mission;
+      const forestTiles=()=>{ let n=0; for(let r=Math.floor(760/TC); r<Math.floor(1360/TC); r++) for(let c=0; c<Math.floor(840/TC); c++) if(terrain[r*TCOLS+c]===T.FOREST) n++; return n; };
+      const st=M.stalkers.map(byId); const inForest=st.every(u=>u&&terrainAt(u.x,u.y)===T.FOREST); const f0=forestTiles();
+      st[0].hp=0; U(10); const early=!!M.burnOut; st[1].hp=0; U(2);
+      const n=(M.burners||[]).length, radio=M.radio.map(x=>x.text).filter(t=>t.includes('torching')).length;
+      let k=0, maxFires=0; while(k<20*90 && !(M.burners||[]).every(b=>b.done||!byId(b.id)||byId(b.id).hp<=0)){ U(1); k++; maxFires=Math.max(maxFires,Object.keys(game.fires).length); }
+      const hq=hqOf(0); const heading=M.burners.map(b=>byId(b.id)).filter(u=>u&&u.hp>0&&u.order&&u.order.type==='attackmove'&&Math.hypot(u.order.x-hq.x,u.order.y-hq.y)<5).length;
+      U(20*30); const f1=forestTiles();
+      return JSON.stringify({inForest, early, n, radio, secs:Math.round(k/20), maxFires, heading, f0, f1}); })()"""))
+    print(r)
+    check(r['inForest'], '2 Stalkers hide in the wood below your base')
+    check(not r['early'] and r['n'] == 4 and r['radio'] == 1, 'only when both are dead: 4 Flamethrowers come in from the west, and the radio warns you')
+    check(r['maxFires'] >= 8 and r['f1'] < r['f0'] * 0.8, 'they set the wood alight (up to %d tiles burning; forest %d -> %d tiles)' % (r['maxFires'], r['f0'], r['f1']))
+    check(r['heading'] >= 1, 'then head for your base (%d, after %d s)' % (r['heading'], r['secs']))
     log = json.loads(pg.evaluate("""(mins=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const h0=hqOf(0); h0.hp=h0.maxHp=1e9;
       const out={samples:[], near:0, crossed:0, firstNear:null}; let k=0;
       while(game.time < mins*60 && !game.over){ U(20); k++;

@@ -8686,6 +8686,11 @@ const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadi
 // the SAM Site in the north-east (your red line), guarded by 4 Flamethrowers and a Buggy (your dots). Destroy it and a Skylift
 // flies in 5 Rocket Soldiers, and you can train them from then on (your calls, v6.08).
 const L4_SAM = [1744, 412];
+// the wood below your base (your idea, v6.08): 2 Stalkers hide in it. Kill both and 4 Flamethrowers come in from the west edge,
+// light the wood in 8 places, west to east (2 each), then head for your base.
+const L4_STALKERS = [[330, 1010], [560, 1160]];
+const L4_BURN_FROM = [[-20, 930], [-20, 1010], [-20, 1100], [-20, 1190]];
+const L4_BURN_SPOTS = [[[110, 950], [300, 900]], [[110, 1050], [480, 960]], [[120, 1150], [480, 1180]], [[300, 1230], [660, 1060]]];
 const L4_SAM_GUARDS = [['flamer', 1612, 249], ['flamer', 1931, 292], ['buggy', 1642, 547], ['flamer', 1935, 474], ['flamer', 1939, 576]];
 // what the Ashen computer may NOT have here (your call: too much otherwise): no Tech Centre, so no Flame Tank, Veil, Reactor, Laser
 // Turret, Satellite Radar or Napalm Strike. Its Barracks keep their whole list; its War Factory makes Buggies, Rocket Bikes, Light Tanks and Artillery.
@@ -8703,6 +8708,7 @@ function legion4Setup(M) {
   for (const [type, x, y] of L4_ASHEN.buildings) mk(type, x, y);
   for (const [x, y] of L4_CANNONS) mk('cannon', x, y);
   const sam = mk('sam', ...L4_SAM); sam.mission = true; M.sam = sam.id;
+  M.stalkers = L4_STALKERS.map(([x, y]) => { const at = deepForestNear(x, y); const u = spawn('stalker', 1, at[0], at[1]); u.mission = true; u.role = 'mission'; u.facing = -Math.PI / 2; return u.id; });
   for (const [type, x, y] of L4_SAM_GUARDS) { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI * 0.8; }
   // the wall, tile by tile down from the ridge, with a 3-tile Gate in the gap (the Ashen go through it; you have to break it)
   const wx = Math.floor(L4_WALL.x / TC) * TC + TC / 2, gy = Math.floor(L4_WALL.gateY / TC) * TC + TC / 2;
@@ -8724,6 +8730,7 @@ function legion4Setup(M) {
     { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
   missionRadio('Command: Ashen Soldiers are dug in right where we want our base. Clear them out, then get the Settler set up.', 2);
   missionRadio('Command: The Ashen base is across the river, in the far corner. The bridge on the right is the only way over.', 50);
+  missionRadio("Command: Something's moving in the woods south of camp.", 90);
 }
 function legion4Update(M) {
   // the Soldiers in your corner go for whatever of yours comes near (they're there to fight, not to wait)
@@ -8736,6 +8743,18 @@ function legion4Update(M) {
   if (co && !co.done && co.text !== ctxt) { co.text = ctxt; showObjectives(); }
   if (co && !co.done && !foes.length) { objDone('clear'); missionRadio('Command: Corner clear. Get that Headquarters up.'); }
   if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
+  // the Stalkers in the wood below your base: both dead, and Ashen Flamethrowers come in from the west to burn it down
+  if (!M.burnOut && (M.stalkers || []).every(id => { const u = byId(id); return !u || u.hp <= 0; })) {
+    M.burnOut = true;
+    M.burners = L4_BURN_FROM.map(([x, y], i) => { const u = spawn('flamer', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = 0; return { id: u.id, spots: L4_BURN_SPOTS[i].slice() }; });
+    missionRadio("Command: Ashen Flamethrowers coming in from the west! They're torching the woods. Get clear!");
+  }
+  for (const b of M.burners || []) {   // each lights its spots in turn (skipping any already alight or burnt out), then goes for your base
+    const u = byId(b.id); if (!u || u.hp <= 0 || u.order) continue;
+    while (b.spots.length && (terrainAt(b.spots[0][0], b.spots[0][1]) !== T.FOREST || game.fires[Math.floor(b.spots[0][1] / TC) * TCOLS + Math.floor(b.spots[0][0] / TC)])) b.spots.shift();
+    if (b.spots.length) { const [x, y] = b.spots.shift(); u.order = { type: 'burn', x, y }; }
+    else { const hq = hqOf(0) || START[0]; u.order = { type: 'attackmove', x: hq.x, y: hq.y }; b.done = true; }
+  }
   // the SAM Site down: a Skylift brings 5 Rocket Soldiers to your base, and the Barracks can train them from now on
   const sam = byId(M.sam);
   if (!M.samDown && (!sam || sam.hp <= 0 || sam.team !== 1)) {

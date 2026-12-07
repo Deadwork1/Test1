@@ -10,6 +10,7 @@ Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. 
 - They keep it simple here: all their Barracks units, but from the War Factory only Scout Buggies, Rocket Bikes, Light Tanks and Artillery. No Tech Centre, so no Flame Tanks, Veils, Laser Turrets or Napalm Strike.
 - You can build Power Plants, Refineries, Barracks (Soldiers, Grenadiers, Engineers) and a War Factory (Scout Buggies, Light Tanks, Artillery). Destroy every Ashen unit and building to win.
 - An Ashen SAM Site stands in the north-east, guarded by 4 Flamethrowers and a Buggy. Destroy it and a Skylift flies in 5 Rocket Soldiers, and from then on your Barracks can train them.
+- Two Stalkers hide in the wood south of your base. Kill them both and 4 Ashen Flamethrowers come in from the west, set the whole wood alight, then head for your base. The radio warns you.
 
 ## 6.07 – Fold away the objectives (7 Dec 2026)
 
