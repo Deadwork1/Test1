@@ -39,14 +39,14 @@ const MAPS = {
     ridges: [   // your grey and white lines (all rock)
       [[[1277, -20], [1288, 217], [1231, 399], [1186, 490], [1167, 575]], 34],                         // down from the top, between the two top ore fields
       [[[838, 1530], [846, 1760], [855, 2018]], 30], [[[560, 1985], [855, 2018], [912, 1950]], 28],     // the spike below the river, by the left ore
-      [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006], [1470, 2070], [1580, 2160]], 34],   // (its east end runs into the Ashen plateau's cliff, so there's no way round between them: 7 Dec, your call)   // the long line across the south: the high ground's edge
+      [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006], [1415, 1975]], 34],   // (its east end runs into the Ashen plateau's cliff, so there's no way round between them: 7 Dec, your call)   // the long line across the south: the high ground's edge
     ],
     forests: [[433, 1060, 400, 300, 0], [262, 1725, 270, 230, 0], [296, 2730, 260, 290, 0]],   // your green
     streams: [[[[-40, 1440], [500, 1445], [1000, 1452], [1500, 1458], [2140, 1462]], 70]],      // your blue river ([points], half its width)
     bridgesXY: [{ x: 1664, y: 1456, hw: 46, hh: 104, vertical: true }],                          // your brown bridge (runs north to south)
     plateaus: [{ x: 1222, y: 890, rx: 235, ry: 165, tilt: 0, ramps: [-Math.PI / 2], rim: 34 },  // your half circle: high ground over the river ore, climbed from the north
       { x: 150, y: 70, rx: 700, ry: 470, tilt: 0, ramps: [-0.06, 0.68], rampW: 0.1, rim: 46 },
-      { x: 2094, y: 2465, rx: 780, ry: 520, tilt: 0, ramps: [Math.PI], rampW: 0.2, rim: 46 }],          // the Ashen base's corner, high ground (7 Dec, your call; its cliff takes the place of the long ridge's east end): one ramp, facing west, closed by their Gate                // your base's corner, high ground too (7 Dec, your call; its cliff takes the place of the ridge that ran above the big wood): ramps east (towards the ore) and south-east (towards the river)
+      { x: 2093, y: 2325, rx: 780, ry: 815, tilt: 0, ramps: [Math.PI], rampW: 0.2, rim: 46 }],          // the Ashen base's corner, high ground (7 Dec, your call; its cliff takes the place of the long ridge's east end): one ramp, facing west, closed by their Gate                // your base's corner, high ground too (7 Dec, your call; its cliff takes the place of the ridge that ran above the big wood): ramps east (towards the ore) and south-east (towards the river)
     river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
   legion3: {
@@ -8697,22 +8697,30 @@ const L4_SAM_GUARDS = [['flamer', 1612, 249], ['flamer', 1931, 292], ['buggy', 1
 // what the Ashen computer may NOT have here (your call: too much otherwise): no Tech Centre, so no Flame Tank, Veil, Reactor, Laser
 // Turret, Satellite Radar or Napalm Strike. Its Barracks keep their whole list; its War Factory makes Buggies, Rocket Bikes, Light Tanks and Artillery.
 const L4_AI_NO = ['tech', 'reactor', 'satellite', 'laser', 'flametank', 'veil', 'napalm', 'settler'];
-const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1600, 2600], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
-const L4_WALL = { x: 1360, gateY: 2465 };   // your red lines: since their base went up on a plateau (7 Dec) the cliff does the wall's job, and a short wall with the Gate closes the ramp
-const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
+const L4_ASHEN = { hq: [1900, 2630], buildings: [['barracks', 1560, 2040], ['refinery', 1600, 2440], ['power', 2000, 2090], ['power', 2000, 2260], ['factory', 1760, 2310]] };   // (all moved 160 north with their plateau, 7 Dec)
+const L4_WALL = { x: 1360, gateY: 2325 };   // your red lines: since their base went up on a plateau (7 Dec) the cliff does the wall's job, and a short wall with the Gate closes the ramp
+const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2147], [1247, 2514]];
 const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [520, 360], [140, 250], [660, 250]];   // the 10 Ashen Soldiers in your corner, scattered
 // the Ashen use their cliffs (7 Dec, your call): Rocket Soldiers and Artillery they train are posted along the edge of
-// their plateau, either side of the ramp, looking down on the way in (high ground: further range, and half damage from below)
-const L4_CLIFF_POSTS = [['rocket', Math.PI - 0.35, 0.86], ['rocket', Math.PI + 0.35, 0.86], ['rocket', Math.PI - 0.62, 0.86], ['rocket', Math.PI + 0.62, 0.86],
-  ['artillery', Math.PI - 0.5, 0.7], ['artillery', Math.PI + 0.5, 0.7]];
+// their plateau, over the bridge and either side of the ramp, looking down on the way in (high ground: further range, and half damage from below)
+const L4_CLIFF_POSTS = [['rocket', null, null, [1664, 1585]], ['rocket', null, null, [1610, 1600]], ['artillery', -2.15, 0.8],    // the top edge, over the bridge (7 Dec, your call): the two Rocket Soldiers on the high ground nearest the bridge's end
+  ['rocket', Math.PI - 0.35, 0.86], ['rocket', Math.PI + 0.35, 0.86], ['artillery', Math.PI + 0.5, 0.7]];   // either side of the ramp
 function l4CliffSpot(a, k) {   // a spot on the Ashen plateau's top at angle a, fraction k of the way out to its edge (moved inwards off any cliff)
   const pl = MAP.plateaus[2];
   for (let f = k; f > 0.3; f -= 0.03) { const x = pl.x + Math.cos(a) * pl.rx * f, y = pl.y + Math.sin(a) * pl.ry * f; if (elevAt(x, y) && terrainAt(x, y) === T.GRASS) return { x, y }; }
   return { x: pl.x + Math.cos(a) * pl.rx * 0.3, y: pl.y + Math.sin(a) * pl.ry * 0.3 };
 }
+function l4HighNear(tx, ty) {   // the open high-ground tile nearest a point (a post looking down on it)
+  let best = null, bd = Infinity;
+  for (let y = ty - 400; y <= ty + 400; y += TC) for (let x = tx - 400; x <= tx + 400; x += TC) {
+    if (!elevAt(x, y) || terrainAt(x, y) !== T.GRASS || terrainAt(x, y + TC) === T.CLIFF && terrainAt(x, y - TC) === T.CLIFF) continue;
+    const d = Math.hypot(x - tx, y - ty); if (d < bd) { bd = d; best = { x: Math.floor(x / TC) * TC + TC / 2, y: Math.floor(y / TC) * TC + TC / 2 }; }
+  }
+  return best;
+}
 function legion4Cliffs(M) {
   M.cliff = M.cliff || L4_CLIFF_POSTS.map(() => null);
-  L4_CLIFF_POSTS.forEach(([type, a, k], i) => {
+  L4_CLIFF_POSTS.forEach(([type, a, k, near], i) => {
     let u = byId(M.cliff[i]);
     if (!u || u.hp <= 0 || u.team !== 1) {   // an empty post takes the next one of that type the computer has at home
       u = game.ents.find(e => e.team === 1 && e.type === type && e.hp > 0 && !e.mission && (!e.role || e.role === 'guard') && !e.boarded && hqOf(1) && Math.hypot(e.x - hqOf(1).x, e.y - hqOf(1).y) < 900);
@@ -8724,7 +8732,7 @@ function legion4Cliffs(M) {
       }
       u.mission = true; u.role = 'mission'; M.cliff[i] = u.id;
     }
-    const p = u.cliffAt = u.cliffAt || l4CliffSpot(a, k);
+    const p = u.cliffAt = u.cliffAt || (near && l4HighNear(...near)) || l4CliffSpot(a == null ? -2.2 : a, k || 0.9);
     if (!u.order && Math.hypot(u.x - p.x, u.y - p.y) > 30) u.order = { type: 'move', x: p.x, y: p.y };   // back to its post after a fight
   });
 }
@@ -8754,6 +8762,7 @@ function legion4Setup(M) {
     const w = spawn('wall', 1, wx, y); w.built = true;
   }
   bldDirty = true;
+  for (const o of game.ore) if (Math.hypot(o.x - 1094, o.y - 2800) < 200) fog[1].exp[cellIndex(o.x, o.y)] = 1;   // (the Ashen know their own ore field outside the Gate; from up on their plateau they no longer see it, and their Extractors drove off across the map: 7 Dec)
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
   // you: in from the top-left corner, the infantry first (the Settler and the tanks wait until the corner is clear: legion4Arrive, your call)
   const mine = [['sniper', 30, 90], ['soldier', 160, 30], ['soldier', 190, 70], ['soldier', 100, 110], ['soldier', 20, 170], ['soldier', 150, 140]];
