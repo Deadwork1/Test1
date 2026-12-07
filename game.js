@@ -39,13 +39,14 @@ const MAPS = {
     ridges: [   // your grey and white lines (all rock)
       [[[1277, -20], [1288, 217], [1231, 399], [1186, 490], [1167, 575]], 34],                         // down from the top, between the two top ore fields
       [[[838, 1530], [846, 1760], [855, 2018]], 30], [[[560, 1985], [855, 2018], [912, 1950]], 28],     // the spike below the river, by the left ore
-      [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006], [1596, 2018], [2120, 1995]], 34],   // the long line across the south: the high ground's edge
+      [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006]], 34],   // the long line across the south: the high ground's edge
     ],
     forests: [[433, 1060, 400, 300, 0], [262, 1725, 270, 230, 0], [296, 2730, 260, 290, 0]],   // your green
     streams: [[[[-40, 1440], [500, 1445], [1000, 1452], [1500, 1458], [2140, 1462]], 70]],      // your blue river ([points], half its width)
     bridgesXY: [{ x: 1664, y: 1456, hw: 46, hh: 104, vertical: true }],                          // your brown bridge (runs north to south)
     plateaus: [{ x: 1222, y: 890, rx: 235, ry: 165, tilt: 0, ramps: [-Math.PI / 2], rim: 34 },  // your half circle: high ground over the river ore, climbed from the north
-      { x: 150, y: 70, rx: 700, ry: 470, tilt: 0, ramps: [-0.06, 0.68], rampW: 0.1, rim: 46 }],                // your base's corner, high ground too (7 Dec, your call; its cliff takes the place of the ridge that ran above the big wood): ramps east (towards the ore) and south-east (towards the river)
+      { x: 150, y: 70, rx: 700, ry: 470, tilt: 0, ramps: [-0.06, 0.68], rampW: 0.1, rim: 46 },
+      { x: 2090, y: 2480, rx: 780, ry: 520, tilt: 0, ramps: [Math.PI], rampW: 0.1, rim: 46 }],          // the Ashen base's corner, high ground (7 Dec, your call; its cliff takes the place of the long ridge's east end): one ramp, facing west, closed by their Gate                // your base's corner, high ground too (7 Dec, your call; its cliff takes the place of the ridge that ran above the big wood): ramps east (towards the ore) and south-east (towards the river)
     river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
   legion3: {
@@ -8496,7 +8497,7 @@ const MISSIONS = {
   },
   legion4: {
     side: 'The Legion', num: 4, title: 'River Crossing',
-    briefing: 'The Ashen hold the far bank. Their base is in the south-east corner, walled in with a single gate, and they will build up ' +
+    briefing: 'The Ashen hold the far bank. Their base is up on a plateau in the south-east corner, with one ramp closed by a gate, and they will build up ' +
       'and come for you across the only bridge. A Sniper and 5 Soldiers go in first, at the top left, and you have $1,500. ' +
       'Ashen Soldiers are already where you want your base: clear them out, and your Settler and 2 Light Tanks will follow. Then set up. You can build Power Plants, Refineries, Barracks ' +
       '(Soldiers, Grenadiers, Snipers and Engineers), a War Factory (Scout Buggies, Light Tanks and Artillery), a Radar, a Medbay, Walls, Gates and Machine Gun Turrets. Your base sits on a plateau, and with all these hills and plateaus Snipers will be useful: high ground lets units see and shoot further. There is an Ashen SAM Site to the north-east: take it out and we can fly in Rocket Soldiers. Destroy every Ashen unit and building.',
@@ -8697,7 +8698,7 @@ const L4_SAM_GUARDS = [['flamer', 1612, 249], ['flamer', 1931, 292], ['buggy', 1
 // Turret, Satellite Radar or Napalm Strike. Its Barracks keep their whole list; its War Factory makes Buggies, Rocket Bikes, Light Tanks and Artillery.
 const L4_AI_NO = ['tech', 'reactor', 'satellite', 'laser', 'flametank', 'veil', 'napalm', 'settler'];
 const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1620, 2760], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
-const L4_WALL = { x: 1322, top: 1990, gateY: 2480 };   // your red lines: the wall runs from the long ridge down to the bottom edge, the Gate in the gap
+const L4_WALL = { x: 1360, gateY: 2480 };   // your red lines: since their base went up on a plateau (7 Dec) the cliff does the wall's job, and a short wall with the Gate closes the ramp
 const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
 const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [520, 360], [140, 250], [660, 250]];   // the 10 Ashen Soldiers in your corner, scattered
 function legion4Setup(M) {
@@ -8711,11 +8712,18 @@ function legion4Setup(M) {
   const sam = mk('sam', ...L4_SAM); sam.mission = true; M.sam = sam.id;
   M.stalkers = L4_STALKERS.map(([x, y]) => { const at = deepForestNear(x, y); const u = spawn('stalker', 1, at[0], at[1]); u.mission = true; u.role = 'mission'; u.facing = -Math.PI / 2; return u.id; });
   for (const [type, x, y] of L4_SAM_GUARDS) { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI * 0.8; }
-  // the wall, tile by tile down from the ridge, with a 3-tile Gate in the gap (the Ashen go through it; you have to break it)
-  const wx = Math.floor(L4_WALL.x / TC) * TC + TC / 2, gy = Math.floor(L4_WALL.gateY / TC) * TC + TC / 2;
+  // the wall across the ramp up to their plateau, tile by tile, with a 3-tile Gate in the middle (the Ashen go through it; you have to break it)
+  // (it goes where the ramp is narrowest: the column with the shortest run of open ground between the cliffs either side)
+  const gy0 = Math.floor(L4_WALL.gateY / TC) * TC + TC / 2;
+  let wx = Math.floor(L4_WALL.x / TC) * TC + TC / 2, best = Infinity, top = gy0, bot = gy0;
+  for (let x = wx - TC * 4; x <= wx + TC * 8; x += TC) {
+    let a = gy0, b = gy0; while (a > gy0 - TC * 12 && terrainAt(x, a - TC) === T.GRASS) a -= TC; while (b < gy0 + TC * 12 && terrainAt(x, b + TC) === T.GRASS) b += TC;
+    if (terrainAt(x, a - TC) === T.CLIFF && terrainAt(x, b + TC) === T.CLIFF && b - a < best) { best = b - a; wx = x; top = a; bot = b; }
+  }
+  const gy = Math.round((top + bot) / 2 / TC - 0.5) * TC + TC / 2;
   const g = spawn('gate', 1, wx, gy); g.vertical = true; g.built = true; g.progress = 1; g.hp = g.maxHp;
-  for (let y = Math.floor(L4_WALL.top / TC) * TC + TC / 2; y < H; y += TC) {
-    if (Math.abs(y - gy) <= TC * 1.5 || terrainAt(wx, y) !== T.GRASS) continue;   // (the Gate's 3 tiles, and the rock it starts from)
+  for (let y = top; y <= bot; y += TC) {
+    if (Math.abs(y - gy) <= TC * 1.5 || terrainAt(wx, y) !== T.GRASS) continue;   // (the Gate's 3 tiles)
     const w = spawn('wall', 1, wx, y); w.built = true;
   }
   bldDirty = true;

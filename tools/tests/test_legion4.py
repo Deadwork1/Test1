@@ -34,7 +34,7 @@ with sync_playwright() as p:
     check(r['map'] == 'legion4' and r['W'] == 2100 and r['H'] == 2980, 'its own map, 2100 x 2980')
     check(r['diff'] == 'Mission' and r['maxArmy'] == 36 and r['aiOn'], 'the computer is on, playing as Normal')
     check(r['mine'] == {'sniper': 1, 'soldier': 5}, 'you start with a Sniper and 5 Soldiers only (%s)' % r['mine'])
-    check(len(r['foes']) == 10 and r['theirs'].get('soldier', 0) >= 8 and r['theirs'].get('hq') == 1 and r['theirs'].get('cannon') == 4 and r['theirs'].get('wall', 0) >= 15 and r['theirs'].get('gate') == 1, 'Ashen: HQ, 4 Cannons, a wall with a Gate, 10 Soldiers in your corner (%s)' % r['theirs'])
+    check(len(r['foes']) == 10 and r['theirs'].get('soldier', 0) >= 8 and r['theirs'].get('hq') == 1 and r['theirs'].get('cannon') == 4 and r['theirs'].get('wall', 0) >= 2 and r['theirs'].get('gate') == 1, 'Ashen: HQ, 4 Cannons, a wall with a Gate, 10 Soldiers in your corner (%s)' % r['theirs'])
     check(r['gate'] and r['gate']['v'], 'the Gate stands upright in the wall line')
     check(r['money'][0] == 1500 and 'light' in r['only'] and 'artillery' in r['only'] and 'rocket' not in r['only'] and 'heavy' not in r['only'] and all(t in r['only'] for t in ('wall', 'gate', 'mg', 'sniper', 'radar', 'medbay')) and 'cannon' not in r['only'] and 'tech' not in r['only'], 'you have $1,500: Legion 3 list plus Light Tanks, Artillery, Snipers, Radar, Medbay, Walls, Gates and Machine Gun Turrets; no Rocket Soldiers yet')
     check(r['sam'] and r['guards'] == {'flamer': 4, 'buggy': 1}, 'a SAM Site in the north-east, guarded by 4 Flamethrowers and a Buggy (%s)' % r['guards'])
