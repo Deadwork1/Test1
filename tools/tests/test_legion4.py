@@ -57,12 +57,14 @@ with sync_playwright() as p:
         const near=t1.filter(u=>Math.hypot(u.x-h0.x,u.y-h0.y)<700).length; if(near && out.firstNear===null) out.firstNear=Math.round(game.time); out.near=Math.max(out.near,near);
         out.crossed=Math.max(out.crossed, t1.filter(u=>u.y<1380).length);
         if(k%60===0){ const m={}; for(const e of game.ents) if(e.team===1&&e.hp>0&&!isWallType(e.type)) m[e.type]=(m[e.type]||0)+1; out.samples.push([Math.round(game.time/60), Math.round(game.credits[1]), game.ai.wavesSent||0, m]); } }
-      out.made=game.track.made[1]; out.built=game.track.built?game.track.built[1]:null; out.waves=game.ai.wavesSent||0; out.over=game.over; return JSON.stringify(out); })(MINS)""".replace('MINS', str(mins))))
+      out.made=game.track.made[1]; out.built=game.track.built?game.track.built[1]:null; out.waves=game.ai.wavesSent||0; out.over=game.over; out.napalm=!!(game.strikes||[]).length || !!(game.napalmAt&&game.napalmAt[1]); return JSON.stringify(out); })(MINS)""".replace('MINS', str(mins))))
     for srow in log['samples']: print('   ', srow)
     print('  made', log['made'], 'built', log['built'])
     print('  waves', log['waves'], 'first near your base at', log['firstNear'], 's; most at once', log['near'], '; most across the river', log['crossed'])
     check(log['built'] and sum(v for k, v in log['built'].items() if k not in ('wall', 'gate')) >= 3, 'the computer builds (%s)' % log['built'])
     check(log['made'] and sum(log['made'].values()) >= 15, 'it trains an army (%d units)' % sum((log['made'] or {}).values()))
+    banned = [t for t in ('tech', 'reactor', 'satellite', 'laser') if (log['built'] or {}).get(t)] + [t for t in ('flametank', 'veil', 'settler') if (log['made'] or {}).get(t)]
+    check(not banned and not log['napalm'], 'no Tech Centre, Reactor, Satellite Radar, Laser Turret, Flame Tank, Veil or Napalm Strike (your call) %s' % banned)
     check(log['waves'] >= 1 and log['crossed'] >= 3, 'its attacks cross the river (%d waves, up to %d across)' % (log['waves'], log['crossed']))
     check(log['firstNear'] is not None, 'and reach your base (first at %s s)' % log['firstNear'])
     if pics:

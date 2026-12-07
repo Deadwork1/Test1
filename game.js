@@ -426,7 +426,7 @@ try { const f = localStorage.getItem('mini-rts-faction'); if (f === 'legion' || 
 const rollFactions = () => { if (campaignId) return ['legion', 'ashen']; if (factionPick === 'all') return [null, null]; const mine = factionPick === 'random' ? (Math.random() < 0.5 ? 'legion' : 'ashen') : factionPick; return [mine, otherFaction(mine)]; };
 const factionOf = team => (game && game.factions && game.factions[team]) || null;
 // may this side build or train this at all? (no for the other faction's own things)
-const allowed = (team, type) => { if (team === 0 && game && game.mission && game.mission.only) return game.mission.only.includes(type); const f = factionOf(team); return !f || !FACTIONS[otherFaction(f)].only.includes(type); };   // (a mission can cut your list down: Legion 2, v5.79)
+const allowed = (team, type) => { if (team === 0 && game && game.mission && game.mission.only) return game.mission.only.includes(type); if (team === 1 && game && game.mission && game.mission.aiNo && game.mission.aiNo.includes(type)) return false; const f = factionOf(team); return !f || !FACTIONS[otherFaction(f)].only.includes(type); };   // (a mission can cut your list down: Legion 2, v5.79)
 // each side wears its faction's colours (you and the computer are always different factions)
 function applyFactionColours() { for (const t of [0, 1]) { const f = factionOf(t); if (f) Object.assign(TEAMS[t], FACTIONS[f].colors); } }
 // Captured buildings (v6.06, your calls): a Barracks, War Factory or Helipad taken from the other faction makes that
@@ -8683,12 +8683,15 @@ function legion3Update(M) {
 // (your purple dots: two by the bridge, two outside the Gate). You come in at the top left: Settler, 2 Light Tanks, a
 // Sniper and 5 Soldiers, with 10 Ashen Soldiers already there to clear out first.
 const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadier', 'rocket', 'engineer', 'buggy', 'light', 'artillery'];
+// what the Ashen computer may NOT have here (your call: too much otherwise): no Tech Centre, so no Flame Tank, Veil, Reactor, Laser
+// Turret, Satellite Radar or Napalm Strike. Its Barracks keep their whole list; its War Factory makes Buggies, Rocket Bikes, Light Tanks and Artillery.
+const L4_AI_NO = ['tech', 'reactor', 'satellite', 'laser', 'flametank', 'veil', 'napalm', 'settler'];
 const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1620, 2760], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
 const L4_WALL = { x: 1322, top: 1990, gateY: 2480 };   // your red lines: the wall runs from the long ridge down to the bottom edge, the Gate in the gap
 const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
 const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [560, 420], [140, 250], [800, 330]];   // the 10 Ashen Soldiers in your corner, scattered
 function legion4Setup(M) {
-  M.only = L4_ONLY; M.aiOn = true;
+  M.only = L4_ONLY; M.aiNo = L4_AI_NO; M.aiOn = true;
   game.credits[0] = 1500; game.credits[1] = 1500;
   const mk = (type, x, y) => { const p = missionSpot(x, y, STATS[type].size); const b = spawn(type, 1, p.x, p.y); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
   const hq = mk('hq', ...L4_ASHEN.hq); hq.unfold = 1;
