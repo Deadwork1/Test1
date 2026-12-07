@@ -8,7 +8,7 @@ Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. 
 - You start with a Sniper, 5 Soldiers and $1,500, and 10 Ashen Soldiers are already in your corner. Clear them out and your Settler and 2 Light Tanks drive in; then set up.
 - A real base fight: for the first time in the campaign the Ashen play as the full computer, on Normal. They mine (with 3 Extractors at most), build, train and send attack waves across the bridge.
 - They keep it simple here: all their Barracks units, but from the War Factory only Scout Buggies, Rocket Bikes, Light Tanks and Artillery. No Tech Centre, so no Flame Tanks, Veils, Laser Turrets or Napalm Strike.
-- You can build Power Plants, Refineries, Barracks (Soldiers, Grenadiers, Engineers) and a War Factory (Scout Buggies, Light Tanks, Artillery). Destroy every Ashen unit and building to win.
+- You can build Power Plants, Refineries, Barracks (Soldiers, Grenadiers, Snipers, Engineers), a War Factory (Scout Buggies, Light Tanks, Artillery), a Radar, a Medbay, Walls, Gates, and Machine Gun Turrets (with an Engineer). Destroy every Ashen unit and building to win.
 - An Ashen SAM Site stands in the north-east, guarded by 4 Flamethrowers and a Buggy. Destroy it and a Skylift flies in from the east and drops 5 Rocket Soldiers where it stood, 2 Scout Buggies drive in with it, and from then on your Barracks can train them.
 - Two Stalkers hide in the wood south of your base. Kill them both and 4 Ashen Flamethrowers come in from the west, set the whole wood alight, then head for your base. The radio warns you.
 

@@ -8498,7 +8498,7 @@ const MISSIONS = {
     briefing: 'The Ashen hold the far bank. Their base is in the south-east corner, walled in with a single gate, and they will build up ' +
       'and come for you across the only bridge. A Sniper and 5 Soldiers go in first, at the top left, and you have $1,500. ' +
       'Ashen Soldiers are already where you want your base: clear them out, and your Settler and 2 Light Tanks will follow. Then set up. You can build Power Plants, Refineries, Barracks ' +
-      '(Soldiers, Grenadiers and Engineers) and a War Factory (Scout Buggies, Light Tanks and Artillery). There is an Ashen SAM Site to the north-east: take it out and we can fly in Rocket Soldiers. Destroy every Ashen unit and building.',
+      '(Soldiers, Grenadiers, Snipers and Engineers), a War Factory (Scout Buggies, Light Tanks and Artillery), a Radar, a Medbay, Walls, Gates and Machine Gun Turrets. There is an Ashen SAM Site to the north-east: take it out and we can fly in Rocket Soldiers. Destroy every Ashen unit and building.',
   },
   legion3: {
     side: 'The Legion', num: 3, title: 'Into the Hills',
@@ -8682,7 +8682,7 @@ function legion3Update(M) {
 // start (mines, builds, trains and attacks), from a walled base in the bottom-right corner with one Gate and 4 Cannons
 // (your purple dots: two by the bridge, two outside the Gate). You come in at the top left: Settler, 2 Light Tanks, a
 // Sniper and 5 Soldiers, with 10 Ashen Soldiers already there to clear out first.
-const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadier', 'engineer', 'buggy', 'light', 'artillery'];   // (+ Rocket Soldiers once the SAM Site is down)
+const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'radar', 'medbay', 'wall', 'gate', 'mg', 'soldier', 'grenadier', 'sniper', 'engineer', 'buggy', 'light', 'artillery'];   // (Radar, Medbay, Walls, Gates, Machine Gun Turrets and Snipers added 7 Dec, your call)   // (+ Rocket Soldiers once the SAM Site is down)
 // the SAM Site in the north-east (your red line), guarded by 4 Flamethrowers and a Buggy (your dots). Destroy it and a Skylift
 // flies in 5 Rocket Soldiers, and you can train them from then on (your calls, v6.08).
 const L4_SAM = [1744, 412];
