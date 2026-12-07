@@ -86,9 +86,10 @@ with sync_playwright() as p:
         const near=t1.filter(u=>Math.hypot(u.x-h0.x,u.y-h0.y)<700).length; if(near && out.firstNear===null) out.firstNear=Math.round(game.time); out.near=Math.max(out.near,near);
         out.crossed=Math.max(out.crossed, t1.filter(u=>u.y<1380).length);
         if(!out.first && (game.ai.wavesSent||0)>=1){ const w=game.ents.filter(e=>e.team===1&&e.hp>0&&e.role==='wave'); out.first={n:w.length, tanks:w.filter(isTank).length}; }
+        if(k%60===0){ const c=(game.mission.cliff||[]).map(byId).filter(u=>u&&u.hp>0&&elevAt(u.x,u.y)&&Math.hypot(u.x-u.cliffAt.x,u.y-u.cliffAt.y)<60); (out.cliffN=out.cliffN||[]).push(c.length); }
         out.maxX=Math.max(out.maxX||0, game.ents.filter(e=>e.team===1&&e.hp>0&&e.type==='extractor').length);
         if(k%60===0){ const m={}; for(const e of game.ents) if(e.team===1&&e.hp>0&&!isWallType(e.type)) m[e.type]=(m[e.type]||0)+1; out.samples.push([Math.round(game.time/60), Math.round(game.credits[1]), game.ai.wavesSent||0, m]); } }
-      out.made=game.track.made[1]; out.built=game.track.built?game.track.built[1]:null; out.waves=game.ai.wavesSent||0; out.over=game.over; out.napalm=!!(game.strikes||[]).length || !!(game.napalmAt&&game.napalmAt[1]); return JSON.stringify(out); })(MINS)""".replace('MINS', str(mins))))
+      out.cliff=Math.max(...[0].concat(out.cliffN||[])); out.made=game.track.made[1]; out.built=game.track.built?game.track.built[1]:null; out.waves=game.ai.wavesSent||0; out.over=game.over; out.napalm=!!(game.strikes||[]).length || !!(game.napalmAt&&game.napalmAt[1]); return JSON.stringify(out); })(MINS)""".replace('MINS', str(mins))))
     for srow in log['samples']: print('   ', srow)
     print('  made', log['made'], 'built', log['built'])
     print('  waves', log['waves'], 'first near your base at', log['firstNear'], 's; most at once', log['near'], '; most across the river', log['crossed'])
@@ -98,6 +99,7 @@ with sync_playwright() as p:
     check(not banned and not log['napalm'], 'no Tech Centre, Reactor, Satellite Radar, Laser Turret, Flame Tank, Veil or Napalm Strike (your call) %s' % banned)
     check(log['maxX'] <= 3, 'never more than 3 Extractors (most at once: %d, your call)' % log['maxX'])
     check(log.get('first') and log['first']['n'] <= 8 and log['first']['tanks'] == 0, 'its first wave is small: at most 8, no tanks (%s, your call)' % log.get('first'))
+    check(log['cliff'] >= 4, 'Rocket Soldiers and Artillery stand on the edge of their plateau over the way in (up to %d of 6 posts manned, your call)' % log['cliff'])
     check(log['waves'] >= 1 and log['crossed'] >= 3, 'its attacks cross the river (%d waves, up to %d across)' % (log['waves'], log['crossed']))
     check(log['firstNear'] is not None, 'and reach your base (first at %s s)' % log['firstNear'])
     if pics:

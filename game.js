@@ -8701,6 +8701,33 @@ const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['ref
 const L4_WALL = { x: 1360, gateY: 2465 };   // your red lines: since their base went up on a plateau (7 Dec) the cliff does the wall's job, and a short wall with the Gate closes the ramp
 const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
 const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [520, 360], [140, 250], [660, 250]];   // the 10 Ashen Soldiers in your corner, scattered
+// the Ashen use their cliffs (7 Dec, your call): Rocket Soldiers and Artillery they train are posted along the edge of
+// their plateau, either side of the ramp, looking down on the way in (high ground: further range, and half damage from below)
+const L4_CLIFF_POSTS = [['rocket', Math.PI - 0.35, 0.86], ['rocket', Math.PI + 0.35, 0.86], ['rocket', Math.PI - 0.62, 0.86], ['rocket', Math.PI + 0.62, 0.86],
+  ['artillery', Math.PI - 0.5, 0.7], ['artillery', Math.PI + 0.5, 0.7]];
+function l4CliffSpot(a, k) {   // a spot on the Ashen plateau's top at angle a, fraction k of the way out to its edge (moved inwards off any cliff)
+  const pl = MAP.plateaus[2];
+  for (let f = k; f > 0.3; f -= 0.03) { const x = pl.x + Math.cos(a) * pl.rx * f, y = pl.y + Math.sin(a) * pl.ry * f; if (elevAt(x, y) && terrainAt(x, y) === T.GRASS) return { x, y }; }
+  return { x: pl.x + Math.cos(a) * pl.rx * 0.3, y: pl.y + Math.sin(a) * pl.ry * 0.3 };
+}
+function legion4Cliffs(M) {
+  M.cliff = M.cliff || L4_CLIFF_POSTS.map(() => null);
+  L4_CLIFF_POSTS.forEach(([type, a, k], i) => {
+    let u = byId(M.cliff[i]);
+    if (!u || u.hp <= 0 || u.team !== 1) {   // an empty post takes the next one of that type the computer has at home
+      u = game.ents.find(e => e.team === 1 && e.type === type && e.hp > 0 && !e.mission && (!e.role || e.role === 'guard') && !e.boarded && hqOf(1) && Math.hypot(e.x - hqOf(1).x, e.y - hqOf(1).y) < 900);
+      if (!u) {   // none spare: the Barracks (Rocket Soldiers) or War Factory (Artillery) trains one for the post
+        M.cliff[i] = null;
+        const at = type === 'rocket' ? 'barracks' : 'factory', b = game.ents.find(e => e.team === 1 && e.type === at && e.built && e.hp > 0);
+        if (b && !b.qTypes.includes(type) && unlocked(1, type) && game.time > (M.cliffQ || 0)) { if (produce(b, type)) M.cliffQ = game.time + 20; }
+        return;
+      }
+      u.mission = true; u.role = 'mission'; M.cliff[i] = u.id;
+    }
+    const p = u.cliffAt = u.cliffAt || l4CliffSpot(a, k);
+    if (!u.order && Math.hypot(u.x - p.x, u.y - p.y) > 30) u.order = { type: 'move', x: p.x, y: p.y };   // back to its post after a fight
+  });
+}
 function legion4Setup(M) {
   M.only = L4_ONLY; M.aiNo = L4_AI_NO; M.aiOn = true;
   game.credits[0] = 1500; game.credits[1] = 1500;
@@ -8751,6 +8778,7 @@ function legion4Update(M) {
   if (co && !co.done && co.text !== ctxt) { co.text = ctxt; showObjectives(); }
   if (co && !co.done && !foes.length) { objDone('clear'); legion4Arrive(M); missionRadio('Command: Corner clear. Your Settler and 2 Light Tanks are rolling in. Get that Headquarters up.'); }
   if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
+  if (Math.floor(M.t * 2) !== Math.floor((M.t - 0.05) * 2)) legion4Cliffs(M);   // (twice a second)
   // the Ashen know where your base is (it's up on a plateau, out of sight from below, so their scouts never spotted it and their attacks wandered: v6.08)
   if (game.ai && game.ai.known) for (const e of game.ents) if (e.team === 0 && isBuilding(e) && !isWallType(e.type) && e.hp > 0) game.ai.known.set(e.id, { x: e.x, y: e.y, type: e.type });
   // the Stalkers in the wood below your base: both dead, and Ashen Flamethrowers come in from the west to burn it down
