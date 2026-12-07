@@ -8498,7 +8498,7 @@ const MISSIONS = {
     briefing: 'The Ashen hold the far bank. Their base is in the south-east corner, walled in with a single gate, and they will build up ' +
       'and come for you across the only bridge. Your Settler is coming in at the top left with 2 Light Tanks, a Sniper and 5 Soldiers, and $1,500. ' +
       'Ashen Soldiers are already where you want your base: clear them out, then set up. You can build Power Plants, Refineries, Barracks ' +
-      '(Soldiers, Grenadiers, Rocket Soldiers and Engineers) and a War Factory (Scout Buggies, Light Tanks and Artillery). Destroy every Ashen unit and building.',
+      '(Soldiers, Grenadiers and Engineers) and a War Factory (Scout Buggies, Light Tanks and Artillery). There is an Ashen SAM Site to the north-east: take it out and we can fly in Rocket Soldiers. Destroy every Ashen unit and building.',
   },
   legion3: {
     side: 'The Legion', num: 3, title: 'Into the Hills',
@@ -8682,7 +8682,11 @@ function legion3Update(M) {
 // start (mines, builds, trains and attacks), from a walled base in the bottom-right corner with one Gate and 4 Cannons
 // (your purple dots: two by the bridge, two outside the Gate). You come in at the top left: Settler, 2 Light Tanks, a
 // Sniper and 5 Soldiers, with 10 Ashen Soldiers already there to clear out first.
-const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadier', 'rocket', 'engineer', 'buggy', 'light', 'artillery'];
+const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'soldier', 'grenadier', 'engineer', 'buggy', 'light', 'artillery'];   // (+ Rocket Soldiers once the SAM Site is down)
+// the SAM Site in the north-east (your red line), guarded by 4 Flamethrowers and a Buggy (your dots). Destroy it and a Skylift
+// flies in 5 Rocket Soldiers, and you can train them from then on (your calls, v6.08).
+const L4_SAM = [1744, 412];
+const L4_SAM_GUARDS = [['flamer', 1612, 249], ['flamer', 1931, 292], ['buggy', 1642, 547], ['flamer', 1935, 474], ['flamer', 1939, 576]];
 // what the Ashen computer may NOT have here (your call: too much otherwise): no Tech Centre, so no Flame Tank, Veil, Reactor, Laser
 // Turret, Satellite Radar or Napalm Strike. Its Barracks keep their whole list; its War Factory makes Buggies, Rocket Bikes, Light Tanks and Artillery.
 const L4_AI_NO = ['tech', 'reactor', 'satellite', 'laser', 'flametank', 'veil', 'napalm', 'settler'];
@@ -8698,6 +8702,8 @@ function legion4Setup(M) {
   START[1] = { x: hq.x, y: hq.y }; game.startDeployed = [false, true];
   for (const [type, x, y] of L4_ASHEN.buildings) mk(type, x, y);
   for (const [x, y] of L4_CANNONS) mk('cannon', x, y);
+  const sam = mk('sam', ...L4_SAM); sam.mission = true; M.sam = sam.id;
+  for (const [type, x, y] of L4_SAM_GUARDS) { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI * 0.8; }
   // the wall, tile by tile down from the ridge, with a 3-tile Gate in the gap (the Ashen go through it; you have to break it)
   const wx = Math.floor(L4_WALL.x / TC) * TC + TC / 2, gy = Math.floor(L4_WALL.gateY / TC) * TC + TC / 2;
   const g = spawn('gate', 1, wx, gy); g.vertical = true; g.built = true; g.progress = 1; g.hp = g.maxHp;
@@ -8730,7 +8736,15 @@ function legion4Update(M) {
   if (co && !co.done && co.text !== ctxt) { co.text = ctxt; showObjectives(); }
   if (co && !co.done && !foes.length) { objDone('clear'); missionRadio('Command: Corner clear. Get that Headquarters up.'); }
   if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
-  if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && !isWallType(e.type) && e.type !== 'cannon' && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. That wall has one gate.'); }
+  // the SAM Site down: a Skylift brings 5 Rocket Soldiers to your base, and the Barracks can train them from now on
+  const sam = byId(M.sam);
+  if (!M.samDown && (!sam || sam.hp <= 0 || sam.team !== 1)) {
+    M.samDown = true; M.only = [...M.only, 'rocket'];
+    const hq = hqOf(0) || START[0], to = { x: hq.x + 40, y: hq.y + (hq.size || 0) / 2 + 90 };
+    airlift(0, ['rocket', 'rocket', 'rocket', 'rocket', 'rocket'], { x: -60, y: Math.max(60, to.y - 200) }, to, { auto: true });
+    missionRadio('Command: SAM Site down! A Skylift is bringing you 5 Rocket Soldiers, and your Barracks can train them now.');
+  }
+  if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && !isWallType(e.type) && e.type !== 'cannon' && e.type !== 'sam' && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. That wall has one gate.'); }
   const theirs = game.ents.filter(e => e.team === 1 && e.hp > 0 && !isWallType(e.type) && (isUnit(e) || isBuilding(e)));
   const o = M.obj.find(o => o.id === 'all'), txt = 'Destroy every Ashen unit and building (' + theirs.length + ' left)';
   if (o && o.text !== txt) { o.text = txt; showObjectives(); }

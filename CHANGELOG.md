@@ -8,7 +8,8 @@ Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. 
 - You start with a Settler, 2 Light Tanks, a Sniper, 5 Soldiers and $1,500, but 10 Ashen Soldiers are already in your corner: clear them out, then set up.
 - A real base fight: for the first time in the campaign the Ashen play as the full computer, on Normal. They mine, build, train and send attack waves across the bridge.
 - They keep it simple here: all their Barracks units, but from the War Factory only Scout Buggies, Rocket Bikes, Light Tanks and Artillery. No Tech Centre, so no Flame Tanks, Veils, Laser Turrets or Napalm Strike.
-- You can build Power Plants, Refineries, Barracks (Soldiers, Grenadiers, Rocket Soldiers, Engineers) and a War Factory (Scout Buggies, Light Tanks, Artillery). Destroy every Ashen unit and building to win.
+- You can build Power Plants, Refineries, Barracks (Soldiers, Grenadiers, Engineers) and a War Factory (Scout Buggies, Light Tanks, Artillery). Destroy every Ashen unit and building to win.
+- An Ashen SAM Site stands in the north-east, guarded by 4 Flamethrowers and a Buggy. Destroy it and a Skylift flies in 5 Rocket Soldiers, and from then on your Barracks can train them.
 
 ## 6.07 – Fold away the objectives (7 Dec 2026)
 
