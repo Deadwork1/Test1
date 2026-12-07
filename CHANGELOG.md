@@ -5,7 +5,7 @@ Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. 
 ## 6.08 – Legion 4: River Crossing (7 Dec 2026)
 
 - A new mission, drawn by you: a river across the middle with one bridge, the Ashen walled in at the bottom right behind a Gate and 4 Cannons, and you coming in at the top left.
-- Your base's corner is a big plateau with two ramps, east and south-east: high ground, so Snipers (and everything else) see and shoot further from up there, and attackers shooting up do half damage. The briefing says Snipers will be useful.
+- Your base's corner is a big plateau, its cliff curving round from the top edge to the left edge, with two ramps, north-east and south-east: high ground, so Snipers (and everything else) see and shoot further from up there, and attackers shooting up do half damage. The briefing says Snipers will be useful.
 - You start with a Sniper, 5 Soldiers and $1,500, and 10 Ashen Soldiers are already in your corner. Clear them out and your Settler and 2 Light Tanks drive in; then set up.
 - A real base fight: for the first time in the campaign the Ashen play as the full computer, on Normal. They mine (with 3 Extractors at most), build, train and send attack waves across the bridge. Their first wave is a small one: 8 units at most and no tanks.
 - They keep it simple here: all their Barracks units, but from the War Factory only Scout Buggies, Rocket Bikes, Light Tanks and Artillery. No Tech Centre, so no Flame Tanks, Veils, Laser Turrets or Napalm Strike.

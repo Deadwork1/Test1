@@ -38,7 +38,6 @@ const MAPS = {
     island: { r: 0, nodes: 0, amount: 0, spread: 0 },
     ridges: [   // your grey and white lines (all rock)
       [[[1277, -20], [1288, 217], [1231, 399], [1186, 490], [1167, 575]], 34],                         // down from the top, between the two top ore fields
-      [[[-20, 547], [217, 593], [296, 632], [456, 547], [593, 518], [832, 525]], 34],                  // across the top left, above the big wood
       [[[838, 1530], [846, 1760], [855, 2018]], 30], [[[560, 1985], [855, 2018], [912, 1950]], 28],     // the spike below the river, by the left ore
       [[[319, 2098], [376, 2223], [456, 2303], [798, 2337], [958, 2269], [1231, 2063], [1345, 2006], [1596, 2018], [2120, 1995]], 34],   // the long line across the south: the high ground's edge
     ],
@@ -46,7 +45,7 @@ const MAPS = {
     streams: [[[[-40, 1440], [500, 1445], [1000, 1452], [1500, 1458], [2140, 1462]], 70]],      // your blue river ([points], half its width)
     bridgesXY: [{ x: 1664, y: 1456, hw: 46, hh: 104, vertical: true }],                          // your brown bridge (runs north to south)
     plateaus: [{ x: 1222, y: 890, rx: 235, ry: 165, tilt: 0, ramps: [-Math.PI / 2], rim: 34 },  // your half circle: high ground over the river ore, climbed from the north
-      { x: 300, y: 220, rx: 520, ry: 330, tilt: 0, ramps: [-0.05, 0.62], rampW: 0.15, rim: 46 }],                // your base's corner, high ground too (7 Dec, your call): ramps east (towards the ore) and south-east (towards the river)
+      { x: 150, y: 70, rx: 700, ry: 470, tilt: 0, ramps: [-0.06, 0.68], rampW: 0.1, rim: 46 }],                // your base's corner, high ground too (7 Dec, your call; its cliff takes the place of the ridge that ran above the big wood): ramps east (towards the ore) and south-east (towards the river)
     river: { amp: 0, period: 1, half: 0 }, bridges: [], ruins: [], villages: [],
   },
   legion3: {
@@ -1099,7 +1098,7 @@ const bg = document.createElement('canvas');
     // slope (lit at the top, a little darker at the bottom), soft shadows where the cliff ends either side,
     // and no hard edges, so it blends into the plateau above and the field below.
     const tx = ex - dx * 36, ty = ey - dy * 36, bx = ex + dx * 58, by = ey + dy * 58;
-    const wt = Math.max(30, d * Math.sin(0.3) + 6), mx = (tx + bx) / 2, my = (ty + by) / 2, len = Math.hypot(bx - tx, by - ty);
+    const wt = Math.max(30, d * Math.sin(pl.rampW || 0.3) + 6), mx = (tx + bx) / 2, my = (ty + by) / 2, len = Math.hypot(bx - tx, by - ty);
     const R = Math.ceil(len / 2 + wt + 40), ox = mx - R, oy = my - R;
     const rc = document.createElement('canvas'); rc.width = rc.height = R * 2;
     const c = rc.getContext('2d'); c.translate(-ox, -oy);
@@ -8700,7 +8699,7 @@ const L4_AI_NO = ['tech', 'reactor', 'satellite', 'laser', 'flametank', 'veil', 
 const L4_ASHEN = { hq: [1900, 2790], buildings: [['barracks', 1560, 2200], ['refinery', 1620, 2760], ['power', 2000, 2250], ['power', 2000, 2420], ['factory', 1760, 2470]] };
 const L4_WALL = { x: 1322, top: 1990, gateY: 2480 };   // your red lines: the wall runs from the long ridge down to the bottom edge, the Gate in the gap
 const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2307], [1247, 2674]];
-const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [560, 420], [140, 250], [720, 300]];   // the 10 Ashen Soldiers in your corner, scattered
+const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [520, 360], [140, 250], [660, 250]];   // the 10 Ashen Soldiers in your corner, scattered
 function legion4Setup(M) {
   M.only = L4_ONLY; M.aiNo = L4_AI_NO; M.aiOn = true;
   game.credits[0] = 1500; game.credits[1] = 1500;
