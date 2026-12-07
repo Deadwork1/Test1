@@ -38,10 +38,14 @@ with sync_playwright() as p:
       return JSON.stringify({myB:myB.id, ab:ab.id, af:af.id, myF:myF.id, abStyle:ab.style, afStyle:af.style}); })()"""))
     check(ids['abStyle'] == 'ashen' and ids['afStyle'] == 'ashen', 'the captured Barracks and War Factory keep their Ashen design')
     sb, sf, mb = shown(pg, ids['ab']), shown(pg, ids['af']), shown(pg, ids['myB'])
-    check('flamer' in sb and 'grenadier' in sb and 'sniper' in sb, 'captured Ashen Barracks: Flamethrower besides your own infantry %s' % sb)
+    check('flamer' in sb and 'soldier' in sb and 'rocket' in sb and 'engineer' in sb, 'captured Ashen Barracks: the Ashen list, Flamethrower included %s' % sb)
+    check('grenadier' not in sb and 'sniper' not in sb, 'but none of your Legion infantry (Grenadier, Sniper) there')
     check('stalker' not in sb, 'but no Stalker (only at the ruined jungle Barracks)')
     check('flamer' not in mb, 'your own Barracks still has no Flamethrower %s' % mb)
-    check('bike' in sf and 'flametank' not in sf and 'veil' not in sf and 'heavy' not in sf, 'captured Ashen War Factory: Rocket Bike; Flame Tank and Veil wait for your own Tech Centre %s' % sf)
+    check('bike' in sf and 'light' in sf and 'flametank' not in sf and 'veil' not in sf, 'captured Ashen War Factory: Rocket Bike and Light Tank; Flame Tank and Veil wait for your own Tech Centre %s' % sf)
+    check('bulwark' not in sf and 'heavy' not in sf and 'mrl' not in sf, 'and no Legion vehicles there (Bulwark, Heavy Tank, Rocket Launcher)')
+    mf = shown(pg, ids['myF'])
+    check('bulwark' in mf and 'bike' not in mf, 'your own War Factory keeps the Legion list %s' % mf)
     r = json.loads(pg.evaluate("""(()=>{ const ab=byId(%d), af=byId(%d), myB=byId(%d);
       const own=produce(myB,'flamer'), here=produce(ab,'flamer'), lt=produce(af,'light');
       put('radar',0,null,-420,160); U(1); const helipadOk=unlocked(0,'sam'), napalm=unlocked(0,'napalm');

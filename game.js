@@ -409,13 +409,14 @@ const factionOf = team => (game && game.factions && game.factions[team]) || null
 const allowed = (team, type) => { if (team === 0 && game && game.mission && game.mission.only) return game.mission.only.includes(type); const f = factionOf(team); return !f || !FACTIONS[otherFaction(f)].only.includes(type); };   // (a mission can cut your list down: Legion 2, v5.79)
 // each side wears its faction's colours (you and the computer are always different factions)
 function applyFactionColours() { for (const t of [0, 1]) { const f = factionOf(t); if (f) Object.assign(TEAMS[t], FACTIONS[f].colors); } }
-// Captured buildings (v6.06, your calls): a Barracks, War Factory or Helipad taken from the other faction still makes that
-// faction's own units while you hold it, besides yours (a captured Ashen Barracks adds the Flamethrower, a captured Legion
-// Helipad the Attack Helicopter). Tech still comes from your own buildings. What it makes keeps the building's design, in
+// Captured buildings (v6.06, your calls): a Barracks, War Factory or Helipad taken from the other faction makes that
+// faction's units while you hold it, and only theirs: a captured Ashen Barracks trains Soldiers, Rocket Soldiers, Engineers
+// and Flamethrowers, never your Grenadiers or Snipers (those only at a Legion Barracks); a captured Legion Helipad gives the
+// Ashen an Attack Helicopter. Tech still comes from your own buildings. What it makes keeps the building's design, in
 // your colours. The computer gets the same. (Not in a mission that cuts your list down; Stalkers still only at the ruined
 // jungle Barracks, which is nobody's to begin with.)
 const capturedStyle = b => b && b.style && factionOf(b.team) && b.style !== factionOf(b.team) && (b.type === 'barracks' || b.type === 'factory' || b.type === 'helipad') ? b.style : null;
-const allowedAt = (b, type) => { if (allowed(b.team, type)) return true; const st = capturedStyle(b); return !!st && FACTIONS[st].only.includes(type) && !(b.team === 0 && game.mission && game.mission.only); };
+const allowedAt = (b, type) => { const st = capturedStyle(b); if (!st || (b.team === 0 && game.mission && game.mission.only)) return allowed(b.team, type); return !FACTIONS[otherFaction(st)].only.includes(type); };   // (a captured one makes ITS faction's list only, not yours: your call)
 const unlockedAt = (b, type) => allowedAt(b, type) && missingFor(b.team, type).length === 0;
 const capturedMakes = (team, type) => !!game && game.ents.some(b => b.team === team && b.built && PRODUCES[b.type] && PRODUCES[b.type].includes(type) && capturedStyle(b) && allowedAt(b, type));
 const unlocked = (team, type) => (allowed(team, type) || capturedMakes(team, type)) && missingFor(team, type).length === 0;
