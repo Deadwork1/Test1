@@ -73,6 +73,13 @@ button.danger { background: #6b2020; border-color: #e06060; }
 #objectives { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); z-index: 6; pointer-events: none;
   background: rgba(10,16,8,.82); border: 1px solid rgba(255,214,90,.35); border-radius: 10px; padding: 7px 10px; font-size: 13px; line-height: 1.5; max-width: min(300px, 70vw); }
 #objectives b { color: #ffd86b; display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+/* (v6.07) the heading is a button: tap to fold the box to one line */
+#objToggle { pointer-events: auto; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; margin: -4px 0; padding: 0;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#objToggle b { flex: 1; }
+#objToggle .objCount { color: #ffd86b; font-size: 12px; opacity: .85; }
+#objToggle .objArrow { color: #ffd86b; font-size: 14px; width: 14px; text-align: center; }
+#objectives.min { padding-top: 5px; padding-bottom: 5px; }
 #objectives .done { opacity: .55; text-decoration: line-through; }
 #radio { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); z-index: 6; pointer-events: none; opacity: 0;
   background: rgba(8,14,22,.88); border: 1px solid rgba(127,177,255,.45); border-radius: 10px; padding: 8px 12px; font-size: 14px; max-width: min(460px, 86vw); color: #dce8ff; }

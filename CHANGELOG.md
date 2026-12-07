@@ -2,6 +2,11 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
+## 6.07 – Fold away the objectives (7 Dec 2026)
+
+- In a mission, tap the Objectives heading to fold the box down to one line, showing how many are done (like 1/2). Tap it again to open it.
+- Your choice is remembered for the next mission. Radio messages sit just under the box either way.
+
 ## 6.06 – Captured buildings make their units (7 Dec 2026)
 
 - Capture the other faction's Barracks, War Factory or Helipad and it trains their units, for as long as you hold it. A captured Ashen Barracks trains the Ashen list (Soldier, Rocket Soldier, Engineer, Flamethrower) but not your Grenadiers or Snipers: those come only from a Legion Barracks. A captured Legion War Factory makes the Bulwark, Rocket Launcher and Heavy Tank; a captured Legion Helipad gives the Ashen an Attack Helicopter.

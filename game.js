@@ -8790,11 +8790,23 @@ function drawMissionMarks() {   // a pulsing ring on each objective that has a p
     ctx.beginPath(); ctx.arc(o.at.x, o.at.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   }
 }
+// Tap the Objectives heading to fold the box down to one line with a count, and again to open it (v6.07, your ask).
+// Kept on the phone for every mission.
+var objMin = false; try { objMin = localStorage.getItem('mini-rts-obj-min') === '1'; } catch (err) {}
 function showObjectives() {
   const el = document.getElementById('objectives'); if (!el) return;
   const M = game.mission; el.style.display = M ? '' : 'none'; if (!M) return;
-  el.innerHTML = '<b>Objectives</b>' + M.obj.map(o => `<div class="${o.done ? 'done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}</div>`).join('');
+  const done = M.obj.filter(o => o.done).length;
+  el.classList.toggle('min', objMin);
+  el.innerHTML = `<button type="button" id="objToggle" aria-expanded="${!objMin}" title="${objMin ? 'Show' : 'Hide'} objectives"><b>Objectives</b><span class="objCount">${done}/${M.obj.length}</span><span class="objArrow">${objMin ? '▸' : '▾'}</span></button>` +
+    (objMin ? '' : M.obj.map(o => `<div class="${o.done ? 'done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}</div>`).join(''));
 }
+document.addEventListener('click', ev => {
+  if (!ev.target.closest || !ev.target.closest('#objToggle')) return;
+  objMin = !objMin; try { localStorage.setItem('mini-rts-obj-min', objMin ? '1' : '0'); } catch (err) {}
+  showObjectives(); sfxUI('select');
+  const r = document.getElementById('radio'), ob = document.getElementById('objectives'); if (r && r.classList.contains('on')) r.style.top = (ob.offsetTop + ob.offsetHeight + 8) + 'px';   // (a radio message showing moves up or down with it)
+});
 function showRadio(text) {
   const el = document.getElementById('radio'); if (!el) return;
   el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
