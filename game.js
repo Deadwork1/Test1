@@ -8496,8 +8496,8 @@ const MISSIONS = {
   legion4: {
     side: 'The Legion', num: 4, title: 'River Crossing',
     briefing: 'The Ashen hold the far bank. Their base is in the south-east corner, walled in with a single gate, and they will build up ' +
-      'and come for you across the only bridge. Your Settler is coming in at the top left with 2 Light Tanks, a Sniper and 5 Soldiers, and $1,500. ' +
-      'Ashen Soldiers are already where you want your base: clear them out, then set up. You can build Power Plants, Refineries, Barracks ' +
+      'and come for you across the only bridge. A Sniper and 5 Soldiers go in first, at the top left, and you have $1,500. ' +
+      'Ashen Soldiers are already where you want your base: clear them out, and your Settler and 2 Light Tanks will follow. Then set up. You can build Power Plants, Refineries, Barracks ' +
       '(Soldiers, Grenadiers and Engineers) and a War Factory (Scout Buggies, Light Tanks and Artillery). There is an Ashen SAM Site to the north-east: take it out and we can fly in Rocket Soldiers. Destroy every Ashen unit and building.',
   },
   legion3: {
@@ -8719,29 +8719,28 @@ function legion4Setup(M) {
   }
   bldDirty = true;
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
-  // you: in from the top-left corner
-  const settler = spawn('settler', 0, 40, 40); settler.order = { type: 'move', x: START[0].x - 160, y: START[0].y - 120 };
-  const mine = [['light', 120, 60], ['light', 60, 130], ['sniper', 30, 90], ['soldier', 160, 30], ['soldier', 190, 70], ['soldier', 100, 110], ['soldier', 20, 170], ['soldier', 150, 140]];
+  // you: in from the top-left corner, the infantry first (the Settler and the tanks wait until the corner is clear: legion4Arrive, your call)
+  const mine = [['sniper', 30, 90], ['soldier', 160, 30], ['soldier', 190, 70], ['soldier', 100, 110], ['soldier', 20, 170], ['soldier', 150, 140]];
   for (const [type, x, y] of mine) { const u = spawn(type, 0, x, y); u.facing = 0.8; u.order = { type: 'move', x: x + 120, y: y + 110 }; }
   M.foes = L4_FOES.map(([x, y]) => { const u = spawn('soldier', 1, x, y); u.mission = true; u.role = 'mission'; u.facing = Math.PI + 0.6; return u.id; });
   M.hq = hq.id;
   cam.x = 400; cam.y = 300; clampCam();
   setObjectives([{ id: 'clear', text: 'Clear the Ashen Soldiers out of your corner (10 left)' }, { id: 'set', text: 'Set up your base (deploy the Settler)' },
     { id: 'all', text: 'Destroy every Ashen unit and building', at: { x: hq.x, y: hq.y } }]);
-  missionRadio('Command: Ashen Soldiers are dug in right where we want our base. Clear them out, then get the Settler set up.', 2);
+  missionRadio('Command: Ashen Soldiers are dug in right where we want our base. Clear them out, and the Settler and tanks will follow.', 2);
   missionRadio('Command: The Ashen base is across the river, in the far corner. The bridge on the right is the only way over.', 50);
   missionRadio("Command: Something's moving in the woods south of camp.", 90);
 }
 function legion4Update(M) {
-  // the Soldiers in your corner go for whatever of yours comes near (they're there to fight, not to wait)
+  // the Soldiers in your corner go for whatever of yours comes within 250 (was 420: with only your 6 infantry at the start, all 10 charging at once won 4 games in 5)
   const foes = (M.foes || []).map(byId).filter(u => u && u.hp > 0 && u.team === 1);
   if (M.t > 1) for (const u of foes) if (!u.order) {
-    let best = null, bd = 420; for (const e of game.ents) if (e.team === 0 && e.hp > 0 && isUnit(e)) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; best = e; } }
+    let best = null, bd = 250; for (const e of game.ents) if (e.team === 0 && e.hp > 0 && isUnit(e)) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; best = e; } }
     if (best) u.order = { type: 'attackmove', x: best.x, y: best.y };
   }
   const co = M.obj.find(o => o.id === 'clear'), ctxt = 'Clear the Ashen Soldiers out of your corner (' + foes.length + ' left)';
   if (co && !co.done && co.text !== ctxt) { co.text = ctxt; showObjectives(); }
-  if (co && !co.done && !foes.length) { objDone('clear'); missionRadio('Command: Corner clear. Get that Headquarters up.'); }
+  if (co && !co.done && !foes.length) { objDone('clear'); legion4Arrive(M); missionRadio('Command: Corner clear. Your Settler and 2 Light Tanks are rolling in. Get that Headquarters up.'); }
   if (game.ents.some(e => e.team === 0 && e.type === 'hq')) objDone('set');
   // the Stalkers in the wood below your base: both dead, and Ashen Flamethrowers come in from the west to burn it down
   if (!M.burnOut && (M.stalkers || []).every(id => { const u = byId(id); return !u || u.hp <= 0; })) {
@@ -8755,12 +8754,12 @@ function legion4Update(M) {
     if (b.spots.length) { const [x, y] = b.spots.shift(); u.order = { type: 'burn', x, y }; }
     else { const hq = hqOf(0) || START[0]; u.order = { type: 'attackmove', x: hq.x, y: hq.y }; b.done = true; }
   }
-  // the SAM Site down: a Skylift brings 5 Rocket Soldiers to your base, and the Barracks can train them from now on
+  // the SAM Site down: a Skylift brings 5 Rocket Soldiers to where it stood, and the Barracks can train them from now on
   const sam = byId(M.sam);
   if (!M.samDown && (!sam || sam.hp <= 0 || sam.team !== 1)) {
     M.samDown = true; M.only = [...M.only, 'rocket'];
-    const hq = hqOf(0) || START[0], to = { x: hq.x + 40, y: hq.y + (hq.size || 0) / 2 + 90 };
-    airlift(0, ['rocket', 'rocket', 'rocket', 'rocket', 'rocket'], { x: -60, y: Math.max(60, to.y - 200) }, to, { auto: true });
+    const to = { x: L4_SAM[0], y: L4_SAM[1] };   // (in from the right edge, landing where the SAM Site stood, and back out the same way: your call)
+    airlift(0, ['rocket', 'rocket', 'rocket', 'rocket', 'rocket'], { x: W + 60, y: to.y }, to, { auto: true });
     missionRadio('Command: SAM Site down! A Skylift is bringing you 5 Rocket Soldiers, and your Barracks can train them now.');
   }
   if (!M.saw && game.ents.some(e => e.team === 1 && isBuilding(e) && !isWallType(e.type) && e.type !== 'cannon' && e.type !== 'sam' && visibleAt(e.x, e.y, 0))) { M.saw = true; missionRadio('Command: Ashen base in sight. That wall has one gate.'); }
@@ -8768,8 +8767,15 @@ function legion4Update(M) {
   const o = M.obj.find(o => o.id === 'all'), txt = 'Destroy every Ashen unit and building (' + theirs.length + ' left)';
   if (o && o.text !== txt) { o.text = txt; showObjectives(); }
   if (M.t > 5 && !theirs.length) { objDone('all'); return missionOver(true, 'Every Ashen unit and building is gone. The river is ours.'); }
+  if (!M.arrived) { if (M.t > 5 && !game.ents.some(e => e.team === 0 && e.hp > 0 && isUnit(e))) return missionOver(false, 'Your troops never cleared the corner.'); return; }
   const ours = game.ents.some(e => e.team === 0 && (e.type === 'hq' || e.type === 'settler') && e.hp > 0);
   if (M.t > 5 && !ours) return missionOver(false, 'Your Headquarters and Settler are gone.');
+}
+function legion4Arrive(M) {   // the corner is clear: the Settler and 2 Light Tanks drive in from the top-left corner
+  M.arrived = true;
+  const settler = spawn('settler', 0, 40, 40); settler.order = { type: 'move', x: START[0].x - 160, y: START[0].y - 120 };
+  for (const [x, y] of [[120, 60], [60, 130]]) { const u = spawn('light', 0, x - 60, y - 60); u.facing = 0.8; u.order = { type: 'move', x: x + 120, y: y + 110 }; }
+  reinforcementsArrived();
 }
 function legion2Setup(M) {
   M.only = L2_ONLY; M.reveal = true; M.wave = 0; M.attackers = [];

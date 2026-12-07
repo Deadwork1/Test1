@@ -33,7 +33,7 @@ with sync_playwright() as p:
     print(r)
     check(r['map'] == 'legion4' and r['W'] == 2100 and r['H'] == 2980, 'its own map, 2100 x 2980')
     check(r['diff'] == 'Mission' and r['maxArmy'] == 36 and r['aiOn'], 'the computer is on, playing as Normal')
-    check(r['mine'] == {'settler': 1, 'light': 2, 'sniper': 1, 'soldier': 5}, 'you: Settler, 2 Light Tanks, a Sniper, 5 Soldiers (%s)' % r['mine'])
+    check(r['mine'] == {'sniper': 1, 'soldier': 5}, 'you start with a Sniper and 5 Soldiers only (%s)' % r['mine'])
     check(len(r['foes']) == 10 and r['theirs'].get('soldier', 0) >= 8 and r['theirs'].get('hq') == 1 and r['theirs'].get('cannon') == 4 and r['theirs'].get('wall', 0) >= 15 and r['theirs'].get('gate') == 1, 'Ashen: HQ, 4 Cannons, a wall with a Gate, 10 Soldiers in your corner (%s)' % r['theirs'])
     check(r['gate'] and r['gate']['v'], 'the Gate stands upright in the wall line')
     check(r['money'][0] == 1500 and 'light' in r['only'] and 'artillery' in r['only'] and 'rocket' not in r['only'] and 'heavy' not in r['only'], 'you have $1,500: Legion 3 list plus Light Tanks and Artillery, no Rocket Soldiers yet')
@@ -46,19 +46,22 @@ with sync_playwright() as p:
     r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; let k=0;
       for(const e of game.ents) if(e.team===0) { e.hp=e.maxHp=1e9; }
       while(k<20*40 && game.mission.foes.map(byId).some(u=>u&&u.hp>0)){ for(const e of game.ents) if(e.team===0&&isUnit(e)&&!e.order&&e.type!=='settler'){ const f=game.mission.foes.map(byId).find(u=>u&&u.hp>0); if(f) e.order={type:'attack',target:f.id}; } U(1); k++; }
-      const cleared=Math.round(game.time); const s=game.ents.find(e=>e.team===0&&e.type==='settler'); deploy(s); U(40);
-      const hq=hqOf(0); return JSON.stringify({cleared, hq:!!hq, objs:game.mission.obj.map(o=>[o.id,!!o.done])}); })()"""))
+      const cleared=Math.round(game.time); U(2); const arrived=game.ents.filter(e=>e.team===0&&e.hp>0&&(e.type==='settler'||e.type==='light')).map(e=>[e.type,Math.round(e.x),Math.round(e.y)]);
+      for(const e of game.ents) if(e.team===0) { e.hp=e.maxHp=1e9; }
+      U(20*4); const s=game.ents.find(e=>e.team===0&&e.type==='settler'); deploy(s); U(40);
+      const hq=hqOf(0); return JSON.stringify({cleared, arrived, reinf:game.reinfShown||0, hq:!!hq, objs:game.mission.obj.map(o=>[o.id,!!o.done])}); })()"""))
     print(r)
     check(r['cleared'] < 40 and dict(r['objs'])['clear'], 'the starting troops clear the corner (%d s)' % r['cleared'])
+    check(sorted(t for t, x, y in r['arrived']) == ['light', 'light', 'settler'] and all(x < 300 and y < 300 for t, x, y in r['arrived']) and r['reinf'] >= 1, 'then the Settler and 2 Light Tanks drive in from the top-left corner (%s)' % r['arrived'])
     check(r['hq'] and dict(r['objs'])['set'], 'your Headquarters goes up in the corner')
     r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const before=game.ents.filter(e=>e.team===0&&e.type==='rocket').length;
-      const sam=byId(game.mission.sam); sam.hp=0; U(2); const flying=game.ents.some(e=>e.team===0&&e.type==='airlift'); const radio=game.mission.radio.map(x=>x.text).filter(t=>t.includes('SAM'));
+      const sam=byId(game.mission.sam); sam.hp=0; U(2); const sk=game.ents.find(e=>e.team===0&&e.type==='airlift'), flying=!!sk, fromRight=!!sk&&sk.x>W-20; const radio=game.mission.radio.map(x=>x.text).filter(t=>t.includes('SAM'));
       let k=0; while(k<20*60 && game.ents.filter(e=>e.team===0&&e.type==='rocket').length<before+5){ U(1); k++; }
       const hq=hqOf(0), rk=game.ents.filter(e=>e.team===0&&e.type==='rocket'); U(20*25);
-      return JSON.stringify({flying, radio, rockets:rk.length-before, near:rk.filter(u=>Math.hypot(u.x-hq.x,u.y-hq.y)<300).length, secs:Math.round(k/20), only:game.mission.only.includes('rocket'), canTrain:unlocked(0,'rocket')||missingFor(0,'rocket').length>0, skyliftLeft:!game.ents.some(e=>e.type==='airlift'&&e.hp>0)}); })()"""))
+      return JSON.stringify({flying, radio, rockets:rk.length-before, fromRight, near:rk.filter(u=>Math.hypot(u.x-L4_SAM[0],u.y-L4_SAM[1])<250).length, secs:Math.round(k/20), only:game.mission.only.includes('rocket'), canTrain:unlocked(0,'rocket')||missingFor(0,'rocket').length>0, skyliftLeft:!game.ents.some(e=>e.type==='airlift'&&e.hp>0)}); })()"""))
     print(r)
-    check(r['flying'] and len(r['radio']) == 1, 'the SAM Site down: a Skylift sets off and the radio says so (%s)' % r['radio'])
-    check(r['rockets'] == 5 and r['near'] == 5, 'it drops 5 Rocket Soldiers at your base (%d s)' % r['secs'])
+    check(r['flying'] and r['fromRight'] and len(r['radio']) == 1, 'the SAM Site down: a Skylift comes in from the right edge and the radio says so (%s)' % r['radio'])
+    check(r['rockets'] == 5 and r['near'] == 5, 'it drops 5 Rocket Soldiers where the SAM Site stood (%d s)' % r['secs'])
     check(r['only'] and r['canTrain'], 'and Rocket Soldiers join your Barracks list')
     check(r['skyliftLeft'], 'the Skylift flies off again')
     r = json.loads(pg.evaluate("""(()=>{ const U=n=>{for(let i=0;i<n;i++) update(0.05)}; const M=game.mission;

@@ -42,12 +42,15 @@ with sync_playwright() as p:
     pg.evaluate(HELP)
     log = lambda: print(pg.evaluate("JSON.stringify({t:Math.round(game.time), army:army().length, over:game.over})"))
     # 1. the opening fight in your corner
-    pg.evaluate("(()=>{ cap('Legion 4: your troops arrive in the top-left corner, where 10 Ashen Soldiers are waiting'); for (const u of army()) u.order = { type: 'attackmove', x: 450, y: 300 }; follow = () => mid(army()); })()")
+    pg.evaluate("(()=>{ cap('Legion 4: a Sniper and 5 Soldiers go in first, against 10 Ashen Soldiers in the corner'); for (const u of army()) u.order = { type: 'attackmove', x: 450, y: 300 }; follow = () => mid(army()); })()")
     pg.wait_for_timeout(9000); log()
     # skip: finish the fight, set up
-    pg.evaluate("(()=>{ cap('Skipping ahead: corner cleared, Headquarters set up'); })()"); pg.wait_for_timeout(1200)
-    pg.evaluate("""(()=>{ let k = 0; while (k < 20 * 40 && game.mission.foes.map(byId).some(u => u && u.hp > 0)) { for (const u of army()) if (!u.order) { const f = game.mission.foes.map(byId).find(v => v && v.hp > 0); if (f) u.order = { type: 'attack', target: f.id }; } U(1); k++; }
-      const s = game.ents.find(e => e.team === 0 && e.type === 'settler'); if (s) deploy(s); U(20 * 5); const h = hqOf(0); if (h) { cam.x = h.x; cam.y = h.y; } follow = null; })()""")
+    pg.evaluate("(()=>{ cap('Skipping ahead: finishing off the corner'); })()"); pg.wait_for_timeout(1000)
+    pg.evaluate("""(()=>{ let k = 0; while (k < 20 * 60 && game.mission.foes.map(byId).some(u => u && u.hp > 0)) { for (const u of army()) if (!u.order) { const f = game.mission.foes.map(byId).find(v => v && v.hp > 0); if (f) u.order = { type: 'attack', target: f.id }; } U(1); k++; }
+      U(2); cam.x = 250; cam.y = 220; follow = null; })()""")
+    pg.evaluate("cap('Corner clear: the Settler and 2 Light Tanks drive in')")
+    pg.wait_for_timeout(5000)
+    pg.evaluate("""(()=>{ const s = game.ents.find(e => e.team === 0 && e.type === 'settler'); if (s) { s.order = null; deploy(s); } })()""")
     pg.wait_for_timeout(2500); log()
     # 2. the SAM Site
     pg.evaluate("(()=>{ cap('Skipping ahead: the army marches on the SAM Site in the north-east'); const s = byId(game.mission.sam); for (const u of army()) u.order = { type: 'attackmove', x: s.x - 40, y: s.y + 40 }; })()"); pg.wait_for_timeout(1200)
@@ -62,7 +65,7 @@ with sync_playwright() as p:
         pg.evaluate("cap('Skipping ahead: finishing off the SAM Site')"); pg.wait_for_timeout(1000)
         pg.evaluate("""(()=>{ const s = byId(game.mission.sam); let k = 0; while (k < 20 * 60 && s.hp > 0) { for (const u of army()) u.order = { type: 'attack', target: s.id }; U(1); k++; } U(2); })()""")
     log()
-    pg.evaluate("(()=>{ cap('SAM Site down: a Skylift flies 5 Rocket Soldiers to your base, and Rocket Soldiers unlock'); follow = () => { const a = game.ents.find(e => e.type === 'airlift' && e.hp > 0); return a ? { x: a.x + 60, y: a.y + 30 } : null; }; const a = game.ents.find(e => e.type === 'airlift'); if (a) { cam.x = a.x + 200; cam.y = a.y; } })()")
+    pg.evaluate("(()=>{ cap('SAM Site down: a Skylift flies in from the east and drops 5 Rocket Soldiers where it stood'); follow = () => { const a = game.ents.find(e => e.type === 'airlift' && e.hp > 0); return a ? { x: a.x + 60, y: a.y + 30 } : null; }; const a = game.ents.find(e => e.type === 'airlift'); if (a) { cam.x = a.x + 200; cam.y = a.y; } })()")
     pg.wait_for_timeout(9000); log()
     # 3. the Stalkers in the wood
     pg.evaluate("(()=>{ cap('Skipping ahead: the army goes into the wood south of the base'); follow = null; const st = game.mission.stalkers.map(byId).find(u => u && u.hp > 0); for (const u of army()) u.order = { type: 'attackmove', x: st.x, y: st.y }; })()"); pg.wait_for_timeout(1200)
