@@ -470,7 +470,7 @@ try { if (DIFFICULTY[localStorage.getItem('mini-rts-difficulty')]) difficulty = 
 let sandbox = false;
 try { sandbox = localStorage.getItem('mini-rts-sandbox') === 'on'; } catch (err) {}
 if (campaignId) sandbox = false;   // (no Sandbox in a mission)
-if (campaignId) { DIFFICULTY.mission = { ...(campaignId === 'legion4' ? { ...DIFFICULTY.normal, extractors: 3 } : DIFFICULTY.easy), label: 'Mission' };   /* (Legion 4: Extractors capped at 3, your call) */ difficulty = 'mission'; }   // (Legion 4: a full base fight against the Normal computer, v6.08, your call)   // (missions run on Easy, with their own attack timing)
+if (campaignId) { DIFFICULTY.mission = { ...(campaignId === 'legion4' ? { ...DIFFICULTY.normal, extractors: 3, firstMax: 8 } : DIFFICULTY.easy), label: 'Mission' };   /* (Legion 4: Extractors capped at 3, your call) */ difficulty = 'mission'; }   // (Legion 4: a full base fight against the Normal computer, v6.08, your call)   // (missions run on Easy, with their own attack timing)
 const diff = () => DIFFICULTY[difficulty];
 // Power Plants: each finished one makes building and training 25% faster, up to double speed
 // Extra Headquarters (from bought Settlers, v5.65): each one past the first adds another 25% on top, up to triple speed in all
@@ -4207,10 +4207,11 @@ function runAIInner(dt) {
   const keepSnipers = D.hill > 0 && game.time > D.hillAfter && (game.ai.hills || []).length;   // Snipers wait for a place on the high ground instead of joining waves
   const gathered = army.filter(u => u.type !== 'flamer' && !(keepSnipers && u.type === 'sniper' && !allIn) && !(keepStalker(u) && !allIn) && !(!allIn && ((ai.harassWant && u.type === 'sniper') || (ai.patrolWant && u.type === 'buggy'))) &&   /* (one held back for an errand, v5.66) */ (allIn ? u.role !== 'scout' && u.role !== 'wave' && u.role !== 'hill' && u.role !== 'garrison' && u.role !== 'outpost' && u.role !== 'forest' : !u.role) && (allIn || Math.hypot(u.x - homeOf(u).x, u.y - homeOf(u).y) < 160));
   const lost = !ai.known.size && game.time > D.attackAfter + 90;   // still hasn't found you: go looking in force
+  if (D.firstMax && !ai.wavesSent) { const g = gathered.filter(u => !isTank(u)).slice(0, D.firstMax); gathered.length = 0; gathered.push(...g); }   // a gentler first wave: no tanks, at most firstMax (Legion 4: 8, your call)
   const due = game.time >= D.attackAfter && game.time >= (ai.nextWave || 0);
   // when it's due it waits for a full wave (its target size), but not for ever: after waveWait more seconds it goes with what it has, as long as there's a minimum
   const riders = gathered.reduce((n, u) => n + (u.cargo && u.cargo.length ? u.cargo.length : 0), 0), gatheredN = gathered.length + riders;   // (infantry riding in Bulwarks count, v5.78)
-  const fullWave = Math.max(D.minWave, Math.min(ai.waveSize, army.length + riders - D.guard));
+  const fullWave = Math.min(D.firstMax && !ai.wavesSent ? D.firstMax : Infinity, Math.max(D.minWave, Math.min(ai.waveSize, army.length + riders - D.guard)));
   let enough = gatheredN >= fullWave || (gatheredN >= D.minWave && game.time >= (ai.nextWave || 0) + (D.waveWait || 0));
   // (v5.97, your call: a pecking order) a wave that's due but short takes units off its standing jobs, least important first:
   // outposts, the forest posts, hills, Oil Derrick garrisons, field guards, then entrance guards (2 always stay; HQ guards never go).
@@ -4219,7 +4220,7 @@ function runAIInner(dt) {
     const pool = [];
     let guardsLeft = army.filter(u => u.role === 'guard').length;
     for (const r of PECKING_ORDER) for (const u of army) {
-      if (u.role !== r || u.air || u.type === 'engineer' || (u.order && u.order.type === 'attack' && byId(u.order.target))) continue;
+      if (u.role !== r || u.air || u.type === 'engineer' || (u.order && u.order.type === 'attack' && byId(u.order.target)) || (D.firstMax && !ai.wavesSent && isTank(u))) continue;
       if (r === 'guard') { if (guardsLeft <= 2) continue; guardsLeft--; }
       pool.push(u);
     }
