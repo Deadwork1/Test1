@@ -345,7 +345,7 @@ const STATS = {
   airlift:   { hp: 400, speed: 100, r: 21, sight: 200, air: true, carry: 5 },   // Skylift (v5.76, your design): a twin-rotor transport for 5 infantry, unarmed; nobody's (missions only, not on any build list)
   heli:      { hp: 300, speed: 112, r: 14, sight: 220, range: 140, dmg: 45, cooldown: 1.0, air: true, ammo: 8, reload: 10, repair: 3, vsVehicle: 1.5, vsBuilding: 1, vsInfantry: 0.5 },   // (speed 90 until v5.62, +25%) // anti-vehicle: double vs vehicles & buildings, weak vs infantry
   grenadier: { hp: 55,  speed: 60, r: 9,  sight: 170, range: 95,  dmg: 16, cooldown: 2.0, splash: 38, flight: 0.55, vsVehicle: 0.5 },   // (speed 48 until v5.62, +25%) // lobbed grenades: area damage, half vs vehicles
-  engineer:  { hp: 20,  speed: 60, r: 9,  sight: 150, repair: 30 },   // (speed 48 until v5.62: every unit +25%)
+  engineer:  { hp: 50,  speed: 60, r: 9,  sight: 150, repair: 30 },   // (health 20 until v6.09, your call) (speed 48 until v5.62: every unit +25%)
   civilian:  { hp: 40,  speed: 62, r: 8,  sight: 150, range: 75, dmg: 4, cooldown: 0.9 },   // (speed 50 until v5.62, +25%) // villagers with handguns: weaker than a soldier, can't be bought   // no weapon, very fragile: repairs (hp per second) and captures
   hq:        { hp: 2000, size: 140, sight: 280 },   // the biggest building in the game (2000 since v5.95, your call: 900 before; early Light Tank rushes were ending games at 5-11 minutes)
   barracks:  { hp: 500, size: 74, sight: 200, buildTime: 10, trainTime: 4, maxQueue: 5 },
@@ -1854,7 +1854,8 @@ function fitGate(x, y, team, forced) {
 function canPlaceWallPiece(team, type, x, y, vertical = false) {
   const { hx, hy } = type === 'gate' ? gateHalf(vertical) : { hx: TC / 2, hy: TC / 2 };
   if (type === 'gate' && !unlocked(team, 'gate')) return false;   // (Gates need a Power Plant since v5.69)
-  if (!inBuildArea(team, x, y, WALL_REACH)) return false;
+  if (team === 0) { if (!visibleAt(x, y, 0) || nearEnemyBuilding(0, x, y)) return false; }   // (v6.09, your call: an Engineer builds yours, anywhere you can see, like a turret)
+  else if (!inBuildArea(team, x, y, WALL_REACH)) return false;
   if (x - hx < 0 || y - hy < 0 || x + hx > W || y + hy > H) return false;
   for (let yy = y - hy + TC / 2; yy < y + hy; yy += TC)
     for (let xx = x - hx + TC / 2; xx < x + hx; xx += TC) if (terrainAt(xx, yy) !== T.GRASS) return false;
@@ -2796,6 +2797,36 @@ function updateEngineer(e, dt) {
   e.working = false;
   if (!o) return;
   if (o.type === 'move') { if (navigate(e, o.x, o.y, dt)) e.order = null; return; }
+  if (o.type === 'buildWall') {   // (v6.09) walk up to each queued Wall or Gate piece in turn and put it up
+    const q = e.wallQ && e.wallQ[0];
+    if (!q) { e.order = null; e.wallQ = null; return; }
+    const done = () => e.wallQ.shift();
+    if (!canPlaceWallPiece(e.team, q.kind, q.x, q.y, q.vertical)) { done(); return; }   // (taken, or out of view now: skip it)
+    const { hx, hy } = q.kind === 'gate' ? gateHalf(q.vertical) : { hx: TC / 2, hy: TC / 2 };
+    const reach = e.r + TC * 0.9;
+    if (Math.abs(e.x - q.x) > hx + reach || Math.abs(e.y - q.y) > hy + reach) {
+      const nav = navigate(e, q.x, q.y, dt);
+      if (nav === 'fail') { done(); if (e.team === 0) flash = { text: "The Engineer can't get there", t: performance.now() }; }
+      return;
+    }
+    if (Math.abs(e.x - q.x) < hx + e.r && Math.abs(e.y - q.y) < hy + e.r) {   // standing on it: step off first
+      const ax = Math.abs(e.x - q.x) / hx > Math.abs(e.y - q.y) / hy;
+      const tx = ax ? q.x + Math.sign(e.x - q.x || 1) * (hx + e.r + 4) : e.x, ty = ax ? e.y : q.y + Math.sign(e.y - q.y || 1) * (hy + e.r + 4);
+      if (navigate(e, tx, ty, dt) === 'fail') done();
+      return;
+    }
+    e.facing = Math.atan2(q.y - e.y, q.x - e.x);
+    if (game.credits[e.team] < COST[q.kind]) {   // (waits for the money)
+      if (e.team === 0 && (!flash || performance.now() - flash.t > 2000)) flash = { text: `Not enough money for a ${NAMES[q.kind]} ($${COST[q.kind]})`, t: performance.now() };
+      return;
+    }
+    spend(e.team, COST[q.kind]); game.stats[e.team].walls++;
+    const w = spawn(q.kind, e.team, q.x, q.y); if (q.kind === 'gate') w.vertical = q.vertical;
+    bldDirty = true; done();
+    game.effects.push({ kind: 'dust', x: q.x, y: q.y, t: 0 });
+    if (e.team === 0) sfxUI('place');
+    return;
+  }
   if (o.type === 'buildTurret') {   // walk to the spot, then build the turret there
     const far = Math.hypot(e.x - o.x, e.y - o.y);
     if (far > e.r + 14) {   // (in a crowd he may be stopped just short: close enough once he can get no nearer)
@@ -5355,7 +5386,7 @@ function drawPlacement() {
   }
   const type = game.placing.type, size = STATS[type].size;
   const extra = isWallType(type) || type === 'sam' ? WALL_REACH : 0;
-  const areas = game.placing.turret ? [] : buildAreaSources(0);
+  const areas = game.placing.turret || game.placing.eng ? [] : buildAreaSources(0);
   if (areas.length) {   // the build area: all the circles merged into one shape
     ctx.fillStyle = 'rgba(125,255,125,0.08)';
     ctx.beginPath();
@@ -7777,9 +7808,21 @@ function wallTap(x, y) {
 function confirmWall() {
   const p = game.placing;
   if (!p || p.type !== 'wall' || !p.anchor) return;
-  const tiles = p.end ? wallLine(p.anchor, p.end) : [p.anchor];
-  if (buildWallLine(0, tiles)) { p.anchor = tiles[tiles.length - 1]; p.end = null; }
+  const line = p.end ? wallLine(p.anchor, p.end) : [p.anchor];
+  const tiles = line.filter(t => canPlaceWallPiece(0, 'wall', t.x, t.y) && !wallQueued(t.x, t.y));
+  if (tiles.length && queueWallWork(tiles.map(t => ({ kind: 'wall', x: t.x, y: t.y })))) { p.anchor = line[line.length - 1]; p.end = null; }
   else flash = { text: "Can't build a wall there", t: performance.now() };
+}
+// (v6.09, your call) Walls and Gates are an Engineer's job: the nearest selected one walks to each piece in turn and puts it up, paying as he goes
+const wallQueued = (x, y) => game.ents.some(en => en.team === 0 && en.wallQ && en.wallQ.some(q => Math.abs(q.x - x) < 1 && Math.abs(q.y - y) < 1));
+function queueWallWork(items) {
+  const at = items[0];
+  const en = selectedOfType('engineer').sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
+  if (!en) { game.placing = null; return false; }
+  if (!en.order || en.order.type !== 'buildWall') { en.wallQ = []; en.order = { type: 'buildWall' }; }
+  en.wallQ.push(...items);
+  for (const q of items) game.effects.push({ kind: 'marker', x: q.x, y: q.y, t: 0, color: '#7dff7d' });
+  return true;
 }
 
 function tryPlace() {
@@ -7800,6 +7843,13 @@ function tryPlace() {
     en.order = { type: 'buildTurret', kind: p.type, x: p.ghost.x, y: p.ghost.y };
     game.effects.push({ kind: 'marker', x: p.ghost.x, y: p.ghost.y, t: 0, color: '#7dff7d' });
     game.placing = null;
+    return;
+  }
+  if (p && p.type === 'gate') {
+    if (!p.ghost) return;
+    const g = snapGate(p.ghost.x, p.ghost.y, !!p.ghost.vertical);
+    if (!canPlaceWallPiece(0, 'gate', g.x, g.y, g.vertical)) { flash = { text: "Can't build a Gate there", t: performance.now() }; return; }
+    if (queueWallWork([{ kind: 'gate', x: g.x, y: g.y, vertical: g.vertical }])) game.placing = null;
     return;
   }
   if (p && p.ghost && placeBuilding(0, p.type, p.ghost.x, p.ghost.y, p.ghost.vertical)) game.placing = null;
@@ -7998,8 +8048,12 @@ ui.napalm.addEventListener('click', () => { if (napalmReady(0)) { game.placing =
 ui.heliHome.addEventListener('click', () => { for (const h of selectedOfType('heli')) h.order = padOf(h) ? { type: 'return' } : h.order; });
 ui.factory.addEventListener('click', () => startPlacing('factory'));
 ui.tech.addEventListener('click', () => startPlacing('tech'));
-ui.wall.addEventListener('click', () => startPlacing('wall'));
-ui.gate.addEventListener('click', () => startPlacing('gate'));
+function startWallPlacing(type) {   // (v6.09) Walls and Gates: an Engineer walks out and builds them
+  if (!selectedOfType('engineer').length) return;
+  game.placing = { type, eng: true, ghost: null, anchor: null, end: null };
+}
+ui.wall.addEventListener('click', () => startWallPlacing('wall'));
+ui.gate.addEventListener('click', () => startWallPlacing('gate'));
 ui.rotate.addEventListener('click', () => {
   const p = game.placing;
   if (!p || p.type !== 'gate') return;
@@ -8279,14 +8333,14 @@ function updateHUD() {
   show(ui.napalm, hasNapalm(0) && !placing);
   if (hasNapalm(0)) { const w = Math.ceil(napalmWait(0)), bar = strikeKind(0) === 'barrage', lbl = w > 0 ? `${bar ? 'Barrage' : 'Napalm'} ${Math.floor(w / 60)}:${String(w % 60).padStart(2, '0')}` : bar ? 'Orbital Barrage' : 'Napalm Strike'; if (ui.napalm.textContent !== lbl) ui.napalm.textContent = lbl; ui.napalm.disabled = w > 0; }
   show(ui.heliHome, sel.some(e => e.air && e.type !== 'airlift' && e.team === 0 && !e.landed) && !placing);
-  show(ui.wall, !!hq && !placing && allowed(0, 'wall'));   // (not in a mission that leaves it out, v5.79)
-  show(ui.gate, !!hq && !placing && unlocked(0, 'gate'));   // (needs a Power Plant, v5.69)
   syncProduceButtons(producer && !placing ? producer.type : null);
   show(ui.harvest, extractors.length > 0 && !placing);
   const carriers = sel.filter(e => (e.type === 'bulwark' || e.type === 'airlift') && e.team === 0), riding = carriers.reduce((n, c) => n + (c.cargo || []).length, 0);
   show(ui.unload, riding > 0 && !placing); if (riding) { const lbl = `Unload (${riding})`; if (ui.unload.textContent !== lbl) ui.unload.textContent = lbl; }
   const engSel = sel.some(e => e.type === 'engineer' && e.team === 0);
-  for (const k of TURRET_TYPES) { show(ui[k], engSel && !placing && unlocked(0, k)); ui[k].disabled = false; }   // an Engineer's turret buttons, each hidden until you have what it needs
+  for (const k of TURRET_TYPES) { show(ui[k], engSel && !placing && unlocked(0, k)); ui[k].disabled = false; }
+  show(ui.wall, engSel && !placing && allowed(0, 'wall'));   // (an Engineer's since v6.09, your call: was the HQ's) (not in a mission that leaves it out, v5.79)
+  show(ui.gate, engSel && !placing && unlocked(0, 'gate'));   // (needs a Power Plant, v5.69)   // an Engineer's turret buttons, each hidden until you have what it needs
   show(ui.place, !!(placing && (placing.ghost || (placing.type === 'wall' && placing.anchor))));
   show(ui.cancel, !!placing);
   show(ui.rotate, !!(placing && placing.type === 'gate'));
@@ -8323,7 +8377,7 @@ function updateHUD() {
   ui.gate.disabled = game.credits[0] < COST.gate;
   const wallMode = placing && placing.type === 'wall';
   ui.cancel.textContent = wallMode ? 'Done' : 'Cancel';
-  ui.place.textContent = wallMode ? 'Build wall' : placing && placing.turret ? 'Send Engineer' : placing && placing.strike ? 'Call strike' : 'Place here';
+  ui.place.textContent = placing && (placing.turret || placing.eng) ? 'Send Engineer' : placing && placing.strike ? 'Call strike' : 'Place here';
   if (placing && placing.ghost && placing.type === 'gate') ui.place.disabled = !canPlaceWallPiece(0, 'gate', placing.ghost.x, placing.ghost.y, placing.ghost.vertical) || game.credits[0] < COST.gate;
   else if (placing && placing.strike) ui.place.disabled = !placing.ghost || !visibleAt(placing.ghost.x, placing.ghost.y, 0);
   else if (placing && placing.ghost && placing.turret) ui.place.disabled = !turretSiteOk(0, placing.type, placing.ghost.x, placing.ghost.y);
@@ -8383,7 +8437,7 @@ function updateHUD() {
   else if (extractors.length === 1 && sel.length === 1) text = extractorStatus(extractors[0]);
   else if (sel.length === 1 && sel[0].type === 'engineer') {
     const o = sel[0].order;
-    text = o && o.type === 'repair' ? 'Engineer: repairing' : o && o.type === 'capture' ? 'Engineer: going in to capture' : o && o.type === 'buildTurret' ? `Engineer: on the way to build a ${NAMES[o.kind]}` : 'Engineer — tap your damaged building to repair, an enemy building or Oil Derrick to capture, or pick a turret below and tap where it goes';
+    text = o && o.type === 'repair' ? 'Engineer: repairing' : o && o.type === 'capture' ? 'Engineer: going in to capture' : o && o.type === 'buildTurret' ? `Engineer: on the way to build a ${NAMES[o.kind]}` : o && o.type === 'buildWall' ? `Engineer: building walls (${(sel[0].wallQ || []).length} to go)` : 'Engineer — tap your damaged building to repair, an enemy building or Oil Derrick to capture, or pick a turret, Wall or Gate below and tap where it goes';
   } else if (sel.length) {
     const counts = {};
     for (const e of sel) counts[e.type] = (counts[e.type] || 0) + 1;
