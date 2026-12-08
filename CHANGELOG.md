@@ -2,13 +2,13 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
-## 6.09 – Engineers build walls; quicker Light Tanks and Artillery (8 Dec 2026)
+## 6.09 – Engineers build walls; slower Light Tanks, quicker Artillery (8 Dec 2026)
 
 - Walls and Gates are now built by Engineers, not the HQ. Select an Engineer, pick Wall or Gate, mark where it goes and tap Send Engineer: he walks there and puts each piece up, paying as he goes.
 - Because an Engineer builds them, they can go anywhere you can see, not just near your base (but not right next to an enemy building). Mark more and he works through them in turn.
 - Engineers are tougher: 50 health, up from 20.
-- Light Tanks move about 13% faster (speed 75 to 85).
-- Artillery fires every 3 seconds instead of every 4, a third more shots. Same damage per shell.
+- Light Tanks move slower: speed 60, down from 75 (a fifth slower, a little slower than a Soldier).
+- Artillery fires every 3.5 seconds instead of every 4. Same damage per shell.
 - This goes for both sides, in skirmish and the campaign.
 
 ## 6.08 – Legion 4: River Crossing (7 Dec 2026)
