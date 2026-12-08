@@ -45,6 +45,7 @@ The full guide to the game as it is now. Each feature says the version it arrive
 ## Controls (touch or mouse)
 - Drag to scroll, pinch (or mouse wheel) to zoom, tap the minimap to jump.
 - **Shooting on the run** (v5.83): units sent somewhere with a plain move fire at enemy units they pass, without stopping; Artillery and Rocket Launchers still stop to fire.
+- **Light Tank and Artillery tweak** (v6.09, your call): the Light Tank moves faster (speed 75 to 85, about 13%), and Artillery fires every 3 s instead of every 4 s (a third more shots). Both sides, every mode.
 - **Save game report** (pause menu or results screen) saves a file with the game's numbers for both sides, which buildings each side put up (v5.83), kills and value destroyed by each unit type, who killed whom, and a snapshot every 30 seconds, to keep or share.
 - Your money is shown just above the bottom bar. The pause menu has Resume, Restart, **Exit Game** (both tap twice), Settings and the patch notes.
 - **Queues** (v6.03): your Barracks, War Factory and Refinery queue as many units as you like (a Helipad one helicopter); each button shows how many are queued, and **Remove** takes out the last one, giving back all that was paid for it.

@@ -2,6 +2,12 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
+## 6.09 – Quicker Light Tanks and Artillery (8 Dec 2026)
+
+- Light Tanks move about 13% faster (speed 75 to 85).
+- Artillery fires every 3 seconds instead of every 4, a third more shots. Same damage per shell.
+- This goes for both sides, in skirmish and the campaign.
+
 ## 6.08 – Legion 4: River Crossing (7 Dec 2026)
 
 - A new mission, drawn by you: a river across the middle with one bridge, the Ashen up on a big plateau at the bottom right, its one wide ramp closed by a Gate (the long ridge runs right into its cliff, so the only way round is past the ridge's far end), with 4 Cannons, and you coming in at the top left.

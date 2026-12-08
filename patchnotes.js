@@ -2,6 +2,14 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.09', date: '8 Dec 2026', title: 'Quicker Light Tanks and Artillery',
+    changes: [
+      'Light Tanks move about 13% faster (speed 75 to 85).',
+      'Artillery fires every 3 seconds instead of every 4, a third more shots. Same damage per shell.',
+      'This goes for both sides, in skirmish and the campaign.',
+    ],
+  },
+  {
     version: '6.08', date: '7 Dec 2026', title: 'Legion 4: River Crossing',
     changes: [
       'A new mission, drawn by you: a river across the middle with one bridge, the Ashen up on a big plateau at the bottom right, its one wide ramp closed by a Gate (the long ridge runs right into its cliff, so the only way round is past the ridge\'s far end), with 4 Cannons, and you coming in at the top left.',
