@@ -1,6 +1,7 @@
 # v5.78: a finished computer wall with a piece knocked out gets patched even when money is short (your report: infantry
 # walked straight through a gap in the Ashen wall). The computer builds its walls, one piece is destroyed, it is left
 # with $60, and the gap must be filled within 20 s. On several maps.
+# (v6.10: an Engineer now walks out to patch it, so it gets 45 s)
 # Usage: python3 tests/test_wall_repair.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -25,7 +26,7 @@ with sync_playwright() as p:
           const at=t=>game.ents.find(w=>w.type==='wall'&&w.team===1&&Math.abs(w.x-t.x)<1&&Math.abs(w.y-t.y)<1);
           const tile=plan.tiles[Math.floor(plan.tiles.length/2)], w=at(tile); w.hp=0; U(2);
           for(const u of game.ents) if(isUnit(u)&&Math.hypot(u.x-tile.x,u.y-tile.y)<40) { u.x+=60; u.y+=60; }
-          const gone=!at(tile); let back=null; for(let s=0;s<20*20;s++){ game.credits[1]=Math.min(game.credits[1],60); U(1); if(at(tile)){ back=+(s/20).toFixed(1); break; } }
+          const gone=!at(tile); let back=null; for(let s=0;s<20*45;s++){ game.credits[1]=Math.min(game.credits[1],60); U(1); if(at(tile)){ back=+(s/20).toFixed(1); break; } }
           return JSON.stringify({t:Math.round(game.time), gone, back}); })()"""))
         print(m, r)
         if r.get('noPlan'): check(False, '%s: the computer finished a wall (none by %d s)' % (m, r['t']))

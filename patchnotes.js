@@ -2,6 +2,15 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.10', date: '9 Dec 2026', title: 'Room at the Refinery; the computer\'s Engineers build its walls',
+    changes: [
+      'Nothing can be built right in front of a Refinery\'s unloading bay any more, Walls and Gates included. A building put just below a Refinery could trap Extractors beside it for good, and your money stopped.',
+      'The computer\'s walls and Gates are now put up by its Engineers, the same as yours: one walks out and builds each piece, paying as it goes. Kill that Engineer and its walls wait.',
+      'In the campaign the enemy keeps only the walls the mission gives it. Legion 4\'s Ashen no longer add walls of their own.',
+      'Engineers no longer stand about for ever when they can\'t reach a wall piece: they skip it and carry on. Short of money for a Gate, they put up cheaper wall pieces first. And they can build from a little further away.',
+    ],
+  },
+  {
     version: '6.09', date: '8 Dec 2026', title: 'Engineers build walls; slower Light Tanks, quicker Artillery',
     changes: [
       'Walls and Gates are now built by Engineers, not the HQ. Select an Engineer, pick Wall or Gate, mark where it goes and tap Send Engineer: he walks there and puts each piece up, paying as he goes.',

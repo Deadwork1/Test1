@@ -315,6 +315,7 @@ const BUILD_RADIUS_OTHER = 200;       // every other finished building (not wall
 
 // v5.74: Light Tank 850 (was 700), Bulwark 700, Heavy Tank 1100 (was 1000): your calls. v5.52 prices (your picks, with the $500 loads): Sniper 250 (was 200), Buggy 400 (250), Light Tank 700 (400), Heavy Tank 1000 (700), Extractor 300 (150); v5.56: Artillery 500 (450)
 const COST = { barracks: 300, refinery: 500, factory: 500, power: 200, mg: 300, cannon: 500, missile: 750, laser: 1000, wall: 20, gate: 150, soldier: 100, extractor: 350, buggy: 400, grenadier: 160, engineer: 200, rocket: 200, sniper: 250, light: 850, heavy: 1100, artillery: 500, tech: 600, radar: 300, medbay: 400, helipad: 500, heli: 800, sam: 600, settler: 3000, reactor: 1000, satellite: 1500, flamer: 200, flametank: 800, mrl: 900, bike: 400, bulwark: 700, stalker: 300, veil: 750 };   // (a new Settler is bought at the War Factory: the dearest thing in the game; $2,000 until v5.67)
+const REFINERY_DOCK_CLEAR = 50;   // (v6.10, your call: was 14, and a building just below a Refinery could trap its Extractors for good)
 const WALL_REACH = 150;              // walls, gates and SAM Sites can go this much further out than other buildings
 // Turrets (v5.64): an Engineer builds them anywhere you can see, but never this close to an enemy building
 const TURRET_TYPES = ['mg', 'cannon', 'missile', 'laser'], TURRET_KEEP_OUT = 300;
@@ -470,7 +471,7 @@ try { if (DIFFICULTY[localStorage.getItem('mini-rts-difficulty')]) difficulty = 
 let sandbox = false;
 try { sandbox = localStorage.getItem('mini-rts-sandbox') === 'on'; } catch (err) {}
 if (campaignId) sandbox = false;   // (no Sandbox in a mission)
-if (campaignId) { DIFFICULTY.mission = { ...(campaignId === 'legion4' ? { ...DIFFICULTY.normal, extractors: 3, firstMax: 8 } : DIFFICULTY.easy), label: 'Mission' };   /* (Legion 4: Extractors capped at 3, your call) */ difficulty = 'mission'; }   // (Legion 4: a full base fight against the Normal computer, v6.08, your call)   // (missions run on Easy, with their own attack timing)
+if (campaignId) { DIFFICULTY.mission = { ...(campaignId === 'legion4' ? { ...DIFFICULTY.normal, extractors: 3, firstMax: 8, walls: false } : DIFFICULTY.easy), label: 'Mission' };   /* (Legion 4: Extractors capped at 3, your call) */ difficulty = 'mission'; }   // (Legion 4: a full base fight against the Normal computer, v6.08, your call)   // (missions run on Easy, with their own attack timing)
 const diff = () => DIFFICULTY[difficulty];
 // Power Plants: each finished one makes building and training 25% faster, up to double speed
 // Extra Headquarters (from bought Settlers, v5.65): each one past the first adds another 25% on top, up to triple speed in all
@@ -1817,12 +1818,13 @@ function canPlace(team, type, x, y) {
   if (team === 1 && diff().walls && hqOf(1)) {   // the computer keeps its planned wall lines and gates clear
     if (!game.ai.wallPlans) { game.ai.wallPlans = aiWallPlans(hqOf(1)); game.ai.gateTried = []; }
     if (game.ai.wallPlans.some(pl => [...pl.tiles, pl.gate].some(t => Math.abs(t.x - x) < size / 2 + 22 && Math.abs(t.y - y) < size / 2 + 22))) return false;
+    if (type === 'refinery') { const dy = y + size / 2 + 30, gh = gateHalf(false).hx; if (game.ai.wallPlans.some(pl => [...pl.tiles, pl.gate].some(t => Math.abs(t.x - x) < size / 2 + REFINERY_DOCK_CLEAR + gh && Math.abs(t.y - dy) < size / 2 + REFINERY_DOCK_CLEAR + gh))) return false; }   // (nor its dock's clear space, v6.10)
   }
   if (team === 1 && !isWallType(type) && inGateLane(1, x, y, size / 2)) return false;   // a clear lane both sides of its gates (v5.78: your reports)
   for (const b of game.ents) {   // never sit on the doorstep of a building that makes units
     if (!isBuilding(b) || !HAS_DOOR(b.type)) continue;
-    const od = frontDoor(b);
-    if (Math.abs(od.x - x) < size / 2 + 14 && Math.abs(od.y - y) < size / 2 + 14) return false;
+    const od = frontDoor(b), pad = b.type === 'refinery' ? REFINERY_DOCK_CLEAR : 14;   // (a Refinery's unloading bay needs room for an Extractor to turn in, v6.10)
+    if (Math.abs(od.x - x) < size / 2 + pad && Math.abs(od.y - y) < size / 2 + pad) return false;
   }
   if (!HAS_DOOR(type)) return true;   // towers etc. don't need a door
   // the new building's front door needs open ground in front of it
@@ -1831,7 +1833,7 @@ function canPlace(team, type, x, y) {
   if (door.y + 14 > H) return false;
   for (const b of game.ents) {
     if (!isBuilding(b)) continue;
-    if (edgeDist(door.x, door.y, b) < 30) return false;                 // our door would face a wall
+    if (edgeDist(door.x, door.y, b) < (type === 'refinery' ? REFINERY_DOCK_CLEAR : 30)) return false;                 // our door would face a wall
   }
   return true;
 }
@@ -1870,8 +1872,8 @@ function canPlaceWallPiece(team, type, x, y, vertical = false) {
     const gap = isWallType(b.type) ? 0 : 6;   // walls can touch each other, but not other buildings
     if (Math.abs(b.x - x) < halfX(b) + hx + gap - 0.5 && Math.abs(b.y - y) < halfY(b) + hy + gap - 0.5) return false;
     if (HAS_DOOR(b.type)) {   // keep doorways clear
-      const d = frontDoor(b);
-      if (Math.abs(d.x - x) < hx + 24 && Math.abs(d.y - y) < hy + 22) return false;
+      const d = frontDoor(b), pad = b.type === 'refinery' ? REFINERY_DOCK_CLEAR : 0;
+      if (Math.abs(d.x - x) < hx + 24 + pad && Math.abs(d.y - y) < hy + 22 + pad) return false;
     }
   }
   return true;
@@ -2798,15 +2800,24 @@ function updateEngineer(e, dt) {
   if (!o) return;
   if (o.type === 'move') { if (navigate(e, o.x, o.y, dt)) e.order = null; return; }
   if (o.type === 'buildWall') {   // (v6.09) walk up to each queued Wall or Gate piece in turn and put it up
+    if (e.wallQ && e.wallQ.length > 1 && game.credits[e.team] < COST[e.wallQ[0].kind]) {   // (short of money for this one: a cheaper piece further on first, v6.10)
+      const k = e.wallQ.findIndex(w => COST[w.kind] <= game.credits[e.team]);
+      if (k > 0) e.wallQ.unshift(...e.wallQ.splice(k, 1));
+    }
     const q = e.wallQ && e.wallQ[0];
     if (!q) { e.order = null; e.wallQ = null; return; }
     const done = () => e.wallQ.shift();
+    const skip = () => { done(); if (e.team === 0) flash = { text: "The Engineer can't get there", t: performance.now() }; else if (game.ai) (game.ai.wallSkip = game.ai.wallSkip || {})[q.x + ',' + q.y] = game.time; };
     if (!canPlaceWallPiece(e.team, q.kind, q.x, q.y, q.vertical)) { done(); return; }   // (taken, or out of view now: skip it)
+    q.since = q.since ?? game.time;
+    if (game.time - q.since > 25 && game.credits[e.team] >= COST[q.kind]) { skip(); return; }   // (v6.10: a piece he can't manage in 25 s, with the money there, is skipped: he never stands about for ever)
     const { hx, hy } = q.kind === 'gate' ? gateHalf(q.vertical) : { hx: TC / 2, hy: TC / 2 };
-    const reach = e.r + TC * 0.9;
+    const reach = e.r + TC * 1.6;   // (from up to about two tiles away, v6.10)
     if (Math.abs(e.x - q.x) > hx + reach || Math.abs(e.y - q.y) > hy + reach) {
       const nav = navigate(e, q.x, q.y, dt);
-      if (nav === 'fail') { done(); if (e.team === 0) flash = { text: "The Engineer can't get there", t: performance.now() }; }
+      // (v6.10) hasn't moved for 4 s (stopped short by rock or a crowd): skip this piece, or he stands there for ever
+      if (!q.at || Math.hypot(e.x - q.at.x, e.y - q.at.y) > 8) q.at = { x: e.x, y: e.y, t: game.time };
+      if (nav === 'fail' || game.time - q.at.t > 4) skip();
       return;
     }
     if (Math.abs(e.x - q.x) < hx + e.r && Math.abs(e.y - q.y) < hy + e.r) {   // standing on it: step off first
@@ -3862,18 +3873,21 @@ function runAIInner(dt) {
       const plan = ai.wallPlans[i];
       const hasGate = of('gate').some(g => Math.hypot(g.x - plan.gate.x, g.y - plan.gate.y) < 30);
       if (!hasGate) {
-        if (game.time - (ai.gateTried[i] || -99) > 20 && game.credits[1] >= COST.gate + 100) {   // (try again now and then if it didn't fit)
+        if (!aiWallQueued(plan.gate) && game.time - (ai.gateTried[i] || -99) > 20 && game.credits[1] >= COST.gate + 100) {   // (try again now and then if it didn't fit)
           ai.gateTried[i] = game.time;
-          placeBuilding(1, 'gate', plan.gate.x, plan.gate.y, plan.gate.vertical);
+          const g = snapGate(plan.gate.x, plan.gate.y, !!plan.gate.vertical);
+          if (canPlaceWallPiece(1, 'gate', g.x, g.y, g.vertical)) aiWallJob({ kind: 'gate', x: g.x, y: g.y, vertical: g.vertical });
         }
         break;   // never wall itself in: each gate goes up before that wall's pieces, and one entrance at a time
       }
       let missing = 0;
       for (const t of plan.tiles) {
         if (game.ents.some(w => w.type === 'wall' && w.team === 1 && Math.abs(w.x - t.x) < 1 && Math.abs(w.y - t.y) < 1)) continue;
+        if (game.time - ((ai.wallSkip || {})[t.x + ',' + t.y] ?? -999) < 60) continue;   // (its Engineer couldn't get to it a moment ago, v6.10)
         missing++;
+        if (aiWallQueued(t)) { n++; continue; }
         if (n >= 3 || game.credits[1] < COST.wall + (plan.done ? 20 : 150)) continue;
-        if (canPlaceWallPiece(1, 'wall', t.x, t.y)) { spend(1, COST.wall); spawn('wall', 1, t.x, t.y); n++; missing--; game.stats[1].walls++; }
+        if (canPlaceWallPiece(1, 'wall', t.x, t.y) && aiWallJob({ kind: 'wall', x: t.x, y: t.y })) n++;
       }
       if (!missing) plan.done = true;   // (built all the way across once: from now on a gap is a repair)
       if (n >= 3) break;
@@ -3981,17 +3995,18 @@ function runAIInner(dt) {
   // (the Engineer goes as soon as it has half the price; it waits at the spot for the rest)
   const turretSoon = turretNeed && game.time - (ai.lastTurret || -99) > (entranceNext ? 20 : 60) && (entranceNext || game.time - (ai.turretLostAt || -999) > 180);
   const turretDue = turretSoon && game.credits[1] >= COST[nextKind] * 0.5;   // (an Engineer for it is trained as soon as one is wanted, below)
-  const idleEng = of('engineer').find(en => !en.raid && !en.retake && !en.turretAt && (!en.order || en.order.type === 'move'));
+  const idleEng = of('engineer').find(en => en.id !== ai.wallEng && !en.raid && !en.retake && !en.turretAt && (!en.order || en.order.type === 'move'));   // (its wall Engineer stays home for the walls, v6.10)
   if (turretDue && idleEng) { const spot = entranceNext ? aiEntranceTurretSpot(hq, nextKind) : aiTurretSpot(hq, nextKind); if (spot) { idleEng.turretAt = { ...spot, kind: nextKind, entrance: entranceNext }; idleEng.order = null; ai.lastTurret = game.time; } }
   const engCount = of('engineer').length + qOf('engineer');
   // (v5.96, your call) at most 4 Engineers trained in the first 6 minutes: 3 for buildings (capturing ruins, Oil Derricks and your buildings,
   // and building turrets) and 1 for repairs. The Ashen were spending $1,800 on 9 early and falling behind on Extractors. Lost Engineers
   // count, so it can't keep replacing them.
   const early = D.label !== 'Mission' && game.time < EARLY_ENG_UNTIL;
-  const engForBuildings = raidDue || retakeDue || (turretSoon && !idleEng);
+  const engForBuildings = raidDue || retakeDue || (turretSoon && !idleEng) || (game.time - (ai.wallWantsEng ?? -99) < 10 && !byId(ai.wallEng));   // (or for its walls, v6.10)
   const engForRepairs = (D.engineers > 0 || brokenRuin) && needsFix && repairers < D.engineers + (brokenRuin ? 1 : 0);
   const buildOk = engForBuildings && !(early && (ai.engMadeB || 0) >= EARLY_ENG_BUILD), repairOk = engForRepairs && !(early && (ai.engMadeR || 0) >= EARLY_ENG_REPAIR);
-  const wantEngineer = engCount < (D.engineerCap || 3) + (turretSoon && !idleEng ? 1 : 0) && (buildOk || repairOk);
+  const wallNeedsEng = game.time - (ai.wallWantsEng ?? -99) < 10 && !byId(ai.wallEng);
+  const wantEngineer = engCount < (D.engineerCap || 3) + (turretSoon && !idleEng ? 1 : 0) + (wallNeedsEng ? 1 : 0) && (buildOk || repairOk);
   // War Factory first: buggies (about one per two soldiers) and tanks (a share of its army; heavies once it has a Tech Centre).
   // While it wants a vehicle, the barracks hold back so the money can build up.
   const qF = t => of('factory').reduce((n, f) => n + f.qTypes.filter(q => q === t).length, 0);
@@ -4054,11 +4069,11 @@ function runAIInner(dt) {
   // engineers fix its most damaged building, and otherwise wait safely by the HQ
   // an engineer already standing about at home takes the job straight away
   if ((D.engineers > 0 || D.derricks) && retake.length && !of('engineer').some(en => en.retake)) {
-    const spare = of('engineer').find(en => !en.raid && !en.turretAt && (!en.order || en.order.type === 'move'));
+    const spare = of('engineer').find(en => en.id !== ai.wallEng && !en.raid && !en.turretAt && (!en.order || en.order.type === 'move'));
     if (spare) { spare.retake = true; spare.order = null; ai.retakePending = false; }
   }
   for (const en of of('engineer')) {
-    if (ai.retakePending && !en.raid && !en.retake && !en.turretAt && !en.order && retake.length) { en.retake = true; ai.retakePending = false; }
+    if (ai.retakePending && en.id !== ai.wallEng && !en.raid && !en.retake && !en.turretAt && !en.order && retake.length) { en.retake = true; ai.retakePending = false; }
     if (en.retake) {
       const t = retake.sort((a, b) => Math.hypot(a.x - en.x, a.y - en.y) - Math.hypot(b.x - en.x, b.y - en.y))[0];
       if (!t) { en.retake = false; continue; }
@@ -4101,7 +4116,7 @@ function runAIInner(dt) {
       if (r === 'spot') { const nsp = sp.entrance ? aiEntranceTurretSpot(hq, sp.kind) : aiTurretSpot(hq, sp.kind); en.turretAt = nsp ? { ...nsp, kind: sp.kind, entrance: sp.entrance } : null; }
       continue;
     }
-    if (ai.raidPending && !en.raid && !en.order) { en.raid = aiRaidPlan(en); ai.raidPending = false; }
+    if (ai.raidPending && en.id !== ai.wallEng && !en.raid && !en.order) { en.raid = aiRaidPlan(en); ai.raidPending = false; }
     if (en.raid) { aiRunRaid(en); continue; }
     if (en.order) continue;
     const hurt = mine.filter(b => isBuilding(b) && !isWallType(b.type) && b.built && b.hp < b.maxHp * 0.75).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
@@ -5018,6 +5033,21 @@ function pinchSpots() {
 // where the computer digs in its next Turret: just inside a way into its base (clear of its planned walls), at the pinch on its side of
 // the river, or by one of its Oil Derricks - each about equally likely to be its first choice
 const aiTurretsAndPlans = () => game.ents.filter(e => e.team === 1 && (isTurretType(e.type) || (e.type === 'engineer' && e.turretAt))).map(t => isTurretType(t.type) ? t : t.turretAt);
+// (v6.10, your call) the computer's walls and gates are put up by an Engineer, like yours: it walks to each piece and pays as it goes.
+// One Engineer does the walls; if it has none free, one is trained for the job.
+const aiWallQueued = t => game.ents.some(en => en.team === 1 && en.type === 'engineer' && en.hp > 0 && en.wallQ && en.wallQ.some(q => Math.abs(q.x - t.x) < 1 && Math.abs(q.y - t.y) < 1));
+function aiWallJob(item) {
+  const ai = game.ai, free = en => en.team === 1 && en.type === 'engineer' && en.hp > 0 && !en.raid && !en.retake && !en.turretAt && !en.waitingEscort;
+  let en = byId(ai.wallEng);
+  if (!en || !free(en) || (en.order && en.order.type !== 'buildWall' && en.order.type !== 'move' && en.order.type !== 'repair')) {
+    en = game.ents.filter(e => free(e) && (!e.order || e.order.type === 'move' || e.order.type === 'repair')).sort((a, b) => Math.hypot(a.x - item.x, a.y - item.y) - Math.hypot(b.x - item.x, b.y - item.y))[0];
+    if (!en) { ai.wallWantsEng = game.time; return false; }
+    ai.wallEng = en.id;
+  }
+  if (!en.order || en.order.type !== 'buildWall') { en.wallQ = []; en.order = { type: 'buildWall' }; }
+  en.wallQ.push(item);
+  return true;
+}
 const aiOnWallPlan = (x, y, pad = 45) => (game.ai.wallPlans || []).some(pl => [...pl.tiles, pl.gate].some(t => Math.abs(t.x - x) < pad && Math.abs(t.y - y) < pad));
 function aiTurretSpot(hq, kind = 'mg') {
   const turrets = aiTurretsAndPlans();
