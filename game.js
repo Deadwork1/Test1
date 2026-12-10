@@ -1960,6 +1960,60 @@ function findOre(x, y, maxDist, team, mustBeExplored) {
   return best;
 }
 
+// (v6.12, your call) The computer's Extractors skip ore that's only close as the crow flies: on Legion 4 the nearest ore in a
+// straight line could be yours, across the river, while its own fields were a short drive away (see oreNoDetour).
+// Road distances are measured from an Extractor's own nearest Refinery (measuring from all of them sent every Extractor to one
+// field and they queued at one dock): a distance map from its door over ground a vehicle can drive, remade every 20 s.
+const oreRoads = {};
+function roadFromRefinery(r) {
+  const had = oreRoads[r.id];
+  if (had && game.time - had.t < 20) return had.dist;
+  if (bldDirty) rebuildBuildingGrid();
+  const keepP = { team: P.team, breakable: P.breakable }; P.team = r.team; P.breakable = false;
+  const dist = new Float64Array(TCOLS * Math.ceil(TROWS)).fill(Infinity), heap = [];   // (full precision: a Float32 copy reads back smaller than the heap key and the square gets skipped)
+  const push = (d, i) => { heap.push([d, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, rr = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (rr < heap.length && heap[rr][0] < heap[m][0]) m = rr; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+  const door = dockOf(r).out, c = nearestPassable(Math.floor(door.x / TC), Math.floor(door.y / TC), true);
+  if (c) { const i = c[1] * TCOLS + c[0]; dist[i] = 0; push(0, i); }
+  while (heap.length) {
+    const [d, cur] = pop();
+    if (d > dist[cur]) continue;
+    const cc = cur % TCOLS, cr = (cur / TCOLS) | 0;
+    for (const [dc, dr, cost] of NB) {
+      const nc = cc + dc, nr = cr + dr;
+      if (!passable(nc, nr, true)) continue;
+      if (dc && dr && (!passable(cc + dc, cr, true) || !passable(cc, cr + dr, true))) continue;
+      const ni = nr * TCOLS + nc, nd = d + cost * TC;
+      if (nd < dist[ni]) { dist[ni] = nd; push(nd, ni); }
+    }
+  }
+  P.team = keepP.team; P.breakable = keepP.breakable;
+  for (const id in oreRoads) if (!byId(+id) && !byId(id)) delete oreRoads[id];   // (forget Refineries that are gone)
+  oreRoads[r.id] = { t: game.time, dist };
+  return dist;
+}
+function roadTo(dist, x, y) {   // the shortest road distance to this spot (or the cells round it, as ore can sit by a rock)
+  const c0 = Math.floor(x / TC), r0 = Math.floor(y / TC);
+  let best = Infinity;
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    const c = c0 + dc, r = r0 + dr;
+    if (c >= 0 && r >= 0 && c < TCOLS && r < TROWS) best = Math.min(best, dist[r * TCOLS + c] + (dc || dr ? TC : 0));
+  }
+  return best;
+}
+function findOreByRoad(e) {
+  const r = nearestRefinery(e);
+  if (!r) return null;
+  const dist = roadFromRefinery(r);
+  let best = null, bestD = Infinity;
+  for (const o of game.ore) {
+    if (o.amount <= 0 || !exploredAt(o.x, o.y, e.team)) continue;
+    const d = roadTo(dist, o.x, o.y);
+    if (d < bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+
 // Medbay: your units standing on the pad heal, up to 5 infantry at once, or 1 vehicle on its own. First come, first served.
 const MEDBAY_PAD = 40;   // how far from the centre still counts as standing on it (the pad is 42 across from the middle)
 function medbayOccupants(b) {
@@ -2008,8 +2062,18 @@ function startHarvest(e, node) {
 }
 
 // send an idle extractor to the closest ore it knows about
+// The usual pick is still the nearest ore as the crow flies (that keeps its Extractors spread over its fields and Refineries).
+// Only when the road from its Refinery to that ore is much longer than the straight line (a river or a cliff in the way:
+// more than 3x plus 300; Legion 4: 3,979 by road for 608 as the crow flies) does it take the ore nearest that Refinery by road
+// instead. (A field round a cliff on a skirmish map, 1,070 for 490, is still worth the drive.)
+function oreNoDetour(e) {
+  const crow = findOre(e.x, e.y, Infinity, e.team, true), r = nearestRefinery(e);
+  if (!crow || !r) return crow;
+  const road = roadTo(roadFromRefinery(r), crow.x, crow.y), line = edgeDist(crow.x, crow.y, r);
+  return road <= line * 3 + 300 ? crow : (findOreByRoad(e) || crow);
+}
 function autoHarvest(e) {
-  const node = findOre(e.x, e.y, Infinity, e.team, true);
+  const node = (aiSide(e.team) && oreNoDetour(e)) || findOre(e.x, e.y, Infinity, e.team, true);   // (the computer's: no ore behind a long detour, v6.12)
   if (node) { startHarvest(e, node); return true; }
   e.outOfOre = true;
   return false;
@@ -3713,7 +3777,7 @@ function defendBuildings() {
 const RESTART_THINK = 0.5, RESTART_SELL_GAP = 2;
 function aiRestartEconomy(dt) {
   const ai = game.ai, hq = hqOf(1);
-  if (!ai || !hq || game.mission) return;
+  if (!ai || !hq || (game.mission && game.mission.id !== 'legion4')) return;   // (on in Legion 4 since v6.12, your call: its Ashen went broke for good once their Extractors were lost)
   ai.restartT = (ai.restartT || 0) - dt;
   if (ai.restartT > 0) return;
   ai.restartT = RESTART_THINK;

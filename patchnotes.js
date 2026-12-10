@@ -2,6 +2,13 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.12', date: '10 Dec 2026', title: 'Legion 4: the Ashen keep mining, on their own side',
+    changes: [
+      'Legion 4: lose all their Extractors and run out of money, and the Ashen now sell a building to buy a new Extractor and get going again, like the computer in a skirmish. Before, they went broke for good and did nothing for the rest of the mission.',
+      'The computer\'s Extractors no longer drive the long way round to ore that only looks close. On Legion 4 they used to cross the bridge to mine on your side while their own fields were a short drive away.',
+    ],
+  },
+  {
     version: '6.11', date: '10 Dec 2026', title: 'Double-click to pick a whole type; arrow keys, A and B on a laptop',
     changes: [
       'Double-click (or double-tap) one of your units to select every unit of that type on screen: all your Soldiers in view, all your Light Tanks, and so on.',
