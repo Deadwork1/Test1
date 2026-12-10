@@ -1810,6 +1810,15 @@ function aiRoomAround(x, y, size) {
   return !game.ents.some(b => b.hp > 0 && isBuilding(b) && !isWallType(b.type) && !isTurretType(b.type) &&
     Math.abs(b.x - x) < b.size / 2 + size / 2 + aiGapNow && Math.abs(b.y - y) < b.size / 2 + size / 2 + aiGapNow);
 }
+// on the doorstep of a building that makes units, or in a Refinery's unloading bay (which needs room for an Extractor to turn in, v6.10)
+function onDoorstep(x, y, size) {
+  for (const b of game.ents) {
+    if (!isBuilding(b) || !HAS_DOOR(b.type)) continue;
+    const od = frontDoor(b), pad = b.type === 'refinery' ? REFINERY_DOCK_CLEAR : 14;
+    if (Math.abs(od.x - x) < size / 2 + pad && Math.abs(od.y - y) < size / 2 + pad) return true;
+  }
+  return false;
+}
 function canPlace(team, type, x, y) {
   const size = STATS[type].size;
   if (!unlocked(team, type)) return false;
@@ -1821,11 +1830,7 @@ function canPlace(team, type, x, y) {
     if (type === 'refinery') { const dy = y + size / 2 + 30, gh = gateHalf(false).hx; if (game.ai.wallPlans.some(pl => [...pl.tiles, pl.gate].some(t => Math.abs(t.x - x) < size / 2 + REFINERY_DOCK_CLEAR + gh && Math.abs(t.y - dy) < size / 2 + REFINERY_DOCK_CLEAR + gh))) return false; }   // (nor its dock's clear space, v6.10)
   }
   if (team === 1 && !isWallType(type) && inGateLane(1, x, y, size / 2)) return false;   // a clear lane both sides of its gates (v5.78: your reports)
-  for (const b of game.ents) {   // never sit on the doorstep of a building that makes units
-    if (!isBuilding(b) || !HAS_DOOR(b.type)) continue;
-    const od = frontDoor(b), pad = b.type === 'refinery' ? REFINERY_DOCK_CLEAR : 14;   // (a Refinery's unloading bay needs room for an Extractor to turn in, v6.10)
-    if (Math.abs(od.x - x) < size / 2 + pad && Math.abs(od.y - y) < size / 2 + pad) return false;
-  }
+  if (onDoorstep(x, y, size)) return false;   // never sit on the doorstep of a building that makes units
   if (!HAS_DOOR(type)) return true;   // towers etc. don't need a door
   // the new building's front door needs open ground in front of it
   const door = { x, y: y + size / 2 + 30 };
@@ -2945,12 +2950,13 @@ function nearEnemyBuilding(team, x, y) {
   return game.ents.some(b => isBuilding(b) && b.team !== team && b.team !== NEUTRAL && b.hp > 0 && !isWallType(b.type) && edgeDist(x, y, b) < TURRET_KEEP_OUT && knowsBuilding(team, b));
 }
 function turretSiteOk(team, type, x, y) {
-  return unlocked(team, type) && visibleAt(x, y, team) && siteIsFree(x, y, STATS[type].size) && !nearEnemyBuilding(team, x, y);
+  return unlocked(team, type) && visibleAt(x, y, team) && siteIsFree(x, y, STATS[type].size) && !nearEnemyBuilding(team, x, y) && !onDoorstep(x, y, STATS[type].size);   // (v6.13: not in a doorway either; the computer's Missile Turret sat in its own Refinery's bay, your spectator report)
 }
 function turretSiteProblem(team, type, x, y) {   // why a spot won't do, for the info box (null = fine)
   if (!visibleAt(x, y, team)) return "You can't see there";
   if (nearEnemyBuilding(team, x, y)) return 'Too close to an enemy building';
   if (!siteIsFree(x, y, STATS[type].size)) return "Can't build here";
+  if (onDoorstep(x, y, STATS[type].size)) return 'Keep doorways clear';
   return null;
 }
 function buildTurret(en) {   // the Engineer has arrived: pay, and the turret starts going up where he stood

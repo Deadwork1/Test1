@@ -57,6 +57,19 @@ with sync_playwright() as p:
       const f=spawn('factory',0,spot[0],spot[1]); f.built=true; f.progress=1; f.hp=f.maxHp; bldDirty=true; const d=frontDoor(f); f.rally={x:d.x+40,y:d.y+140};
       const x=releaseUnit(f,'extractor'), bg=releaseUnit(f,'buggy'); return JSON.stringify({x:x.order&&x.order.y<d.y+60, bg:bg.order&&Math.abs(bg.order.y-f.rally.y)<30}); })()"""))
     check(res['x'] and res['bg'], f"from a War Factory a Buggy heads for the rally point, an Extractor doesn't ({res})")
+    # (spectator report) no turret in a Refinery's unloading bay: the computer's Engineer put a Missile Turret there and its Extractors were stuck
+    res = json.loads(pg.evaluate("""(()=>{ const h=hqOf(0); let spot=null;
+      for(let d=160;d<480&&!spot;d+=20) for(let a=0;a<6.3&&!spot;a+=0.3){ const x=Math.round(h.x+Math.cos(a)*d), y=Math.round(h.y+Math.sin(a)*d); if(canPlace(0,'refinery',x,y)&&visibleAt(x,y+130,0)&&visibleAt(x+150,y+130,0)) spot=[x,y]; }
+      const r=spawn('refinery',0,spot[0],spot[1]); r.built=true; r.progress=1; r.hp=r.maxHp; bldDirty=true; const d=frontDoor(r);
+      const inBay=turretSiteOk(0,'mg',d.x,d.y+25), why=turretSiteProblem(0,'mg',d.x,d.y+25);
+      let aside=[]; for(const dx of [130,-130,160,-160]) aside.push([dx,turretSiteOk(0,'mg',d.x+dx,d.y),turretSiteProblem(0,'mg',d.x+dx,d.y),onDoorstep(d.x+dx,d.y,40)]);
+      game.paused=false; cam.x=r.x; cam.y=r.y+70; cam.zoom=1.3; clampCam(); game.selected.clear();
+      game.placing={type:'mg',turret:true,ghost:{x:d.x,y:d.y+25},anchor:null,end:null};
+      return JSON.stringify({inBay, why, aside, building:canPlace(0,'power',d.x,d.y+25)}); })()"""))
+    check(not res['inBay'] and res['why'] == 'Keep doorways clear', f"a turret can't go in a Refinery's unloading bay ({res})")
+    check(any(a[1] for a in res['aside']), f"but it can go beside the bay ({res['aside']})")
+    check(not res['building'], 'nor can a building (as before)')
+    pg.wait_for_timeout(300); pg.screenshot(path='tools/out/v613_turret_doorway.png'); pg.evaluate("game.placing=null")
     check(not errs, f'no page errors {errs[:2]}')
     b.close()
 print('PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

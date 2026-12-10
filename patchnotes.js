@@ -7,6 +7,7 @@ const PATCH_NOTES = [
       'Select a Barracks or War Factory and tap Rally point, then tap the map: units made there walk to that spot. A green flag shows it while the building is selected.',
       'To move it, do the same again. To clear it, tap Rally point and then tap the building itself.',
       'Extractors still come out by the door, and the rally point is kept when you save and continue.',
+      'Turrets can no longer go on a building\'s doorstep or in a Refinery\'s unloading bay, the same rule as buildings. In a spectator game the computer put a Missile Turret in its own Refinery\'s bay and its Extractors were stuck.',
     ],
   },
   {
