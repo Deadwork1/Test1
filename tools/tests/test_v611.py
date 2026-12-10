@@ -1,5 +1,5 @@
 # v6.11 (your calls): (1) double-click / double-tap one of your units = select every unit of that type on screen;
-# (2) the arrow keys look around the map; (3) B turns box select on and off. Uses real mouse and keyboard input.
+# (2) the arrow keys look around the map; (3) B turns box select on and off; (4) A selects the army. Uses real mouse and keyboard input.
 # Usage: python3 tools/tests/test_v611.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -40,6 +40,10 @@ with sync_playwright() as p:
     check(on and set(sel()) == set(r['G']), f"B then a drag box-selects the 2 Grenadiers (box mode on: {on})")
     pg.keyboard.press('b'); pg.keyboard.press('b')
     check(pg.evaluate("input.boxMode") is False, 'B again turns box select off')
+    # A = the Army button
+    pg.mouse.click(*r['s']); pg.wait_for_timeout(600); pg.keyboard.press('a')
+    want = set(pg.evaluate("game.ents.filter(e=>e.team===0&&isCombat(e)).map(e=>e.id)"))
+    check(set(sel()) == want and set(r['S'] + r['G'] + [r['far']]) <= want, f"A selects the whole army, the same as the Army button ({len(sel())} of {len(want)})")
     # arrow keys move the view
     c0 = pg.evaluate("({x:cam.x,y:cam.y})")
     pg.keyboard.down('ArrowRight'); pg.keyboard.down('ArrowDown'); pg.wait_for_timeout(500); pg.keyboard.up('ArrowRight'); pg.keyboard.up('ArrowDown')

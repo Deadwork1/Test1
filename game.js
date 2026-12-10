@@ -7801,7 +7801,7 @@ canvas.addEventListener('wheel', ev => {
   clampCam();
 }, { passive: false });
 
-// (v6.11, your calls) laptop keys: the arrow keys look around the map; B turns box select on and off
+// (v6.11, your calls) laptop keys: the arrow keys look around the map; B turns box select on and off; A selects your army
 let lastUnitTap = { id: null, t: 0 };   // for the double-tap that picks every unit of a type on screen
 const arrowsHeld = new Set();
 const typingIn = ev => ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
@@ -7809,6 +7809,7 @@ document.addEventListener('keydown', ev => {
   if (typingIn(ev) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if (ev.key.startsWith('Arrow')) { arrowsHeld.add(ev.key); ev.preventDefault(); }
   else if ((ev.key === 'b' || ev.key === 'B') && !ev.repeat && !game.over) input.boxMode = !input.boxMode;
+  else if ((ev.key === 'a' || ev.key === 'A') && !ev.repeat && !game.over && !game.spectate) ui.all.click();   // A = the Army button
 });
 document.addEventListener('keyup', ev => arrowsHeld.delete(ev.key));
 window.addEventListener('blur', () => arrowsHeld.clear());

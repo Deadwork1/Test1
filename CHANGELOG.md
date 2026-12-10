@@ -2,11 +2,12 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
-## 6.11 – Double-click to pick a whole type; arrow keys and B on a laptop (10 Dec 2026)
+## 6.11 – Double-click to pick a whole type; arrow keys, A and B on a laptop (10 Dec 2026)
 
 - Double-click (or double-tap) one of your units to select every unit of that type on screen: all your Soldiers in view, all your Light Tanks, and so on.
 - On a laptop the arrow keys look around the map. Hold two at once to go diagonally.
 - Press B to turn Box select on or off, then drag a box round the units you want.
+- Press A to select your whole army, the same as the Army button.
 
 ## 6.10 – Room at the Refinery; the computer's Engineers build its walls (9 Dec 2026)
 
