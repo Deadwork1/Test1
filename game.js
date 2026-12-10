@@ -8764,6 +8764,12 @@ const L3_AMBUSH = [['soldier', 1410, 1700], ['soldier', 1405, 1640], ['soldier',
 const L3_REINF = ['buggy', 'buggy', 'light'];
 const L3_BASE_BOTTOM = 1000;   // (the walled base lies above this, north of the mountain: only a hit up there calls out the garrison, not one on the ambush in the woods by your start)
 const L3_REPLACE_EVERY = 1, L3_INCOME = 3;   // the Ashen earn $3 a second to pay for replacements (no ore of their own inside the wall)
+// Counter-attacks (v6.12, your call after Gabriel's game: the Ashen sat on $7,052 they never spent). From 6:00, with their posts
+// filled and $1,500 in the bank, they train a raid at their Barracks and War Factory, gather by the Barracks, then all set off
+// together for your Headquarters (attack-move: fighting whatever they meet). At least 2.5 minutes between one setting off and the next.
+const L3_RAID = ['soldier', 'soldier', 'soldier', 'soldier', 'rocket', 'rocket', 'flamer', 'bike'];   // $1,400
+const L3_RAID_FROM = 360, L3_RAID_BANK = 1500, L3_RAID_GAP = 150, L3_RAID_WAIT = 120;   // (it goes with what it has after 2 minutes, if a maker is lost)
+// (they earn about $10 a second here, with their Oil Derrick: with $3,000 or more in the bank a raid is twice the size, 16 units, so the money gets used)
 function deepForestNear(x, y) {   // the nearest spot with forest all round it (to hide infantry in)
   const deep = (px, py) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (terrainAt(px + dx * TC, py + dy * TC) !== T.FOREST) return false; return true; };
   for (let r = 0; r <= 300; r += 12) for (let a = 0; a < 6.28; a += 0.4) { const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (deep(px, py)) return [px, py]; }
@@ -8804,6 +8810,40 @@ function legion3Setup(M) {
   missionRadio('Command: Scouts report Ashen troops massing in the big wood to your west. They\'ll hit you within the minute. Get ready!', L3_WARN_AT);
   missionRadio('Command: Careful in the forests by the road. Rocket Soldiers are hiding in the trees.', 60);
 }
+function legion3Raid(M, bar, fac) {   // (once a second)
+  const R = M.raid;
+  if (!R) {
+    const postsWaiting = M.posts.some(p => p.waiting || !(byId(p.id) && byId(p.id).hp > 0));
+    if (M.t < L3_RAID_FROM || postsWaiting || game.credits[1] < L3_RAID_BANK || M.t < (M.raidNext || 0) || (!bar && !fac)) return;
+    M.raid = { want: game.credits[1] >= L3_RAID_BANK * 2 ? [...L3_RAID, ...L3_RAID] : L3_RAID.slice(), queued: [], ids: [], since: M.t };
+    return;
+  }
+  // queue the next units (a couple at a time per building, like the posts)
+  for (let i = 0; i < R.want.length; i++) {
+    const t = R.want[i], maker = t === 'bike' ? fac : bar;
+    if (!maker || maker.queue >= 2 || !produce(maker, t)) continue;
+    R.queued.push(t); R.want.splice(i, 1); i--;
+  }
+  // new units out that no post is waiting for join the raid and gather by the Barracks
+  const at = bar || fac;
+  for (const e of game.ents) if (e.team === 1 && isUnit(e) && e.hp > 0 && !e.mission && isCombat(e)) {
+    const k = R.queued.indexOf(e.type);
+    if (k < 0) continue;
+    R.queued.splice(k, 1); R.ids.push(e.id); e.mission = true; e.role = 'mission';
+    if (at) e.order = { type: 'move', x: at.x - 60 + (R.ids.length % 4) * 30, y: at.y + at.size / 2 + 50 + Math.floor(R.ids.length / 4) * 30 };
+  }
+  const live = R.ids.map(byId).filter(u => u && u.hp > 0);
+  const ready = !R.want.length && !R.queued.length;
+  if (!ready && M.t - R.since < L3_RAID_WAIT) return;
+  // off they go: to your Headquarters, or whatever building of yours is left
+  const hq = game.ents.find(e => e.team === 0 && e.type === 'hq' && e.hp > 0) || game.ents.find(e => e.team === 0 && isBuilding(e) && !isWallType(e.type) && e.hp > 0);
+  if (live.length && hq) {
+    for (const u of live) u.order = { type: 'attackmove', x: hq.x, y: hq.y };
+    M.raids = (M.raids || 0) + 1;
+    missionRadio(M.raids === 1 ? 'Command: An Ashen raiding party is coming down the road from their base. Get ready!' : 'Command: Another Ashen raid on the way!');
+  }
+  M.raid = null; M.raidNext = M.t + L3_RAID_GAP;
+}
 function legion3Update(M) {
   const dt = M.t - (M.lastT || 0); M.lastT = M.t;
   game.credits[1] += L3_INCOME * dt;
@@ -8843,6 +8883,7 @@ function legion3Update(M) {
       post.id = e.id; post.waiting = false; e.mission = true; e.role = 'mission'; e.order = { type: 'move', x: post.x, y: post.y };
     }
     for (const x of game.ents) if (x.team === 1 && x.type === 'extractor' && !x.order) autoHarvest(x);
+    legion3Raid(M, bar, fac);
   }
   // the base fights back: when something of theirs inside the wall is hit, the garrison goes for the attacker
   const hit = game.ents.find(e => e.team === 1 && e.hp > 0 && e.x > L3_WALL.x - 60 && e.y < L3_BASE_BOTTOM && !(M.ambush || []).includes(e.id) && e.hitAt && game.time - e.hitAt < 2 && byId(e.hitBy) && byId(e.hitBy).team === 0);

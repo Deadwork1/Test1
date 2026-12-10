@@ -1,6 +1,7 @@
 # v6.12 (your calls, from your Legion 4 report): (1) the computer's Extractors pick ore by the road from their own Refinery,
 # not as the crow flies (a Refinery by the river used to send them over the bridge to your field); (2) in Legion 4 the
-# Ashen restart a dead economy (sell buildings to buy an Extractor) like the skirmish computer, instead of going broke for good.
+# Ashen restart a dead economy (sell buildings to buy an Extractor) like the skirmish computer, instead of going broke for good;
+# (3) Legion 3 (after Gabriel's game, where the Ashen sat on $7,052): from 6:00 they spend their money on raids at your base.
 # Usage: python3 tools/tests/test_v612.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -43,6 +44,26 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{ const x=game.ents.find(e=>e.team===1&&e.type==='extractor'&&e.hp>0); game.paused=true; game.selected=new Set([x.id]);
       cam.x=x.x; cam.y=x.y-120; cam.zoom=0.8; clampCam(); game.spectate=true; })()"""); pg.wait_for_timeout(300)
     pg.screenshot(path='tools/out/v612_l4_extractor.png')
+    check(not errs, f'no page errors {errs[:2]}')
+    # --- (3) Legion 3: raids
+    pg = b.new_context(service_workers='block', viewport={'width': 900, 'height': 600}).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url); pg.evaluate("localStorage.setItem('mini-rts-campaign','legion3')"); pg.goto(url); pg.wait_for_timeout(1200)
+    pg.click('#ovBtn'); pg.wait_for_timeout(400)
+    r = json.loads(pg.evaluate("""(()=>{ const U=n=>{ for(let i=0;i<n;i++) update(0.05); };
+      U(20*3); deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); U(20*5);
+      const hq=hqOf(0); hq.hp=hq.maxHp=1e9; for(const e of game.ents) if(e.team===0&&isUnit(e)) e.hp=0;
+      const log=[]; let lastR=0, near=0, before=null;
+      for(let k=0;k<20*960;k+=20){ U(20); const M=game.mission;
+        if(before===null && M.t>=355) before=M.raids||0;
+        if((M.raids||0)!==lastR){ lastR=M.raids; log.push({t:Math.round(M.t), size:game.ents.filter(e=>e.team===1&&e.order&&e.order.type==='attackmove').length, bank:Math.round(game.credits[1])}); }
+        near=Math.max(near, game.ents.filter(e=>e.team===1&&isUnit(e)&&e.hp>0&&Math.hypot(e.x-hq.x,e.y-hq.y)<300).length);
+      }
+      return JSON.stringify({log, before, near, bank:Math.round(game.credits[1])}); })()"""))
+    print(r)
+    check(r['before'] == 0, 'no raid before 6:00')
+    check(len(r['log']) >= 3 and all(x['size'] >= 8 for x in r['log']), f"at least 3 raids of 8 or more in 16 minutes ({[(x['t'], x['size']) for x in r['log']]})")
+    check(r['near'] >= 8, f"they reach your Headquarters ({r['near']} near it at once)")
+    check(r['log'] and r['log'][-1]['bank'] < 3000, f"their money gets spent instead of piling up (bank at the last raid: ${r['log'][-1]['bank'] if r['log'] else '?'})")
     check(not errs, f'no page errors {errs[:2]}')
     b.close()
 print('PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

@@ -2,9 +2,10 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
-## 6.12 – Legion 4: the Ashen keep mining, on their own side (10 Dec 2026)
+## 6.12 – Legion 3 raids; Legion 4's Ashen keep mining, on their own side (10 Dec 2026)
 
 - Legion 4: lose all their Extractors and run out of money, and the Ashen now sell a building to buy a new Extractor and get going again, like the computer in a skirmish. Before, they went broke for good and did nothing for the rest of the mission.
+- Legion 3: the Ashen now spend their money on raids. From about 6 minutes in, once their posts are filled, they gather a raiding party of Soldiers, Rocket Soldiers, a Flamethrower and a Rocket Bike (twice that with a big bank) and march on your Headquarters, with a radio warning. Before, they just sat on it.
 - The computer's Extractors no longer drive the long way round to ore that only looks close. On Legion 4 they used to cross the bridge to mine on your side while their own fields were a short drive away.
 
 ## 6.11 – Double-click to pick a whole type; arrow keys, A and B on a laptop (10 Dec 2026)

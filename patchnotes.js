@@ -2,9 +2,10 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
-    version: '6.12', date: '10 Dec 2026', title: 'Legion 4: the Ashen keep mining, on their own side',
+    version: '6.12', date: '10 Dec 2026', title: 'Legion 3 raids; Legion 4\'s Ashen keep mining, on their own side',
     changes: [
       'Legion 4: lose all their Extractors and run out of money, and the Ashen now sell a building to buy a new Extractor and get going again, like the computer in a skirmish. Before, they went broke for good and did nothing for the rest of the mission.',
+      'Legion 3: the Ashen now spend their money on raids. From about 6 minutes in, once their posts are filled, they gather a raiding party of Soldiers, Rocket Soldiers, a Flamethrower and a Rocket Bike (twice that with a big bank) and march on your Headquarters, with a radio warning. Before, they just sat on it.',
       'The computer\'s Extractors no longer drive the long way round to ore that only looks close. On Legion 4 they used to cross the bridge to mine on your side while their own fields were a short drive away.',
     ],
   },
