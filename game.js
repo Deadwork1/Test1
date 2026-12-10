@@ -7801,6 +7801,25 @@ canvas.addEventListener('wheel', ev => {
   clampCam();
 }, { passive: false });
 
+// (v6.11, your calls) laptop keys: the arrow keys look around the map; B turns box select on and off
+let lastUnitTap = { id: null, t: 0 };   // for the double-tap that picks every unit of a type on screen
+const arrowsHeld = new Set();
+const typingIn = ev => ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
+document.addEventListener('keydown', ev => {
+  if (typingIn(ev) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key.startsWith('Arrow')) { arrowsHeld.add(ev.key); ev.preventDefault(); }
+  else if ((ev.key === 'b' || ev.key === 'B') && !ev.repeat && !game.over) input.boxMode = !input.boxMode;
+});
+document.addEventListener('keyup', ev => arrowsHeld.delete(ev.key));
+window.addEventListener('blur', () => arrowsHeld.clear());
+function keyPan(dt) {
+  if (!arrowsHeld.size) return;
+  const step = 900 * dt / scale();   // about 900 screen pixels a second, whatever the zoom
+  const dx = (arrowsHeld.has('ArrowRight') ? 1 : 0) - (arrowsHeld.has('ArrowLeft') ? 1 : 0);
+  const dy = (arrowsHeld.has('ArrowDown') ? 1 : 0) - (arrowsHeld.has('ArrowUp') ? 1 : 0);
+  cam.x += dx * step; cam.y += dy * step; clampCam();
+}
+
 function hitTest(x, y) {
   const slop = 14 / scale();
   let best = null, bestScore = Infinity;
@@ -7944,6 +7963,15 @@ function handleTapIn(x, y) {
     if (hit.type === 'medbay' && hit.built && myUnits.some(u => !u.air)) {
       medbaySend(myUnits.filter(u => !u.air), hit);
       game.effects.push({ kind: 'marker', x: hit.x, y: hit.y, t: 0, color: '#7dff7d' });
+      return;
+    }
+    // (v6.11, your call) double-tap / double-click one of your units = every unit of that type on screen
+    const dbl = isUnit(hit) && lastUnitTap.id === hit.id && performance.now() - lastUnitTap.t < 400;
+    lastUnitTap = { id: hit.id, t: dbl ? 0 : performance.now() };
+    if (dbl) {
+      const a = toWorld(0, 0), b = toWorld(scr.w, scr.h);
+      const same = game.ents.filter(e => e.team === 0 && e.type === hit.type && isUnit(e) && !e.boarded && e.x >= a.x && e.x <= b.x && e.y >= a.y && e.y <= b.y);
+      game.selected = new Set([hit.id, ...same.map(e => e.id)]);
       return;
     }
     game.selected = new Set([hit.id]);
@@ -9184,6 +9212,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  keyPan(dt);
   for (let k = 0; k < (speedAllowed() ? specSpeed : 1); k++) update(dt);   // (spectating, or a Skirmish with the Speed button on, can run at 2x or 4x)
   withSpectatorView(draw);
   updateHUD();
