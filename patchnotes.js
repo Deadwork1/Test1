@@ -2,6 +2,14 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.13', date: '10 Dec 2026', title: 'Rally points',
+    changes: [
+      'Select a Barracks or War Factory and tap Rally point, then tap the map: units made there walk to that spot. A green flag shows it while the building is selected.',
+      'To move it, do the same again. To clear it, tap Rally point and then tap the building itself.',
+      'Extractors still come out by the door, and the rally point is kept when you save and continue.',
+    ],
+  },
+  {
     version: '6.12', date: '10 Dec 2026', title: 'Legion 3 raids; Legion 4\'s Ashen keep mining, on their own side',
     changes: [
       'Legion 4: lose all their Extractors and run out of money, and the Ashen now sell a building to buy a new Extractor and get going again, like the computer in a skirmish. Before, they went broke for good and did nothing for the rest of the mission.',

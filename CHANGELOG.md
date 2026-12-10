@@ -2,6 +2,12 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
+## 6.13 – Rally points (10 Dec 2026)
+
+- Select a Barracks or War Factory and tap Rally point, then tap the map: units made there walk to that spot. A green flag shows it while the building is selected.
+- To move it, do the same again. To clear it, tap Rally point and then tap the building itself.
+- Extractors still come out by the door, and the rally point is kept when you save and continue.
+
 ## 6.12 – Legion 3 raids; Legion 4's Ashen keep mining, on their own side (10 Dec 2026)
 
 - Legion 4: lose all their Extractors and run out of money, and the Ashen now sell a building to buy a new Extractor and get going again, like the computer in a skirmish. Before, they went broke for good and did nothing for the rest of the mission.

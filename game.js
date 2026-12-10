@@ -3280,6 +3280,7 @@ function releaseUnit(b, type) {
   if (game.track && game.track.made[b.team]) { const m = game.track.made[b.team], k = type || PRODUCES[b.type][0]; m[k] = (m[k] || 0) + 1; }
   u.facing = Math.PI / 2;
   u.order = { type: 'move', x: d.x + (Math.random() - .5) * 70, y: d.y + 28 };
+  if (b.rally && u.type !== 'extractor') u.order = { type: 'move', x: b.rally.x + (Math.random() - .5) * 50, y: b.rally.y + (Math.random() - .5) * 50 };   // its rally point (v6.13)
   return u;
 }
 
@@ -5333,6 +5334,7 @@ function draw() {
   for (const e of ents) if (e.hp < e.maxHp * DMG_DAMAGED) drawDamageSmoke(e);   // smoke and fire over everything on the ground
   for (const e of ents) if ((sel.has(e.id) || e.hp < e.maxHp) && e.type !== 'house') drawHealth(e);
   for (const e of ents) if (sel.has(e.id) && isBuilding(e)) drawNameTag(e);
+  for (const e of ents) if (sel.has(e.id) && e.rally && e.team === 0) drawRally(e);
   for (const e of ents) if (sel.has(e.id) && isDefenceType(e.type)) drawRange(e.x, e.y, rangeOf(e));
   for (const e of ents) if (sel.has(e.id) && e.type === 'artillery' && e.team === 0) drawRange(e.x, e.y, rangeOf(e));
 
@@ -5456,6 +5458,7 @@ function draw() {
 }
 
 function drawPlacement() {
+  if (game.placing.rally) return;   // (the flag is drawn with the building)
   if (game.placing.strike && strikeKind(0) === 'barrage') {   // the Orbital Barrage: the circle the shells will fall in (v5.74)
     const g = game.placing.ghost; if (!g) return;
     const ok = visibleAt(g.x, g.y, 0);
@@ -7772,6 +7775,14 @@ function drawRange(x, y, r) {
 }
 
 // name tag under a selected building
+function drawRally(b) {   // a dashed line from the door to a little flag (v6.13)
+  const d = frontDoor(b), r = b.rally;
+  ctx.strokeStyle = 'rgba(125,255,125,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+  ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(r.x, r.y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(r.x, r.y, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x, r.y - 26); ctx.stroke();
+  ctx.fillStyle = '#7dff7d'; ctx.beginPath(); ctx.moveTo(r.x, r.y - 26); ctx.lineTo(r.x + 15, r.y - 21); ctx.lineTo(r.x, r.y - 16); ctx.closePath(); ctx.fill();
+}
 function drawNameTag(e) {
   const txt = (e.ruin && !ruinWorks(e) ? 'Ruined ' : '') + NAMES[e.type];
   ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
@@ -7982,6 +7993,13 @@ function handleTapIn(x, y) {
   if (game.spectate) return;   // (spectating: just watching, v5.77)
   if (game.paused) return;
 
+  if (game.placing && game.placing.rally) {   // setting a rally point (v6.13)
+    const hit = hitTest(x, y), bs = game.placing.ids.map(byId).filter(b => b && b.hp > 0);
+    if (hit && game.placing.ids.includes(hit.id)) { for (const b of bs) b.rally = null; flash = { text: 'Rally point cleared', t: performance.now() }; }
+    else { for (const b of bs) b.rally = { x, y }; game.effects.push({ kind: 'marker', x, y, t: 0, color: '#7dff7d' }); }
+    game.placing = null;
+    return;
+  }
   if (game.placing && game.placing.type === 'wall') { wallTap(x, y); return; }
   if (game.placing && game.placing.strike) {   // aiming the Napalm Strike: the first tap marks the spot, a tap on the mark calls it
     const g = game.placing.ghost;
@@ -8130,7 +8148,7 @@ const $ = id => document.getElementById(id);
 const ui = {
   credits: $('credits'), clock: $('clock'), info: $('info'), powerChip: $('powerChip'), sell: $('btnSell'),
   deploy: $('btnDeploy'), radar: $('btnRadar'), medbay: $('btnMedbay'), barracks: $('btnBarracks'), refinery: $('btnRefinery'), power: $('btnPower'), factory: $('btnFactory'), tech: $('btnTech'), wall: $('btnWall'), gate: $('btnGate'), rotate: $('btnRotate'), 
-  harvest: $('btnHarvest'), unload: $('btnUnload'), mg: $('btnMg'), cannon: $('btnCannon'), missile: $('btnMissile'), laser: $('btnLaser'), helipad: $('btnHelipad'), sam: $('btnSam'), reactor: $('btnReactor'), satellite: $('btnSatellite'), napalm: $('btnNapalm'), heliHome: $('btnReturn'), place: $('btnPlace'), cancel: $('btnCancel'), deselect: $('btnDeselect'),
+  harvest: $('btnHarvest'), unload: $('btnUnload'), mg: $('btnMg'), cannon: $('btnCannon'), missile: $('btnMissile'), laser: $('btnLaser'), helipad: $('btnHelipad'), sam: $('btnSam'), reactor: $('btnReactor'), satellite: $('btnSatellite'), napalm: $('btnNapalm'), heliHome: $('btnReturn'), rally: $('btnRally'), place: $('btnPlace'), cancel: $('btnCancel'), deselect: $('btnDeselect'),
   box: $('btnBox'), all: $('btnAll'), pause: $('btnPause'), map: $('btnMap'),
   overlay: $('overlay'), ovTitle: $('ovTitle'), ovText: $('ovText'), ovBtn: $('ovBtn'),
 };
@@ -8175,6 +8193,11 @@ function startWallPlacing(type) {   // (v6.09) Walls and Gates: an Engineer walk
   if (!selectedOfType('engineer').length) return;
   game.placing = { type, eng: true, ghost: null, anchor: null, end: null };
 }
+// Rally points (v6.13, your call): select a Barracks or War Factory, tap Rally point, then tap the map: units made there walk
+// to that spot (Extractors excepted). Tap the building itself instead to clear it (back to stopping at the door).
+const RALLY_FROM = ['barracks', 'factory'];
+const rallyBuildings = () => [...game.selected].map(byId).filter(b => b && b.team === 0 && RALLY_FROM.includes(b.type) && b.hp > 0);
+ui.rally.addEventListener('click', () => { const ids = rallyBuildings().map(b => b.id); if (ids.length) game.placing = { type: 'rally', rally: true, ids }; });
 ui.wall.addEventListener('click', () => startWallPlacing('wall'));
 ui.gate.addEventListener('click', () => startWallPlacing('gate'));
 ui.rotate.addEventListener('click', () => {
@@ -8458,6 +8481,7 @@ function updateHUD() {
   show(ui.heliHome, sel.some(e => e.air && e.type !== 'airlift' && e.team === 0 && !e.landed) && !placing);
   syncProduceButtons(producer && !placing ? producer.type : null);
   show(ui.harvest, extractors.length > 0 && !placing);
+  show(ui.rally, !placing && rallyBuildings().some(b => b.built));
   const carriers = sel.filter(e => (e.type === 'bulwark' || e.type === 'airlift') && e.team === 0), riding = carriers.reduce((n, c) => n + (c.cargo || []).length, 0);
   show(ui.unload, riding > 0 && !placing); if (riding) { const lbl = `Unload (${riding})`; if (ui.unload.textContent !== lbl) ui.unload.textContent = lbl; }
   const engSel = sel.some(e => e.type === 'engineer' && e.team === 0);
@@ -8525,6 +8549,7 @@ function updateHUD() {
   if (flash && performance.now() - flash.t < 2500) text = flash.text;
   else if (game.paused) text = 'Paused';
   else if (placing && placing.type === 'wall') text = !placing.anchor ? 'Tap where the wall starts' : placing.end ? 'Tap the end again to build (or Build wall)' : 'Tap where the wall ends (or tap the start again for one piece)';
+  else if (placing && placing.rally) text = 'Tap where new units should go (tap the building to clear it)';
   else if (placing && placing.strike) text = strikeKind(0) === 'barrage' ? (placing.ghost ? 'Tap the circle again (or Call strike) to fire the Barrage' : 'Orbital Barrage: tap ground you can see') : placing.ghost ? 'Tap the strip again (or Call strike) to send the plane' : 'Napalm Strike: tap ground you can see';
   else if (placing) text = placing.ghost ? 'Tap the square again (or Place here) to build' : `Tap inside the green area to place your ${NAMES[placing.type].toLowerCase()}`;
   else if (settler) text = 'Settler — move somewhere open, then Deploy';

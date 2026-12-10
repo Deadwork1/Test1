@@ -1,6 +1,6 @@
 // Offline support. When online, always fetch the newest files first (so updates show straight away);
 // fall back to the saved copy only when there's no connection.
-const VERSION = 'mini-rts-v193';
+const VERSION = 'mini-rts-v194';
 // Only our own old caches are removed (anything else on the same site is left alone; from Chin's PR #6).
 const FILES = ['./', 'index.html', 'patchnotes.js', 'game.js', 'src/ui/game.css', 'src/ui/settings.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
