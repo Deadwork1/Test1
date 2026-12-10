@@ -6,6 +6,8 @@ Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. 
 
 - Legion 4: lose all their Extractors and run out of money, and the Ashen now sell a building to buy a new Extractor and get going again, like the computer in a skirmish. Before, they went broke for good and did nothing for the rest of the mission.
 - Legion 3: the Ashen now spend their money on raids. From about 6 minutes in, once their posts are filled, they gather a raiding party of Soldiers, Rocket Soldiers, a Flamethrower and a Rocket Bike (twice that with a big bank) and march on your Headquarters, with a radio warning. Before, they just sat on it.
+- Legion 3: before the raids start, the Ashen send a single unit at your base every 2 minutes from 2:00.
+- Legion 3: the Ashen Extractor now mines the ore north of their base. It used to drive all the way to the field by your start and get killed.
 - The computer's Extractors no longer drive the long way round to ore that only looks close. On Legion 4 they used to cross the bridge to mine on your side while their own fields were a short drive away.
 
 ## 6.11 – Double-click to pick a whole type; arrow keys, A and B on a laptop (10 Dec 2026)

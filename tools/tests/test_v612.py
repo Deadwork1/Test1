@@ -1,7 +1,8 @@
 # v6.12 (your calls, from your Legion 4 report): (1) the computer's Extractors pick ore by the road from their own Refinery,
 # not as the crow flies (a Refinery by the river used to send them over the bridge to your field); (2) in Legion 4 the
 # Ashen restart a dead economy (sell buildings to buy an Extractor) like the skirmish computer, instead of going broke for good;
-# (3) Legion 3 (after Gabriel's game, where the Ashen sat on $7,052): from 6:00 they spend their money on raids at your base.
+# (3) Legion 3 (after Gabriel's game, where the Ashen sat on $7,052): from 6:00 they spend their money on raids at your base,
+# from 2:00 a lone unit every 2 minutes, and their Extractor mines the field north of their base (it used to drive 4,000 to yours).
 # Usage: python3 tools/tests/test_v612.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -52,18 +53,23 @@ with sync_playwright() as p:
     r = json.loads(pg.evaluate("""(()=>{ const U=n=>{ for(let i=0;i<n;i++) update(0.05); };
       U(20*3); deploy(game.ents.find(e=>e.team===0&&e.type==='settler')); U(20*5);
       const hq=hqOf(0); hq.hp=hq.maxHp=1e9; for(const e of game.ents) if(e.team===0&&isUnit(e)) e.hp=0;
-      const log=[]; let lastR=0, near=0, before=null;
+      const log=[], lone=[], mined=new Set(); let lastR=0, near=0, before=null; const ref=game.ents.find(e=>e.team===1&&e.type==='refinery'), dmap=roadFromRefinery(ref);
       for(let k=0;k<20*960;k+=20){ U(20); const M=game.mission;
         if(before===null && M.t>=355) before=M.raids||0;
         if((M.raids||0)!==lastR){ lastR=M.raids; log.push({t:Math.round(M.t), size:game.ents.filter(e=>e.team===1&&e.order&&e.order.type==='attackmove').length, bank:Math.round(game.credits[1])}); }
         near=Math.max(near, game.ents.filter(e=>e.team===1&&isUnit(e)&&e.hp>0&&Math.hypot(e.x-hq.x,e.y-hq.y)<300).length);
+        if(M.t<360) for(const u of game.ents) if(u.team===1&&u.hp>0&&u.order&&u.order.type==='attackmove'&&!lone.some(l=>l.id===u.id)) lone.push({id:u.id, t:Math.round(M.t), type:u.type});
+        for(const x of game.ents.filter(e=>e.team===1&&e.type==='extractor'&&e.hp>0)){ const n=x.order&&x.order.node&&oreById(x.order.node); if(n) mined.add(Math.round(roadTo(dmap,n.x,n.y))); }
       }
-      return JSON.stringify({log, before, near, bank:Math.round(game.credits[1])}); })()"""))
+      return JSON.stringify({log, before, near, bank:Math.round(game.credits[1]), lone:lone.map(l=>[l.t,l.type]), minedRoad:[...mined]}); })()"""))
     print(r)
     check(r['before'] == 0, 'no raid before 6:00')
+    check(len(r['lone']) >= 2 and 115 <= r['lone'][0][0] <= 180 and all(b[0] - a[0] >= 110 for a, b in zip(r['lone'], r['lone'][1:])), f"before that, one unit at a time from 2:00, about every 2 minutes ({r['lone']})")
+    check(r['minedRoad'] and max(r['minedRoad']) <= 1500, f"their Extractor mines near home (road distances {r['minedRoad']}), not by your start (4,005)")
     check(len(r['log']) >= 3 and all(x['size'] >= 8 for x in r['log']), f"at least 3 raids of 8 or more in 16 minutes ({[(x['t'], x['size']) for x in r['log']]})")
     check(r['near'] >= 8, f"they reach your Headquarters ({r['near']} near it at once)")
-    check(r['log'] and r['log'][-1]['bank'] < 3000, f"their money gets spent instead of piling up (bank at the last raid: ${r['log'][-1]['bank'] if r['log'] else '?'})")
+    banks = [x['bank'] for x in r['log']]
+    check(banks and banks[-1] <= banks[0] + 500 and max(banks) < 5000, f"their money gets spent instead of piling up: it stops growing (bank as each raid sets off: {banks}; Gabriel's game reached $7,052)")
     check(not errs, f'no page errors {errs[:2]}')
     b.close()
 print('PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

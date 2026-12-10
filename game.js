@@ -8768,6 +8768,10 @@ const L3_REPLACE_EVERY = 1, L3_INCOME = 3;   // the Ashen earn $3 a second to pa
 // filled and $1,500 in the bank, they train a raid at their Barracks and War Factory, gather by the Barracks, then all set off
 // together for your Headquarters (attack-move: fighting whatever they meet). At least 2.5 minutes between one setting off and the next.
 const L3_RAID = ['soldier', 'soldier', 'soldier', 'soldier', 'rocket', 'rocket', 'flamer', 'bike'];   // $1,400
+// A lone raider every 2 minutes (v6.12, your call): from 2:00 they train one unit at a time (Soldier, Rocket Soldier, Rocket Bike,
+// Soldier, Flamethrower, round again) and send it at your Headquarters on its own. No radio for these. Posts come first.
+const L3_HARASS = ['soldier', 'rocket', 'bike', 'soldier', 'flamer'], L3_HARASS_FROM = 120, L3_HARASS_EVERY = 120;
+const L3_KNOWN_ORE = 1500;   // (v6.12) the Ashen know the ore within this far of their Refinery by road: their Extractor used to know only the field by your start (seen from their ambush) and drove 4,000 to it
 const L3_RAID_FROM = 360, L3_RAID_BANK = 1500, L3_RAID_GAP = 150, L3_RAID_WAIT = 120;   // (it goes with what it has after 2 minutes, if a maker is lost)
 // (they earn about $10 a second here, with their Oil Derrick: with $3,000 or more in the bank a raid is twice the size, 16 units, so the money gets used)
 function deepForestNear(x, y) {   // the nearest spot with forest all round it (to hide infantry in)
@@ -8793,6 +8797,7 @@ function legion3Setup(M) {
   }
   bldDirty = true;
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
+  if (ref) { const d = roadFromRefinery(ref); for (const o of game.ore) if (roadTo(d, o.x, o.y) <= L3_KNOWN_ORE) fog[1].exp[cellIndex(o.x, o.y)] = 1; }   // (they know the ore near home, v6.12)
   M.posts = L3_GARRISON.map(([type, x, y], i) => { const u = spawn(type, 1, x, y); u.mission = true; u.role = 'mission'; u.post = i; u.facing = Math.PI; return { type, x, y, id: u.id }; });
   for (const [x, y] of L3_STALKERS) {   // in among the trees: the nearest spot with forest all round it
     const at = deepForestNear(x, y);
@@ -8809,6 +8814,23 @@ function legion3Setup(M) {
   missionRadio('Command: The Ashen are walled in at the end of this road, in the hills to the north-east. Set up camp and build up.', 2);
   missionRadio('Command: Scouts report Ashen troops massing in the big wood to your west. They\'ll hit you within the minute. Get ready!', L3_WARN_AT);
   missionRadio('Command: Careful in the forests by the road. Rocket Soldiers are hiding in the trees.', 60);
+}
+function legion3Harass(M, bar, fac) {   // (once a second)
+  const H = M.harass || (M.harass = { next: L3_HARASS_FROM, k: 0, type: null, at: 0 });
+  if (H.type) {   // waiting for it to come out
+    const u = game.ents.find(e => e.team === 1 && isUnit(e) && e.hp > 0 && !e.mission && e.type === H.type);
+    if (u) {
+      u.mission = true; u.role = 'mission';
+      const hq = game.ents.find(e => e.team === 0 && e.type === 'hq' && e.hp > 0) || game.ents.find(e => e.team === 0 && isBuilding(e) && !isWallType(e.type) && e.hp > 0);
+      if (hq) u.order = { type: 'attackmove', x: hq.x, y: hq.y };
+      H.type = null; H.next = M.t + L3_HARASS_EVERY;
+    } else if (M.t - H.at > 60) { H.type = null; H.next = M.t + L3_HARASS_EVERY; }   // (its maker was lost, or something else took it)
+    return;
+  }
+  if (M.t < H.next || M.posts.some(p => p.waiting || !(byId(p.id) && byId(p.id).hp > 0))) return;
+  const t = L3_HARASS[H.k % L3_HARASS.length], maker = t === 'bike' ? fac : bar;
+  if (!maker) { H.k++; return; }
+  if (maker.queue < 2 && produce(maker, t)) { H.type = t; H.at = M.t; H.k++; }
 }
 function legion3Raid(M, bar, fac) {   // (once a second)
   const R = M.raid;
@@ -8884,6 +8906,7 @@ function legion3Update(M) {
     }
     for (const x of game.ents) if (x.team === 1 && x.type === 'extractor' && !x.order) autoHarvest(x);
     legion3Raid(M, bar, fac);
+    legion3Harass(M, bar, fac);
   }
   // the base fights back: when something of theirs inside the wall is hit, the garrison goes for the attacker
   const hit = game.ents.find(e => e.team === 1 && e.hp > 0 && e.x > L3_WALL.x - 60 && e.y < L3_BASE_BOTTOM && !(M.ambush || []).includes(e.id) && e.hitAt && game.time - e.hitAt < 2 && byId(e.hitBy) && byId(e.hitBy).team === 0);
@@ -8982,6 +9005,7 @@ function legion4Setup(M) {
   bldDirty = true;
   for (const o of game.ore) if (Math.hypot(o.x - 1094, o.y - 2800) < 200) fog[1].exp[cellIndex(o.x, o.y)] = 1;   // (the Ashen know their own ore field outside the Gate; from up on their plateau they no longer see it, and their Extractors drove off across the map: 7 Dec)
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
+  if (ref) { const d = roadFromRefinery(ref); for (const o of game.ore) if (roadTo(d, o.x, o.y) <= L3_KNOWN_ORE) fog[1].exp[cellIndex(o.x, o.y)] = 1; }   // (they know the ore near home, v6.12)
   // you: in from the top-left corner, the infantry first (the Settler and the tanks wait until the corner is clear: legion4Arrive, your call)
   const mine = [['sniper', 30, 90], ['soldier', 160, 30], ['soldier', 190, 70], ['soldier', 100, 110], ['soldier', 20, 170], ['soldier', 150, 140]];
   for (const [type, x, y] of mine) { const u = spawn(type, 0, x, y); u.facing = 0.8; u.order = { type: 'move', x: x + 120, y: y + 110 }; }
@@ -9126,6 +9150,7 @@ function missionSetup() {
   const hq = mk('hq', ...L1_ASHEN.hq); hq.unfold = 1;
   for (const [type, x, y] of L1_ASHEN.buildings) mk(type, x, y);
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
+  if (ref) { const d = roadFromRefinery(ref); for (const o of game.ore) if (roadTo(d, o.x, o.y) <= L3_KNOWN_ORE) fog[1].exp[cellIndex(o.x, o.y)] = 1; }   // (they know the ore near home, v6.12)
   for (const [x, y, posted] of L1_BUGGIES) { const u = spawn('buggy', 1, x, y); u.facing = Math.PI / 2; if (posted) { u.mission = true; u.role = 'mission'; } }
   for (const [x, y] of L1_CANNONS) { const c = mk('cannon', x, y); c.mission = true; }
   M.sams = L1_SAMS.map(([x, y]) => { const sm = mk('sam', x, y); sm.mission = true; return sm.id; });
