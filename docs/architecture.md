@@ -1,6 +1,6 @@
 # Architecture
 
-How Mini RTS is put together today, and the rules for changing it. Based on Chin's (ChinITRepo) architecture notes in PR #6, brought up to date with the code as it is at v6.02.
+How Mini RTS is put together today, and the rules for changing it. Based on Chin's (ChinITRepo) architecture notes in PR #6, brought up to date with the code as it is at v6.02, and checked again at v6.10 (10 Dec 2026).
 
 ## What loads, in order
 
@@ -10,7 +10,7 @@ How Mini RTS is put together today, and the rules for changing it. Based on Chin
 |---|---|
 | `src/ui/game.css` | All page styles (moved out of index.html in v6.02). Button size and animation settings work through `html[data-ui-size]` and `html[data-ui-motion]`, and `prefers-reduced-motion`. |
 | `patchnotes.js` | `PATCH_NOTES`, newest first. Shown in the game; `CHANGELOG.md` is generated from it. |
-| `game.js` | Everything else, about 9,000 lines sharing global state: balance numbers (top of file), maps and terrain, units and buildings, combat, pathfinding, the computer player, missions, sound (Web Audio, made in code), drawing, input, menus, saving (`mini-rts-save`). |
+| `game.js` | Everything else, about 9,300 lines sharing global state: balance numbers (top of file), maps and terrain, units and buildings, combat, pathfinding, the computer player, missions, sound (Web Audio, made in code), drawing, input, menus, saving (`mini-rts-save`). |
 | `src/ui/settings.js` | The Settings dialog and `showToast()`. Uses game.js globals (`SND`, `speedPref`, `showSpeedButton`, `loadSave`, ...). |
 | inline script in index.html | Load-error fallback and service worker registration (reloads on a new version only when no game is running; otherwise shows a toast). |
 
@@ -20,7 +20,7 @@ How Mini RTS is put together today, and the rules for changing it. Based on Chin
 
 ## Things stored on the phone (localStorage)
 
-Saved game `mini-rts-save`; sound `mini-rts-sound`; settings `mini-rts-uiSize`, `mini-rts-uiMotion`, `mini-rts-speedbtn`; menu picks (`mini-rts-map`, `-rsize`, `-seed`, `-difficulty`, `-faction`, `-sandbox`, `-minimap`); campaign progress `mini-rts-campaign` and `mini-rts-campaign-done`. Never rename or reshape these without reading old values too: players would lose saves, progress or settings.
+Saved game `mini-rts-save`; sound `mini-rts-sound`; settings `mini-rts-uiSize`, `mini-rts-uiMotion`, `mini-rts-speedbtn`; menu picks (`mini-rts-map`, `-rsize`, `-seed`, `-difficulty`, `-faction`, `-sandbox`, `-minimap`); campaign progress `mini-rts-campaign` and `mini-rts-campaign-done`; the objectives box folded or not, `mini-rts-obj-min` (v6.07). Never rename or reshape these without reading old values too: players would lose saves, progress or settings.
 
 ## Rules for changing the code
 

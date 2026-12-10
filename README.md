@@ -2,8 +2,10 @@
 
 A small real-time strategy game inspired by classic 90s RTS games, built step by step. It runs in the browser and installs on a phone as an app (works offline).
 
+**Play it:** https://deadwork1.github.io/Test1/ (GitHub Pages publishes `main`). After a new release, reload once or twice to get it: the game keeps an offline copy on your device.
+
 - **Skirmish**: 1v1 against the computer on the Classic, Large or Huge map or a numbered Random map, with fog of war, terrain, two factions (The Legion and The Ashen), three difficulties, Sandbox and Spectate.
-- **Campaign**: Legion missions 1 to 3 (Ashen missions to come).
+- **Campaign**: Legion missions 1 to 4 (Ashen missions to come).
 - **Continue**: a game in progress is saved on the phone.
 - **Sound** made in code, and a **Settings** screen (sound, button size, animations, Skirmish speed button, delete save).
 
