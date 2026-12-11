@@ -2,9 +2,10 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
-## 6.14 – Legion 4: the Ashen mine their own side first (11 Dec 2026)
+## 6.14 – Legion 4: the Ashen mine their own side first, and hold the bridge (11 Dec 2026)
 
 - Legion 4: once the ore field by their Gate runs out, the Ashen Extractors move on to the field west of their base, instead of crossing the bridge to the one north of the river. They never knew the west field was there.
+- Legion 4: the Ashen now hold the high ground over the bridge with 5 Rocket Soldiers and 3 Artillery (it was 2 and 1). The Rocket Soldiers cover the end of the bridge and spot for the Artillery behind them. Losses are replaced. A Radar shows them; Artillery and Snipers are your best answer.
 
 ## 6.13 – Rally points (10 Dec 2026)
 

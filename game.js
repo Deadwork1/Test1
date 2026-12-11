@@ -8975,7 +8975,11 @@ const L4_CANNONS = [[1450, 1680], [1842, 1715], [1233, 2147], [1247, 2514]];
 const L4_FOES = [[230, 160], [330, 110], [520, 140], [610, 260], [700, 160], [260, 330], [430, 380], [520, 360], [140, 250], [660, 250]];   // the 10 Ashen Soldiers in your corner, scattered
 // the Ashen use their cliffs (7 Dec, your call): Rocket Soldiers and Artillery they train are posted along the edge of
 // their plateau, over the bridge and either side of the ramp, looking down on the way in (high ground: further range, and half damage from below)
-const L4_CLIFF_POSTS = [['rocket', null, null, [1664, 1585]], ['rocket', null, null, [1610, 1600]], ['artillery', -2.15, 0.8],    // the top edge, over the bridge (7 Dec, your call): the two Rocket Soldiers on the high ground nearest the bridge's end
+// over the bridge (v6.14, your call; 2 Rocket Soldiers and an Artillery further back since 7 Dec): 5 Rocket Soldiers on the edge tiles nearest
+// the bridge's end (about 160-180 from it: they reach the road off it, not the bridge, at 156 up high), 3 Artillery a tile behind them, about 250
+// from the bridge's middle (they reach 300 up high: the bridge itself), the Rocket Soldiers spotting for them
+const L4_BRIDGE_ROCKETS = [[1787.5, 1662.5], [1762.5, 1687.5], [1812.5, 1637.5], [1837.5, 1612.5], [1787.5, 1687.5]], L4_BRIDGE_ARTILLERY = [[1812.5, 1662.5], [1837.5, 1637.5], [1862.5, 1612.5]];
+const L4_CLIFF_POSTS = [...L4_BRIDGE_ROCKETS.map(p => ['rocket', null, null, p]), ...L4_BRIDGE_ARTILLERY.map(p => ['artillery', null, null, p]),
   ['rocket', Math.PI - 0.35, 0.86], ['rocket', Math.PI + 0.35, 0.86], ['artillery', Math.PI + 0.5, 0.7]];   // either side of the ramp
 function l4CliffSpot(a, k) {   // a spot on the Ashen plateau's top at angle a, fraction k of the way out to its edge (moved inwards off any cliff)
   const pl = MAP.plateaus[2];

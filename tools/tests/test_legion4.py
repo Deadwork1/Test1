@@ -99,7 +99,7 @@ with sync_playwright() as p:
     check(not banned and not log['napalm'], 'no Tech Centre, Reactor, Satellite Radar, Laser Turret, Flame Tank, Veil or Napalm Strike (your call) %s' % banned)
     check(log['maxX'] <= 3, 'never more than 3 Extractors (most at once: %d, your call)' % log['maxX'])
     check(log.get('first') and log['first']['n'] <= 8 and log['first']['tanks'] == 0, 'its first wave is small: at most 8, no tanks (%s, your call)' % log.get('first'))
-    check(log['cliff'] >= 4, 'Rocket Soldiers and Artillery stand on the edge of their plateau over the way in (up to %d of 6 posts manned, your call)' % log['cliff'])
+    check(log['cliff'] >= 4, 'Rocket Soldiers and Artillery stand on the edge of their plateau over the way in (up to %d of 11 posts manned, your call)' % log['cliff'])
     check(log['waves'] >= 1 and log['crossed'] >= 3, 'its attacks cross the river (%d waves, up to %d across)' % (log['waves'], log['crossed']))
     check(log['firstNear'] is not None, 'and reach your base (first at %s s)' % log['firstNear'])
     if pics:
