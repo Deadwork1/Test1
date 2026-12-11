@@ -6,6 +6,7 @@ const PATCH_NOTES = [
     changes: [
       'Legion 4: once the ore field by their Gate runs out, the Ashen Extractors move on to the field west of their base, instead of crossing the bridge to the one north of the river. They never knew the west field was there.',
       'Legion 4: the Ashen now hold the high ground over the bridge with 5 Rocket Soldiers and 3 Artillery (it was 2 and 1). The Rocket Soldiers cover the end of the bridge and spot for the Artillery behind them. Losses are replaced. A Radar shows them; Artillery and Snipers are your best answer.',
+      'Legion 4: units posted on the Ashen plateau now stay up there. When you shoot one of their buildings from below, the posts no longer run down after you; they fire at whatever comes in range. Their other troops still come out to fight.',
     ],
   },
   {

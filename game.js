@@ -3763,6 +3763,7 @@ function defendBuildings() {
       if (u.team !== b.team || !isCombat(u) || u.air || !canHit(u, foe) || d > (u.order || u.role === 'wave' ? 300 : field ? 800 : 500)) continue;   // (an Extractor out in the fields: idle units come from further, v5.94)   // (was 450 / 1000: units ran too far to help)
       if ((u.role === 'hill' || u.role === 'garrison' || u.role === 'outpost' || u.role === 'forest' || u.role === 'fieldguard') && d > 300) continue;
       if (u.role === 'heal' && u.hp < u.maxHp * 0.35) continue;   // (off to the Medbay nearly dead: let it go, v5.78)
+      if (u.cliffAt) continue;   // (v6.14, your call) posted on the plateau (Legion 4): it stays up there and fights only what comes in range, never chasing down off it
       if (!u.order && holdsGround(u) && d > rangeOf(u) + 60) continue;   // snipers and units on high ground stay put unless the fight is right there   // they hold their post unless the fight is right there
       const o = u.order;
       if (o && o.type === 'man') continue;   // on the way to man a Turret: that's the best help it can give

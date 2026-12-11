@@ -4,6 +4,7 @@
 # the start and the mission runs 4 minutes: their Extractors should mine the west field, not cross the river.
 # Also (your call): over the bridge they post 5 Rocket Soldiers on the edge nearest its end and 3 Artillery a tile behind, which
 # shell the bridge itself; checked by letting the mission run 5 minutes, then driving a Light Tank of yours across.
+# Also (your call): units posted on the plateau stay up there when an Ashen building is shot from below; they don't chase the shooter.
 # Usage: python3 tools/tests/test_v614.py <game folder> <port>
 import sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
@@ -55,5 +56,18 @@ with sync_playwright() as p:
     check(r['rocketEnd'] and all(d <= 200 for d in r['rocketEnd']), f"the Rocket Soldiers stand by the bridge's end ({r['rocketEnd']})")
     check(r['by'].get('artillery', 0) > 0, f"a Light Tank driving across is shelled by the Artillery (damage by type: {r['by']}; first hit with the tank at y {r['firstAt']}; the bridge runs y 1352-1560)")
     pg.wait_for_timeout(400); pg.screenshot(path='tools/out/v614_l4_bridge_post.png')
+    # an Ashen Cannon near the posts is shot from below, out of their reach: the posts stay on the plateau
+    r = json.loads(pg.evaluate("""(()=>{ game.paused=false; game.spectate=false; for(const u of game.ents) if(u.team===0) u.hp=0; game.ents=game.ents.filter(e=>e.hp>0);
+      const posts=(game.mission.cliff||[]).map(byId).filter(u=>u&&u.hp>0&&u.cliffAt);
+      const cannon=game.ents.filter(e=>e.team===1&&e.type==='cannon').sort((a,b)=>Math.hypot(a.x-1800,a.y-1650)-Math.hypot(b.x-1800,b.y-1650))[0];
+      let spot=null; for(let d=420;d<700&&!spot;d+=20) for(let a=0;a<6.3&&!spot;a+=0.2){ const x=cannon.x+Math.cos(a)*d, y=cannon.y+Math.sin(a)*d; if(!elevAt(x,y)&&walkable(terrainAt(x,y))&&y>1600&&posts.every(u=>Math.hypot(u.x-x,u.y-y)>420)) spot={x,y}; }
+      const shooter=spawn('light',0,spot.x,spot.y); shooter.maxHp=shooter.hp=1e6; shooter.passive=true;
+      let worst=0, left=0;
+      for(let i=0;i<40*20;i++){ cannon.hitBy=shooter.id; cannon.hitAt=game.time; cannon.hp=cannon.maxHp; update(0.05); if(game.over) game.over=false;
+        for(const u of posts) if(u.hp>0){ const d=Math.hypot(u.x-u.cliffAt.x,u.y-u.cliffAt.y); worst=Math.max(worst,d); if(!elevAt(u.x,u.y)) left++; } }
+      game.paused=true; game.spectate=true; $('overlay').style.display='none'; cam.x=(cannon.x+spot.x)/2; cam.y=cannon.y-40; cam.zoom=0.75; clampCam(); draw();
+      return JSON.stringify({posts:posts.length, worst:Math.round(worst), left, shooterAt:[Math.round(spot.x),Math.round(spot.y)], cannon:[Math.round(cannon.x),Math.round(cannon.y)]}); })()"""))
+    pg.wait_for_timeout(300); pg.screenshot(path='tools/out/v614_posts_hold.png')
+    check(r['posts'] >= 8 and r['left'] == 0 and r['worst'] < 80, f"an Ashen Cannon shot from below (from {r['shooterAt']}): the {r['posts']} posted units stay on the plateau (furthest any got from its post: {r['worst']}; sightings off the plateau: {r['left']})")
     check(not errs, f'no page errors {errs[:2]}')
 print('PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)
