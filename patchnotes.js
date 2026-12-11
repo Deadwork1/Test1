@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.14', date: '11 Dec 2026', title: 'Legion 4: the Ashen mine their own side first',
+    changes: [
+      'Legion 4: once the ore field by their Gate runs out, the Ashen Extractors move on to the field west of their base, instead of crossing the bridge to the one north of the river. They never knew the west field was there.',
+    ],
+  },
+  {
     version: '6.13', date: '10 Dec 2026', title: 'Rally points',
     changes: [
       'Select a Barracks or War Factory and tap Rally point, then tap the map: units made there walk to that spot. A green flag shows it while the building is selected.',

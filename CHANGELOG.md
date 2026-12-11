@@ -2,6 +2,10 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
+## 6.14 – Legion 4: the Ashen mine their own side first (11 Dec 2026)
+
+- Legion 4: once the ore field by their Gate runs out, the Ashen Extractors move on to the field west of their base, instead of crossing the bridge to the one north of the river. They never knew the west field was there.
+
 ## 6.13 – Rally points (10 Dec 2026)
 
 - Select a Barracks or War Factory and tap Rally point, then tap the map: units made there walk to that spot. A green flag shows it while the building is selected.

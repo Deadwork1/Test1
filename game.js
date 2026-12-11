@@ -9008,6 +9008,7 @@ function legion4Cliffs(M) {
     if (!u.order && Math.hypot(u.x - p.x, u.y - p.y) > 30) u.order = { type: 'move', x: p.x, y: p.y };   // back to its post after a fight
   });
 }
+const L4_KNOWN_ORE = 2500;   // (v6.14, your report) the Ashen know the ore within this far of their Refinery by road: the field west of their base (about 2,100 by road, behind the ridge) as well as the one by their Gate. At 1,500 they knew only that one, and once it ran out their Extractors crossed the bridge (3,700+ by road)
 function legion4Setup(M) {
   M.only = L4_ONLY; M.aiNo = L4_AI_NO; M.aiOn = true;
   game.credits[0] = 1500; game.credits[1] = 1500;
@@ -9036,7 +9037,7 @@ function legion4Setup(M) {
   bldDirty = true;
   for (const o of game.ore) if (Math.hypot(o.x - 1094, o.y - 2800) < 200) fog[1].exp[cellIndex(o.x, o.y)] = 1;   // (the Ashen know their own ore field outside the Gate; from up on their plateau they no longer see it, and their Extractors drove off across the map: 7 Dec)
   const ref = game.ents.find(e => e.team === 1 && e.type === 'refinery'); if (ref) { const x = releaseUnit(ref, 'extractor'); x.order = null; }
-  if (ref) { const d = roadFromRefinery(ref); for (const o of game.ore) if (roadTo(d, o.x, o.y) <= L3_KNOWN_ORE) fog[1].exp[cellIndex(o.x, o.y)] = 1; }   // (they know the ore near home, v6.12)
+  if (ref) { const d = roadFromRefinery(ref); for (const o of game.ore) if (roadTo(d, o.x, o.y) <= L4_KNOWN_ORE) fog[1].exp[cellIndex(o.x, o.y)] = 1; }   // (they know the ore near home, v6.12; v6.14: out to the west field)
   // you: in from the top-left corner, the infantry first (the Settler and the tanks wait until the corner is clear: legion4Arrive, your call)
   const mine = [['sniper', 30, 90], ['soldier', 160, 30], ['soldier', 190, 70], ['soldier', 100, 110], ['soldier', 20, 170], ['soldier', 150, 140]];
   for (const [type, x, y] of mine) { const u = spawn(type, 0, x, y); u.facing = 0.8; u.order = { type: 'move', x: x + 120, y: y + 110 }; }
