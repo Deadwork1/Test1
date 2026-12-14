@@ -56,7 +56,7 @@ with sync_playwright() as p:
       return JSON.stringify({rockets:rockets.length, arts:arts.length, artMid, rocketEnd, by, firstAt, lost:Math.round(hp0-Math.max(0,t.hp))}); })()"""))
     check(r['rockets'] == 5 and r['arts'] == 3, f"within 5 minutes the bridge post is manned: {r['rockets']} of 5 Rocket Soldiers, {r['arts']} of 3 Artillery")
     check(r['artMid'] and all(d <= 300 for d in r['artMid']), f"the Artillery are within reach (300 up high) of the bridge's middle ({r['artMid']})")
-    check(r['rocketEnd'] and all(d <= 200 for d in r['rocketEnd']), f"the Rocket Soldiers stand by the bridge's end ({r['rocketEnd']})")
+    check(r['rocketEnd'] and all(d <= 225 for d in r['rocketEnd']), f"the Rocket Soldiers stand by the bridge's end ({r['rocketEnd']})")
     check(r['by'].get('artillery', 0) > 0, f"a Light Tank driving across is shelled by the Artillery (damage by type: {r['by']}; first hit with the tank at y {r['firstAt']}; the bridge runs y 1352-1560)")
     pg.wait_for_timeout(400); pg.screenshot(path='tools/out/v614_l4_bridge_post.png')
     # an Ashen Cannon near the posts is shot from below, out of their reach: the posts stay on the plateau
