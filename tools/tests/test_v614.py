@@ -50,7 +50,7 @@ with sync_playwright() as p:
       const artMid=arts.map(u=>Math.round(Math.hypot(u.x-mid.x,u.y-mid.y))), rocketEnd=rockets.map(u=>Math.round(Math.hypot(u.x-end.x,u.y-end.y)));
       // a Light Tank of yours drives over from the north end
       const t=spawn('light',0,1664,1300); t.maxHp=t.hp=20000; t.order={type:'move',x:1664,y:1600}; const hp0=t.hp; const by={}, firstAt={};
-      for(let i=0;i<12*20&&t.hp>0;i++){ const h=t.hp; update(0.05); if(game.over) game.over=false; if(t.hp<h){ const s=byId(t.hitBy); const k=s?s.type:'?'; by[k]=(by[k]||0)+Math.round(h-t.hp); if(!(k in firstAt)) firstAt[k]=Math.round(t.y); } }
+      for(let i=0;i<20*20&&t.hp>0;i++){ const h=t.hp; update(0.05); if(game.over) game.over=false; if(t.hp<h){ const s=byId(t.hitBy); const k=s?s.type:'?'; by[k]=(by[k]||0)+Math.round(h-t.hp); if(!(k in firstAt)) firstAt[k]=Math.round(t.y); } }
       game.paused=true; game.spectate=true; $('overlay').style.display='none'; const ob=$('objectives'); if(ob) ob.style.display='none'; const rd=$('radio'); if(rd) rd.style.display='none';
       cam.x=1760; cam.y=1560; cam.zoom=1.1; clampCam(); draw();
       return JSON.stringify({rockets:rockets.length, arts:arts.length, artMid, rocketEnd, by, firstAt, lost:Math.round(hp0-Math.max(0,t.hp))}); })()"""))
