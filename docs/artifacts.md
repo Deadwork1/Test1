@@ -31,4 +31,4 @@ All calls pass `container: {"kind":"project","id":"<doc id>"}` and `ref: {"objec
 ### Balance sheet
 - Read: `{"kind":"readCells","sheet":"Economy","range":"A80:C101"}` (sheets: Economy, Units, Buildings; row 1 of Units and Buildings is the header note saying which version they match).
 - Write: `{"kind":"applyEdits","base":<revision>,"edits":[{"kind":"writeCells","sheet":"Economy","topLeft":"A102","rows":[["Name","Short value","Notes"]]}]}` (`base` is the revision a read returned).
-- Economy rows run to 101; the next free row is 102. Row 84 is Legion 4 as it is now; row 87 is the live version (update it with every release).
+- Economy rows run to 102; the next free row is 103. Row 84 is Legion 4 as it is now; row 87 is the live version (update it with every release).
