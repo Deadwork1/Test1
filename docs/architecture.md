@@ -36,7 +36,7 @@ Search for these names (added v6.11 to v6.15):
 - **Your controls:** `lastUnitTap` (double-tap selects that type on screen), `keyPan` (arrow keys), the B and A hotkeys in the keydown handler, rally points (`RALLY_FROM`, `drawRally`, `b.rally` used in `releaseUnit`).
 - **Placing:** `canPlace`, `onDoorstep` (doorways and a Refinery's unloading bay, for buildings and, since v6.13, turrets through `turretSiteOk`).
 - **The computer's Extractors:** `oreNoDetour`, `findOreByRoad`, `roadFromRefinery` / `roadTo` (road distance from a Refinery's dock, cached in `oreRoads`).
-- **The computer's defence:** `inBaseArea` / `BASE_AREA` (only buildings within 900 of its HQ, never walls, turrets or SAM Sites), the intruder block in `runAIInner` (everyone comes), `aiOutlyingSquads` (a fifth of its army, at least 2, for buildings outside the base area), `defendBuildings` (units near a building under fire; units with `cliffAt` never join in).
+- **The computer's defence:** `inBaseArea` / `BASE_AREA` (only buildings within 900 of one of its Headquarters, or all of them if it has none; never walls, turrets or SAM Sites), the intruder block in `runAIInner` (everyone comes), `aiOutlyingSquads` (a fifth of its army, at least 2, for buildings outside the base area), `defendBuildings` (units near a building under fire; units with `cliffAt` never join in).
 - **Missions:** `missionSetup` and `missionUpdate` (Legion 1 is set up there); Legions 2 to 4 have `legionNSetup` / `legionNUpdate` and `L<N>_*` constants. Legion 3: `legion3Raid`, `legion3Harass`, `L3_KNOWN_ORE`. Legion 4: `L4_ONLY` (your build list), `L4_AI_NO`, `L4_CLIFF_POSTS` with `L4_BRIDGE_ROCKETS` / `L4_BRIDGE_ARTILLERY` (posts kept manned by `legion4Cliffs`), `L4_KNOWN_ORE`.
 
 ## Tests
