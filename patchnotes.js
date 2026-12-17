@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.16', date: '17 Dec 2026', title: 'Legion 1: the Ashen Extractor stops chasing your Soldiers',
+    changes: [
+      'Legion 1: the Ashen Extractor no longer drives at Soldiers that shoot it to run them over. It keeps mining instead. It can still run over infantry standing in its way. Everywhere else, the computer\'s Extractors still fight back as before.',
+    ],
+  },
+  {
     version: '6.15', date: '17 Dec 2026', title: 'Legion 4: Extractors on your build list',
     changes: [
       'Legion 4: your War Factory can now build Extractors ($350, needs a Refinery), with no limit. Before, you only had the free one that comes with each Refinery.',

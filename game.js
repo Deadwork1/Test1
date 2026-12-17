@@ -2121,7 +2121,7 @@ function updateExtractor(e, dt) {
   const s = STATS.extractor, o = e.order;
   e.mining = false;
   if (e.docked && (!o || o.type !== 'harvest' || !['docking', 'unloading', 'undocking'].includes(o.phase))) e.docked = false;
-  if (aiSide(e.team) && runOverShooter(e, dt)) return;
+  if (aiSide(e.team) && !(game.mission && game.mission.id === 'legion1') && runOverShooter(e, dt)) return;   // (not on Legion 1, v6.16, your call: a friend's two tries there lost 5 Soldiers to its Extractor; it still crushes infantry in its way)
   if (!e.order) return;
   if (e.order !== o) return updateExtractor(e, dt);   // just went back to its job after a chase
   if (o.type === 'move') { if (navigate(e, o.x, o.y, dt)) e.order = null; return; }
