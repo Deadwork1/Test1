@@ -4,7 +4,7 @@ Follow [AGENTS.md](AGENTS.md): it holds the rules for this project (who decides 
 
 Quick reminders:
 - Read the project summary doc and the repo first, say you're ready, then go one step at a time.
-- Project summary doc: https://claude.ai/artifact/QsrmXXR6srjzvtNJMTu47m (a Claude Doc: read it with the Docs tools; it is long, so search it for the live version, e.g. "v6.15 LIVE"). Balance sheet: https://claude.ai/artifact/59gPXAQLLkDb36geRnfTRC (Economy rows run to 101; next free row 102). Keep both updated with every release.
+- Project summary doc: https://claude.ai/artifact/QsrmXXR6srjzvtNJMTu47m (a Claude Doc: read it with the Docs tools; it is long, so search it for the live version, e.g. "v6.15 LIVE"). Balance sheet: https://claude.ai/artifact/59gPXAQLLkDb36geRnfTRC (Economy rows run to 101; next free row 102). Keep both updated with every release. How to find, read and edit them: [docs/artifacts.md](docs/artifacts.md).
 - Every release: patch notes entry, `node tools/gen_changelog.js`, sw.js cache bump, docs, a picture of anything new.
 - Push to main only when the message says "push to main". Otherwise use the session's branch.
 - Ask before big design choices; balance simulations only when asked.
