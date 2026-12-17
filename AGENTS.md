@@ -9,8 +9,10 @@ For anyone changing this project: people and AI coding assistants. Read [docs/ar
 
 ## Before you change anything
 - Read the files you are changing. game.js is large and shares global state; search for every use of a name before changing it.
+- On a fresh machine, the browser tests need the Python `playwright` package: `pip install playwright`. Don't run `playwright install`; tests use the Chrome at `/usr/bin/google-chrome` with `--no-sandbox`.
 - Run the tests that cover what you are touching, before and after (`python3 tools/tests/test_X.py . <port>`). Run everything with `python3 tools/run_all_tests.py . results.txt` for bigger changes, and compare with a run on the code before your change: some tests are slow or depend on timing.
-- Never report a test as passed unless you ran it and it passed.
+- Never report a test as passed unless you ran it and it passed. Some tests are flaky (listed in docs/architecture.md); rerun a failure, and compare with the code before your change, before blaming or excusing it.
+- Test runs re-save pictures in tools/out; put back the ones you didn't mean to change (`git checkout tools/out/<file>`) before committing.
 - Balance simulations (tools/sim) only when asked.
 
 ## Every release

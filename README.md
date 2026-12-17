@@ -26,7 +26,7 @@ A small real-time strategy game inspired by classic 90s RTS games, built step by
 - `tools/` – tests, the simulator and other development tools (see [tools/README.md](tools/README.md))
 
 ## Running the tests
-Browser tests need Python with Playwright and Chrome: `python3 tools/run_all_tests.py . results.txt` runs them all, or `python3 tools/tests/test_<name>.py . <port>` runs one. Multiplayer tests: `node --test multiplayer/*.test.cjs`.
+Browser tests need Python with Playwright (`pip install playwright`) and Chrome: `python3 tools/run_all_tests.py . results.txt` runs them all, or `python3 tools/tests/test_<name>.py . <port>` runs one. Multiplayer tests: `node --test multiplayer/*.test.cjs`.
 
 ## Contributors
 - **Deadwork1** – creator: game design, missions, maps and playtesting.
