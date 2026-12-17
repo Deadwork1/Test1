@@ -8989,7 +8989,7 @@ function legion3Update(M) {
 // start (mines, builds, trains and attacks), from a walled base in the bottom-right corner with one Gate and 4 Cannons
 // (your purple dots: two by the bridge, two outside the Gate). You come in at the top left: Settler, 2 Light Tanks, a
 // Sniper and 5 Soldiers, with 10 Ashen Soldiers already there to clear out first.
-const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'radar', 'medbay', 'wall', 'gate', 'mg', 'soldier', 'grenadier', 'sniper', 'engineer', 'buggy', 'light', 'artillery'];   // (Radar, Medbay, Walls, Gates, Machine Gun Turrets and Snipers added 7 Dec, your call)   // (+ Rocket Soldiers once the SAM Site is down)
+const L4_ONLY = ['power', 'refinery', 'barracks', 'factory', 'radar', 'medbay', 'wall', 'gate', 'mg', 'soldier', 'grenadier', 'sniper', 'engineer', 'buggy', 'light', 'artillery', 'extractor'];   // (Radar, Medbay, Walls, Gates, Machine Gun Turrets and Snipers added 7 Dec, your call)   // (Extractors, no cap, v6.15: your call, players rarely build more than 5)   // (+ Rocket Soldiers once the SAM Site is down)
 // the SAM Site in the north-east (your red line), guarded by 4 Flamethrowers and a Buggy (your dots). Destroy it and a Skylift
 // flies in 5 Rocket Soldiers, and you can train them from then on (your calls, v6.08).
 const L4_SAM = [1744, 412];

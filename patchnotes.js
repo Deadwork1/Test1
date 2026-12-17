@@ -2,6 +2,12 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.15', date: '17 Dec 2026', title: 'Legion 4: Extractors on your build list',
+    changes: [
+      'Legion 4: your War Factory can now build Extractors ($350, needs a Refinery), with no limit. Before, you only had the free one that comes with each Refinery.',
+    ],
+  },
+  {
     version: '6.14', date: '11 Dec 2026', title: 'Legion 4: the Ashen mine their own side first, and hold the bridge',
     changes: [
       'Legion 4: once the ore field by their Gate runs out, the Ashen Extractors move on to the field west of their base, instead of crossing the bridge to the one north of the river. They never knew the west field was there.',

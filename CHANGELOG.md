@@ -2,6 +2,10 @@
 
 Generated from [patchnotes.js](patchnotes.js) by `node tools/gen_changelog.js`. Do not edit by hand: add releases to patchnotes.js and run the script.
 
+## 6.15 – Legion 4: Extractors on your build list (17 Dec 2026)
+
+- Legion 4: your War Factory can now build Extractors ($350, needs a Refinery), with no limit. Before, you only had the free one that comes with each Refinery.
+
 ## 6.14 – Legion 4: the Ashen mine their own side first, and hold the bridge (11 Dec 2026)
 
 - Legion 4: once the ore field by their Gate runs out, the Ashen Extractors move on to the field west of their base, instead of crossing the bridge to the one north of the river. They never knew the west field was there.
