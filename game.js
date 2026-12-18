@@ -5464,6 +5464,39 @@ function aiTurretKind(D, defs, entranceNext = false) {
 }
 
 // ---------- Drawing ----------
+// Cast shadows (v6.17, your call: more realistic): everything standing on the ground throws a shadow away from the same
+// north-west sun that lights the ground (45 degrees up, so a thing's shadow reaches as far as it is tall, down and to the
+// right). Every shadow goes into one shape, filled once, so overlapping ones (a line of walls, a crowd) don't stack darker;
+// a wider, fainter copy underneath softens the edges.
+const CAST_H = { hq: 34, barracks: 22, refinery: 26, factory: 30, tech: 28, power: 26, radar: 30, reactor: 38, satellite: 34, helipad: 3, medbay: 18, wall: 14, gate: 14, derrick: 30, house: 18, mg: 14, cannon: 16, missile: 16, laser: 20, sam: 16 };
+const CAST_UNIT_H = { soldier: 9, grenadier: 9, engineer: 9, rocket: 9, sniper: 9, civilian: 9, flamer: 9, stalker: 9, buggy: 10, bike: 9, extractor: 16, light: 12, heavy: 15, flametank: 13, mrl: 14, artillery: 13, bulwark: 15, veil: 12, settler: 20 };
+const SHADOW_K = Math.SQRT1_2;   // how far a shadow reaches, down and right, for each unit of height
+function drawCastShadows(ents) {
+  const paths = [new Path2D(), new Path2D()], units = new Path2D();   // buildings: [soft outer edge, main shadow]; units
+  const square = (P, x, y, hs, o, grow) => {   // a square footprint swept down-right by o: a six-sided shape
+    const a = hs + grow; P.moveTo(x - a, y - a); P.lineTo(x + a, y - a); P.lineTo(x + a + o, y - a + o); P.lineTo(x + a + o, y + a + o); P.lineTo(x - a + o, y + a + o); P.lineTo(x - a, y + a); P.closePath();
+  };
+  const round = (P, x, y, r, o, grow) => {   // a round footprint swept down-right: two circles and the band between them
+    const R = r + grow, k = R * SHADOW_K;
+    P.moveTo(x + R, y); P.arc(x, y, R, 0, Math.PI * 2); P.moveTo(x + o + R, y + o); P.arc(x + o, y + o, R, 0, Math.PI * 2);
+    P.moveTo(x + k, y - k); P.lineTo(x + k + o, y - k + o); P.lineTo(x - k + o, y + k + o); P.lineTo(x - k, y + k); P.closePath();
+  };
+  for (const e of ents) {
+    if (e.air || (e.boarded && !e.onBoat) || e.hp <= 0) continue;
+    if (isBuilding(e)) {
+      const hgt = (CAST_H[e.type] || 20) * (e.built === false ? 0.3 + 0.7 * (e.progress || 0) : 1), o = hgt * SHADOW_K, hs = (e.size || STATS[e.type].size) / 2;
+      const roundish = isTurretType(e.type) || e.type === 'sam';
+      for (const [P, grow] of [[paths[0], 3], [paths[1], 0]]) (roundish ? round(P, e.x, e.y, hs * 0.92, o, grow) : square(P, e.x, e.y, hs + 2, o, grow));
+    } else {
+      // a unit: one oval, stretched along the shadow's direction (much cheaper than the swept shape, and as good at this size)
+      const r = STATS[e.type].r || 9, o = (CAST_UNIT_H[e.type] || 10) * SHADOW_K, cx = e.x + o / 2, cy = e.y + o / 2, a = r * 0.95 + o * 0.5;
+      units.moveTo(cx + a * SHADOW_K, cy + a * SHADOW_K); units.ellipse(cx, cy, a, r * 0.95, Math.PI / 4, 0, Math.PI * 2);
+    }
+  }
+  ctx.fillStyle = 'rgba(10,16,6,0.16)'; ctx.fill(paths[0], 'nonzero');
+  ctx.fillStyle = 'rgba(10,16,6,0.3)'; ctx.fill(paths[1], 'nonzero');
+  ctx.fillStyle = 'rgba(10,16,6,0.34)'; ctx.fill(units, 'nonzero');
+}
 function draw() {
   const { dpr } = scr, s = scale();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -5483,6 +5516,7 @@ function draw() {
   const ents = game.ents.filter(canSee).sort((a, b) => (isBuilding(b) - isBuilding(a)) || (!!a.air - !!b.air) || a.y - b.y);   // buildings, then ground units, then aircraft on top
   if (game.landing) drawBoat(game.landing);
   for (const B of game.boats || []) drawBoat(B);   // reinforcements (v5.71)
+  drawCastShadows(ents);
   for (const e of ents) {
     if (e.boarded && !e.onBoat) continue;   // drawn on its boat (troops riding a reinforcement boat are drawn as usual, on its deck)
     if (sel.has(e.id)) drawSelection(e);
