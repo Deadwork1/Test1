@@ -5533,7 +5533,8 @@ function drawUnitLight(e) {
     lo.addColorStop(0, 'rgba(0,0,0,0.24)'); lo.addColorStop(1, 'rgba(0,0,0,0)');
     unitGrads.set(r, g = { hi, lo });
   }
-  ctx.save(); ctx.translate(e.x, e.y);
+  const lift = INF_TILT && isInfantry(e) ? INF_SHOULDER * Math.sin(INF_TILT * Math.PI / 180) : 0;   // (on the head and shoulders, up where they're drawn)
+  ctx.save(); ctx.translate(e.x, e.y - lift);
   ctx.fillStyle = g.lo; ctx.beginPath(); ctx.arc(r * 0.45, r * 0.45, r * 0.95, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = g.hi; ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.4, r * 0.75, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
@@ -6111,6 +6112,31 @@ function drawExtractorTruck(e, c, moving, t, fill) {
     for (let k = 0; k < 3; k++) { const x = 22.5 + ((a + k * 2.3) % 6); ctx.beginPath(); ctx.moveTo(x, -3.5 + (x - 22) * 0.55); ctx.lineTo(x + 1.2, 3.5 - (x - 22) * 0.55); ctx.stroke(); }
   }
 }
+// The tilt experiment (v6.17, your idea, trying it out): infantry seen about 10 degrees from straight down, so a little of
+// the body shows below the head. A soldier is about 78 units tall at this scale (1.8 m; shoulders about 20 across), so at
+// 10 degrees the shoulders show about 11 units above the feet. 0 = straight down, as before.
+let INF_TILT = 10;
+const INF_SHOULDER = 62, INF_HIP = 38;
+function drawSoldierBody(e, c, moving, lift) {
+  const k = lift / INF_SHOULDER, x = e.x, y = e.y, hip = y - INF_HIP * k, sh = y - lift;
+  const w = 11 + 8 * Math.abs(Math.sin(e.facing)), hw = w / 2;   // wider seen front-on or from behind than side-on
+  const step = moving ? Math.sin(performance.now() / 90 + e.id) * 2.2 : 0;
+  // legs and boots
+  ctx.fillStyle = '#2a2a24';
+  for (const [lx, d] of [[-hw * 0.5, step], [hw * 0.5, -step]]) {
+    const top = hip - 1, bot = y - Math.max(0, d);
+    ctx.fillRect(x + lx - hw * 0.32, top, hw * 0.64, bot - top);
+    ctx.fillStyle = '#1a1915'; ctx.beginPath(); ctx.ellipse(x + lx, bot, hw * 0.4, 1.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#2a2a24';
+  }
+  // torso: team colour, the side facing us a little in shade, a belt at the hips
+  ctx.fillStyle = c.color; ctx.beginPath();
+  ctx.moveTo(x - hw, sh); ctx.lineTo(x + hw, sh); ctx.lineTo(x + hw * 0.82, hip); ctx.lineTo(x - hw * 0.82, hip); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - hw * 0.82, hip - 1.2, hw * 1.64, 1.4);
+  // arms hanging at the sides
+  ctx.fillStyle = c.dark;
+  ctx.fillRect(x - hw - 1.2, sh, 2.4, (hip - sh) * 0.9); ctx.fillRect(x + hw - 1.2, sh, 2.4, (hip - sh) * 0.9);
+}
 function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; their kit differs
   const c = TEAMS[e.team];
   const hidden = e.team === 0 && hiddenFrom(e, 1);   // your infantry is hidden in a forest
@@ -6123,8 +6149,12 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + 4, 9, 7, 0, 0, Math.PI * 2); ctx.fill();
 
+  // (the tilt experiment, v6.17: seen a few degrees from the south, the body stands up from the feet and the top-down
+  // head and shoulders sit on top of it)
+  const lift = INF_TILT ? INF_SHOULDER * Math.sin(INF_TILT * Math.PI / 180) : 0;
+  if (lift) drawSoldierBody(e, c, moving, lift);
   // drawn from above, facing along +x, then rotated to where they're looking
-  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.facing); ctx.scale(1.15, 1.15);
+  ctx.save(); ctx.translate(e.x, e.y - lift); ctx.rotate(e.facing); ctx.scale(1.15, 1.15);
   // legs (step back and forth while walking)
   const step = moving ? Math.sin(performance.now() / 90 + e.id) * 4 : 0;
   ctx.fillStyle = '#2a2a24';
