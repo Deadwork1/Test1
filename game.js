@@ -6122,18 +6122,43 @@ const infLift = e => { if (!INF_TILT) return 0; const k = Math.sin(INF_TILT * Ma
   return Math.hypot(a * Math.sin(e.facing), b * Math.cos(e.facing)) * Math.cos(INF_TILT * Math.PI / 180) + 14 * k; };   // (the shoulders' lower edge, then the leg below it)
 function drawSoldierBody(e, c, moving, lift) {
   // The head and shoulders hide almost all of the body: only the lower legs and boots peek out below them, pointing the
-  // way the soldier faces, with a short stride when running.
+  // way the soldier faces, with a stride when running. Shins: tapered trousers lit on the sun (north-west) side with a
+  // crease, tucked into the boots with a little bulge; boots: leather with a lit toe cap, a darker heel and a sole that
+  // shows when the foot lifts mid-stride (the knee bends, so that shin looks shorter).
   const x = e.x, y = e.y, f = e.facing, cf = Math.cos(f), sf = Math.sin(f);
   const ph = moving ? Math.sin(performance.now() / 90 + e.id) : 0;
-  ctx.lineCap = 'round';
-  for (const side of [-1, 1]) {
-    const st = side * ph * 2.6;                                   // this leg's stride, forward or back along the heading
-    const hx = x - sf * side * 2.6, hy = y - lift * 0.55;          // the hip, well under the shoulders
-    const fx = x - sf * side * 2.8 + cf * (1.5 + st), fy = y - (moving && side * ph > 0 ? Math.abs(ph) * 1.2 : 0) + sf * (0.8 + st) * 0.35;
-    ctx.strokeStyle = '#4e4a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(fx, fy - 1.2); ctx.stroke();   // trousers
-    ctx.fillStyle = '#1c1a16'; ctx.beginPath(); ctx.ellipse(fx + cf * 0.8, fy - 0.4, 2 + Math.abs(cf) * 0.8, 1.3 + Math.abs(sf) * 0.5, 0, 0, Math.PI * 2); ctx.fill();   // boot, longer along the heading
+  const legs = [-1, 1].map(side => {
+    const st = side * ph, up = moving && st > 0 ? st : 0;          // +: this leg forward and lifting
+    const px = -sf * side * 2.7, py = cf * side * 2.7 * 0.35;        // where the leg sits across the body (squashed by the angle)
+    const fx = x + px + cf * (1.2 + st * 2.8), fy = y + py + sf * (1.2 + st * 2.8) * 0.3 - up * 1.4;
+    const kx = x + px * 0.9 + cf * (0.8 + up * 2), ky = y - lift * 0.5 - up * 0.6;   // the knee, up under the shoulders
+    return { side, fx, fy, kx, ky, up, back: st < 0 };
+  });
+  legs.sort((l1, l2) => l1.fy - l2.fy);   // the leg further back is drawn first
+  for (const L of legs) {
+    const { fx, fy, kx, ky, up } = L, ax = fx - cf * 0.6, ay = fy - 1.6;   // ankle
+    const dx = ax - kx, dy = ay - ky, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    const wk = 1.75, wa = 1.35;                                    // half widths at knee and ankle
+    // shin: trouser cloth, lit side and shaded side
+    ctx.fillStyle = c.dark; ctx.beginPath();
+    ctx.moveTo(kx + nx * wk, ky + ny * wk); ctx.lineTo(ax + nx * wa, ay + ny * wa); ctx.lineTo(ax - nx * wa, ay - ny * wa); ctx.lineTo(kx - nx * wk, ky - ny * wk); ctx.closePath(); ctx.fill();
+    const litSide = nx * -0.7 + ny * -0.7 > 0 ? 1 : -1;            // which edge faces the north-west sun
+    ctx.fillStyle = 'rgba(40,36,26,0.35)'; ctx.fill();   // (the trousers a duller, darker cloth than the jacket)
+    ctx.strokeStyle = 'rgba(255,250,225,0.22)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(kx + nx * wk * litSide * 0.8, ky + ny * wk * litSide * 0.8); ctx.lineTo(ax + nx * wa * litSide * 0.8, ay + ny * wa * litSide * 0.8); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(kx - nx * wk * litSide * 0.8, ky - ny * wk * litSide * 0.8); ctx.lineTo(ax - nx * wa * litSide * 0.8, ay - ny * wa * litSide * 0.8); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(ax, ay); ctx.stroke();   // crease
+    // the trouser tucked in: a little bulge just above the boot
+    ctx.fillStyle = c.dark; ctx.beginPath(); ctx.ellipse(ax, ay + 0.2, wa + 0.45, 0.9, Math.atan2(ny, nx), 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill();
+    // boot: heel, upper, toe cap catching the light, and the sole when the foot lifts
+    const bl = 2.6 + Math.abs(cf) * 0.9, bw = 1.5 + Math.abs(sf) * 0.4, ang = Math.atan2(sf * 0.35, cf);
+    ctx.save(); ctx.translate(fx, fy); ctx.rotate(ang);
+    if (up > 0.25) { ctx.fillStyle = '#6a5f50'; ctx.beginPath(); ctx.ellipse(-0.4, 0.6, bl * 0.95, bw * 0.8, 0, 0, Math.PI * 2); ctx.fill(); }   // sole
+    ctx.fillStyle = '#18140f'; ctx.beginPath(); ctx.ellipse(-bl * 0.35, 0, bw * 0.95, bw, 0, 0, Math.PI * 2); ctx.fill();   // heel
+    ctx.fillStyle = '#2b2219'; ctx.beginPath(); ctx.ellipse(0.2, 0, bl, bw, 0, 0, Math.PI * 2); ctx.fill();                  // upper
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(-bl * 0.9, bw * 0.55, bl * 1.8, 0.5);                                       // welt where it meets the sole
+    ctx.strokeStyle = 'rgba(200,175,140,0.3)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.ellipse(0.2, 0, bl * 0.82, bw * 0.62, 0, -1.25, -0.05); ctx.stroke();   // a faint sheen along the toe, on the sun side
+    ctx.restore();
   }
-  ctx.lineCap = 'butt';
 }
 function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; their kit differs
   const c = TEAMS[e.team];
