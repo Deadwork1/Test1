@@ -5470,7 +5470,8 @@ function aiTurretKind(D, defs, entranceNext = false) {
 // a wider, fainter copy underneath softens the edges.
 const CAST_H = { hq: 34, barracks: 22, refinery: 26, factory: 30, tech: 28, power: 26, radar: 30, reactor: 38, satellite: 34, helipad: 3, medbay: 18, wall: 14, gate: 14, derrick: 30, house: 18, mg: 14, cannon: 16, missile: 16, laser: 20, sam: 16 };
 const CAST_UNIT_H = { soldier: 9, grenadier: 9, engineer: 9, rocket: 9, sniper: 9, civilian: 9, flamer: 9, stalker: 9, buggy: 10, bike: 9, extractor: 16, light: 12, heavy: 15, flametank: 13, mrl: 14, artillery: 13, bulwark: 15, veil: 12, settler: 20 };
-const SHADOW_K = Math.SQRT1_2;   // how far a shadow reaches, down and right, for each unit of height
+const SHADOW_K = Math.SQRT1_2;
+const ROUND_B = { medbay: 0.97, radar: 0.97, satellite: 0.95 };   // buildings that stand round, not square (their light and shadow follow it)   // how far a shadow reaches, down and right, for each unit of height
 function drawCastShadows(ents) {
   const paths = [new Path2D(), new Path2D()], units = new Path2D();   // buildings: [soft outer edge, main shadow]; units
   const square = (P, x, y, hs, o, grow) => {   // a square footprint swept down-right by o: a six-sided shape
@@ -5485,8 +5486,8 @@ function drawCastShadows(ents) {
     if (e.air || (e.boarded && !e.onBoat) || e.hp <= 0) continue;
     if (isBuilding(e)) {
       const hgt = (CAST_H[e.type] || 20) * (e.built === false ? 0.3 + 0.7 * (e.progress || 0) : 1), o = hgt * SHADOW_K, hs = (e.size || STATS[e.type].size) / 2;
-      const roundish = isTurretType(e.type) || e.type === 'sam';
-      for (const [P, grow] of [[paths[0], 3], [paths[1], 0]]) (roundish ? round(P, e.x, e.y, hs * 0.92, o, grow) : square(P, e.x, e.y, hs + 2, o, grow));
+      const roundish = isTurretType(e.type) || e.type === 'sam' || ROUND_B[e.type];
+      for (const [P, grow] of [[paths[0], 3], [paths[1], 0]]) (roundish ? round(P, e.x, e.y, hs * (ROUND_B[e.type] || 0.92), o, grow) : square(P, e.x, e.y, hs + 2, o, grow));
     } else {
       // a unit: one oval, stretched along the shadow's direction (much cheaper than the swept shape, and as good at this size)
       const r = STATS[e.type].r || 9, o = (CAST_UNIT_H[e.type] || 10) * SHADOW_K, cx = e.x + o / 2, cy = e.y + o / 2, a = r * 0.95 + o * 0.5;
@@ -5504,8 +5505,8 @@ const LIGHT_SKIP = { wall: 1, gate: 1, helipad: 1 };
 const lightGrads = new Map();   // one gradient per size, made once, drawn with the building's position as an offset
 function drawBuildingLight(e) {
   if (LIGHT_SKIP[e.type]) return;
-  const size = e.size || STATS[e.type].size, round = isTurretType(e.type) || e.type === 'sam';
-  const hs = round ? size / 2 * 0.95 : size / 2 + 3, key = (round ? 'r' : 's') + hs;
+  const size = e.size || STATS[e.type].size, round = isTurretType(e.type) || e.type === 'sam' || !!ROUND_B[e.type];
+  const hs = round ? size / 2 * (ROUND_B[e.type] || 0.95) : size / 2 + 3, key = (round ? 'r' : 's') + hs;
   let g = lightGrads.get(key);
   if (!g) {
     if (round) { g = ctx.createRadialGradient(-hs * 0.35, -hs * 0.35, hs * 0.1, 0, 0, hs * 1.05); g.addColorStop(0, 'rgba(255,250,225,0.22)'); g.addColorStop(0.55, 'rgba(255,250,225,0)'); g.addColorStop(1, 'rgba(0,0,0,0.3)'); }
@@ -5517,6 +5518,7 @@ function drawBuildingLight(e) {
   ctx.fillRect(-hs, -hs, hs * 2, hs * 2);
   ctx.fillStyle = 'rgba(255,252,235,0.42)'; ctx.fillRect(-hs, -hs, hs * 2, 2); ctx.fillRect(-hs, -hs, 2, hs * 2);          // edges in the sun
   ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(-hs, hs - 3, hs * 2, 3); ctx.fillRect(hs - 3, -hs, 3, hs * 2);            // edges in shade
+  ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(-hs + 2, -hs + 2, hs * 2 - 5, 2.5); ctx.fillRect(-hs + 2, -hs + 4.5, 2.5, hs * 2 - 7.5);   // the roof edge's shade just inside it (v6.17)
   ctx.restore();
 }
 // Units lit by the sun (v6.17, your call: more realistic): a soft highlight on the north-west side of each soldier and
@@ -5578,6 +5580,9 @@ function drawArt(e) {
 // It's worked out in a side canvas from the vehicle's shape and kept, and only made again when the vehicle turns, the
 // zoom changes or every 2 s or so; each frame the vehicle is drawn as before and this laid on top.
 let FINISHED = new Set(['settler', 'extractor', 'buggy', 'bike', 'veil', 'bulwark', 'light', 'heavy', 'artillery', 'flametank', 'mrl']);
+// buildings too (their turrets aside: those turn all the time), once they're built; they keep still, so theirs is made rarely
+const FIN_SKIP_B = new Set(['mg', 'cannon', 'missile', 'laser', 'sam']);
+const finishes = e => FINISHED.has(e.type) || (isBuilding(e) && e.built !== false && !FIN_SKIP_B.has(e.type) && !e.ruin);
 const fin = { a: document.createElement('canvas'), b: document.createElement('canvas'), grime: null, cache: new WeakMap(), first: false };
 fin.ac = fin.a.getContext('2d'); fin.bc = fin.b.getContext('2d');
 // (the old flat drop shadow each vehicle drew first, under itself, is left out: the sun's cast shadow does that job now)
@@ -5597,7 +5602,7 @@ function grimeTile() {
   return t;
 }
 function makeFinish(e, k, n, R, o) {   // the finish for e as it is now, in a canvas n pixels square with e at its middle
-  const { a, b, ac, bc } = fin, r = STATS[e.type].r;
+  const { a, b, ac, bc } = fin, bld = isBuilding(e), r = bld ? halfX(e) : STATS[e.type].r;
   if (a.width < n) { a.width = a.height = b.width = b.height = n; }
   ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, n, n); ac.globalCompositeOperation = 'source-over'; ac.globalAlpha = 1;
   ac.setTransform(k, 0, 0, k, n / 2 - k * e.x, n / 2 - k * e.y);
@@ -5611,9 +5616,11 @@ function makeFinish(e, k, n, R, o) {   // the finish for e as it is now, in a ca
   if (!fin.grime) fin.grime = oc.createPattern(grimeTile(), 'repeat');
   fin.grime.setTransform(new DOMMatrix([0.22, 0, 0, 0.22, (e.id * 37) % 28, (e.id * 53) % 28]));
   oc.fillStyle = fin.grime; oc.fillRect(-R, -R, 2 * R, 2 * R); oc.restore();
-  const g = oc.createLinearGradient(e.x - r, e.y - r, e.x + r, e.y + r);
-  g.addColorStop(0, 'rgba(255,250,225,0.2)'); g.addColorStop(0.45, 'rgba(255,250,225,0)'); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.26)');
-  oc.fillStyle = g; oc.fillRect(e.x - R, e.y - R, 2 * R, 2 * R);
+  if (!bld) {   // (a building has its own light already, drawBuildingLight)
+    const g = oc.createLinearGradient(e.x - r, e.y - r, e.x + r, e.y + r);
+    g.addColorStop(0, 'rgba(255,250,225,0.2)'); g.addColorStop(0.45, 'rgba(255,250,225,0)'); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.26)');
+    oc.fillStyle = g; oc.fillRect(e.x - R, e.y - R, 2 * R, 2 * R);
+  }
   oc.setTransform(1, 0, 0, 1, 0, 0);
   // the rims: the vehicle's outline, less itself moved a little away from (or towards) the sun
   const d = Math.max(1, 1.1 * k);
@@ -5629,14 +5636,15 @@ function makeFinish(e, k, n, R, o) {   // the finish for e as it is now, in a ca
 }
 function drawFinished(e) {
   fin.first = true; try { drawArt(e); } finally { fin.first = false; }   // the vehicle itself, as before
-  const m = ctx.getTransform(), k = Math.hypot(m.a, m.b), R = STATS[e.type].r * 2.6 + 16, n = Math.ceil(2 * R * k) + 2;
+  const bld = isBuilding(e), m = ctx.getTransform(), k = Math.hypot(m.a, m.b), R = bld ? Math.max(halfX(e), halfY(e)) * 1.5 + 20 : STATS[e.type].r * 2.6 + 16;
+  const kk = Math.min(k, 900 / (2 * R)), n = Math.ceil(2 * R * kk) + 2, z = k / kk;   // (made at most 900 pixels across, and stretched if need be)
   const base = `${Math.round((e.facing || 0) * 40)}|${n}`, key = base + '|' + Math.floor(game.time / 2 + (e.id % 7) / 7);
   let f = fin.cache.get(e);
   if (!f || f.key !== key) {
-    if (fin.budget > 0) { fin.budget--; fin.cache.set(e, f = { key, base, c: makeFinish(e, k, n, R, f && f.c) }); }   // (a few a frame at most, so there's no stutter)
-    else if (!f || f.base !== base) { drawUnitLight(e); return; }   // (turned since: the plain light this frame, its finish soon)
+    if (fin.budget > 0) { fin.budget--; fin.cache.set(e, f = { key, base, c: makeFinish(e, kk, n, R, f && f.c) }); }   // (a few a frame at most, so there's no stutter)
+    else if (!f || f.base !== base) { if (!bld) drawUnitLight(e); return; }   // (turned since: the plain light this frame, its finish soon)
   }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(f.c, m.a * e.x + m.e - n / 2, m.d * e.y + m.f - n / 2); ctx.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(f.c, m.a * e.x + m.e - n * z / 2, m.d * e.y + m.f - n * z / 2, n * z, n * z); ctx.restore();
 }
 function draw() {
   const { dpr } = scr, s = scale();
@@ -5662,7 +5670,7 @@ function draw() {
   for (const e of ents) {
     if (e.boarded && !e.onBoat) continue;   // drawn on its boat (troops riding a reinforcement boat are drawn as usual, on its deck)
     if (sel.has(e.id)) drawSelection(e);
-    if (FINISHED.has(e.type)) drawFinished(e); else drawArt(e);
+    if (finishes(e)) drawFinished(e); else drawArt(e);
     if (isBuilding(e) && e.built !== false) drawBuildingLight(e);   // (lit roof, shaded sides, v6.17)
     else if (!e.air && !isBuilding(e) && STATS[e.type].r && !FINISHED.has(e.type)) drawUnitLight(e);   // (lit by the sun, v6.17)
     if (e.ruin && !ruinWorks(e)) drawRuin(e);
@@ -7359,14 +7367,27 @@ function drawQueue(e) {
 }
 
 // shared helpers for buildings (slight 3D: lit roof, darker front wall)
+const blockGrads = new Map();
 function block(x, y, w, h, roof, wall, wallH) {
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 5, y + 6, w, h);
   ctx.fillStyle = wall; ctx.fillRect(x, y + h - wallH, w, wallH);
+  // (v6.17) the wall in shade, darker towards the ground, with a lit top edge where it meets the roof
+  let g = blockGrads.get(wallH); if (!g) { g = ctx.createLinearGradient(0, 0, 0, wallH); g.addColorStop(0, 'rgba(255,250,230,0.1)'); g.addColorStop(1, 'rgba(0,0,0,0.35)'); blockGrads.set(wallH, g); }
+  ctx.save(); ctx.translate(x, y + h - wallH); ctx.fillStyle = g; ctx.fillRect(0, 0, w, wallH); ctx.restore();
   ctx.fillStyle = roof; ctx.fillRect(x, y, w, h - wallH);
+  parapet(x, y, w, h - wallH);
+}
+// A flat roof's parapet (v6.17): a low wall round the edge, its top catching the sun on the north and west, and the shade it
+// casts across the roof just inside them; the far edges show its dark inner face
+function parapet(x, y, w, h, t = 1.6) {
+  ctx.fillStyle = 'rgba(255,252,235,0.35)'; ctx.fillRect(x, y, w, t * 0.6); ctx.fillRect(x, y, t * 0.6, h);                   // top of the wall, in the sun
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x + t, y + t, w - t, t * 1.4); ctx.fillRect(x + t, y + t, t * 1.4, h - t);   // its shade on the roof
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(x + w - t, y + t, t, h - t); ctx.fillRect(x + t, y + h - t, w - t, t);      // the far sides' inner faces
 }
 function emblemPlate(x, y, r, team) {
   ctx.fillStyle = TEAMS[team].dark; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = TEAMS[team].light; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = volume(0, r, x, y, 0.8); ctx.fill();   // (a domed plate, v6.17)
 }
 function flag(x, y, team) {
   ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2;
@@ -8212,8 +8233,7 @@ function drawPower(e) {
     ctx.beginPath(); ctx.moveTo(tx + 2, ty - 2); ctx.lineTo(tx + 4, ty - 6); ctx.lineTo(tx + 6, ty - 3); ctx.lineTo(tx + 10, ty - 7); ctx.stroke();
   }
   // pipes from the towers down into the hall
-  ctx.strokeStyle = '#6a665d'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(x0 + 16, y0 + 22); ctx.lineTo(x0 + 16, y0 + 30); ctx.moveTo(x0 + e.size - 16, y0 + 22); ctx.lineTo(x0 + e.size - 16, y0 + 30); ctx.stroke();
+  for (const px of [x0 + 16, x0 + e.size - 16]) { ctx.save(); ctx.translate(px, y0 + 22); ctx.rotate(Math.PI / 2); gunTube(0, 8, 0, 4, '#767166', Math.PI / 2); ctx.restore(); }
   ctx.fillStyle = '#4a4740'; ctx.fillRect(x0 + 13, y0 + 25, 6, 2); ctx.fillRect(x0 + e.size - 19, y0 + 25, 6, 2);   // pipe joints
   // two cooling towers: shaded rim, dark throat, team band, rising steam
   for (const cx of [x0 + 16, x0 + e.size - 16]) {
