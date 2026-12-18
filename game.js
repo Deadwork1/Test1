@@ -504,7 +504,7 @@ let ORE_FIELDS = [];   // (filled in by buildWorld, below)
 
 // ---------- Canvas, camera ----------
 const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');   // (let, v6.17: vehicles are drawn into a side canvas for their finish, see drawFinished)
 const scr = { w: 0, h: 0, dpr: 1 };
 const cam = { x: START[0].x, y: START[0].y, zoom: 1 };
 const MM = { w: 168, h: 105, x: 0, y: 0 };   // minimap rectangle (screen px)
@@ -5539,6 +5539,105 @@ function drawUnitLight(e) {
   ctx.fillStyle = g.hi; ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.4, r * 0.75, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
+function drawArt(e) {
+  if (e.type === 'hq') drawHQ(e);
+  else if (e.type === 'barracks') drawBarracks(e);
+  else if (e.type === 'refinery') drawRefinery(e);
+  else if (isDefenceType(e.type)) drawDefence(e);
+  else if (e.type === 'power') drawPower(e);
+  else if (e.type === 'radar') drawRadar(e);
+  else if (e.type === 'reactor') drawReactor(e);
+  else if (e.type === 'satellite') drawSatellite(e);
+  else if (e.type === 'medbay') drawMedbay(e);
+  else if (e.type === 'wall') drawWall(e);
+  else if (e.type === 'gate') drawGate(e);
+  else if (e.type === 'settler') drawSettler(e);
+  else if (e.type === 'extractor') drawExtractor(e);
+  else if (e.type === 'buggy') { const st = e.style || factionOf(e.team); if (st === 'legion') drawBuggyLegion(e); else if (st === 'ashen') drawBuggyAshen(e); else drawBuggy(e); }
+  else if (e.type === 'bike') drawBike(e);
+  else if (e.type === 'veil') drawVeil(e);
+  else if (e.type === 'bulwark') drawBulwark(e);
+  else if (e.type === 'grenadier' || e.type === 'engineer' || e.type === 'rocket' || e.type === 'sniper' || e.type === 'civilian' || e.type === 'flamer' || e.type === 'stalker') drawSoldier(e);
+  else if (e.type === 'factory') drawFactory(e);
+  else if (e.type === 'tech') drawTech(e);
+  else if (e.type === 'light') { const st = e.style || factionOf(e.team); if (st === 'legion') drawLightLegion(e); else if (st === 'ashen') drawLightAshen(e); else drawTank(e); }
+  else if (e.type === 'flametank') drawFlameTank(e);
+  else if (e.type === 'mrl') drawRocketLauncher(e);
+  else if (e.type === 'heavy') drawHeavyTank(e);
+  else if (e.type === 'artillery') drawArtillery(e);
+  else if (e.type === 'derrick') drawDerrick(e);
+  else if (e.type === 'house') drawHouse(e);
+  else if (e.type === 'helipad') drawHelipad(e);
+  else if (e.type === 'airlift') drawAirlift(e);
+  else if (e.air) drawHeli(e);
+  else drawSoldier(e);
+}
+
+// The vehicles' finish (v6.17 graphics experiment): worn paint (specks, scratches, dust and dirt streaks), the sun from
+// the north-west across it, a bright rim on its lit edges and a dark one on the far ones, all kept to the vehicle itself.
+// It's worked out in a side canvas from the vehicle's shape and kept, and only made again when the vehicle turns, its
+// turret turns, the zoom changes or every 2 s or so; each frame the vehicle is drawn as before and this laid on top.
+let FINISHED = new Set(['settler', 'extractor', 'buggy', 'bike', 'veil', 'bulwark', 'light', 'heavy', 'artillery', 'flametank', 'mrl']);
+const fin = { a: document.createElement('canvas'), b: document.createElement('canvas'), grime: null, cache: new WeakMap(), first: false };
+fin.ac = fin.a.getContext('2d'); fin.bc = fin.b.getContext('2d');
+// (the old flat drop shadow each vehicle drew first, under itself, is left out: the sun's cast shadow does that job now)
+for (const cx of [ctx, fin.ac]) for (const f of ['fill', 'fillRect']) { const orig = CanvasRenderingContext2D.prototype[f]; cx[f] = function (...a) { if (fin.first) { fin.first = false; if (/^rgba\(0, 0, 0, 0\.3\d*\)$/.test(this.fillStyle)) return; } return orig.apply(this, a); }; }
+function grimeTile() {
+  const t = document.createElement('canvas'); t.width = t.height = 128; const g = t.getContext('2d');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) {   // dust and dirt patches
+    const x = rnd() * 128, y = rnd() * 128, r = 6 + rnd() * 16, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const c = rnd() < 0.6 ? '96,80,52' : '20,18,14'; gr.addColorStop(0, `rgba(${c},${0.06 + rnd() * 0.08})`); gr.addColorStop(1, `rgba(${c},0)`);
+    for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { g.save(); g.translate(ox, oy); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore(); }
+  }
+  for (let i = 0; i < 900; i++) { g.fillStyle = rnd() < 0.55 ? `rgba(0,0,0,${0.03 + rnd() * 0.07})` : `rgba(255,250,230,${0.02 + rnd() * 0.05})`; g.fillRect(rnd() * 128, rnd() * 128, 0.6 + rnd(), 0.6 + rnd()); }   // specks
+  for (let i = 0; i < 30; i++) { const x = rnd() * 128, y = rnd() * 128, l = 6 + rnd() * 18; const gr = g.createLinearGradient(x, y, x - l, y); gr.addColorStop(0, 'rgba(30,26,18,0.12)'); gr.addColorStop(1, 'rgba(30,26,18,0)'); g.fillStyle = gr; g.fillRect(x - l, y, l, 0.8 + rnd()); }   // streaks of dirt washed back
+  g.lineWidth = 0.7;
+  for (let i = 0; i < 40; i++) { const x = rnd() * 128, y = rnd() * 128, a = rnd() * Math.PI, l = 3 + rnd() * 9; g.strokeStyle = `rgba(235,235,225,${0.08 + rnd() * 0.12})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }   // scratches
+  return t;
+}
+function makeFinish(e, k, n, R, o) {   // the finish for e as it is now, in a canvas n pixels square with e at its middle
+  const { a, b, ac, bc } = fin, r = STATS[e.type].r;
+  if (a.width < n) { a.width = a.height = b.width = b.height = n; }
+  ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, n, n); ac.globalCompositeOperation = 'source-over'; ac.globalAlpha = 1;
+  ac.setTransform(k, 0, 0, k, n / 2 - k * e.x, n / 2 - k * e.y);
+  const main = ctx, lx = e.lx, ly = e.ly, tu = e.turret, fx = game.effects.length, rnd = Math.random;
+  ctx = ac; fin.first = true; Math.random = () => 1;   // (drawn only for its shape: no dust puffs, and its "moving" check left as it was)
+  try { drawArt(e); } finally { ctx = main; fin.first = false; Math.random = rnd; e.lx = lx; e.ly = ly; e.turret = tu; game.effects.length = fx; }
+  if (!o || o.width !== n) { o = document.createElement('canvas'); o.width = o.height = n; }
+  const oc = o.getContext('2d'); oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1; oc.clearRect(0, 0, n, n);
+  oc.setTransform(k, 0, 0, k, n / 2 - k * e.x, n / 2 - k * e.y);
+  oc.save(); oc.translate(e.x, e.y); oc.rotate(e.facing || 0);   // the wear goes round with the hull
+  if (!fin.grime) fin.grime = oc.createPattern(grimeTile(), 'repeat');
+  fin.grime.setTransform(new DOMMatrix([0.22, 0, 0, 0.22, (e.id * 37) % 28, (e.id * 53) % 28]));
+  oc.fillStyle = fin.grime; oc.fillRect(-R, -R, 2 * R, 2 * R); oc.restore();
+  const g = oc.createLinearGradient(e.x - r, e.y - r, e.x + r, e.y + r);
+  g.addColorStop(0, 'rgba(255,250,225,0.2)'); g.addColorStop(0.45, 'rgba(255,250,225,0)'); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.26)');
+  oc.fillStyle = g; oc.fillRect(e.x - R, e.y - R, 2 * R, 2 * R);
+  oc.setTransform(1, 0, 0, 1, 0, 0);
+  // the rims: the vehicle's outline, less itself moved a little away from (or towards) the sun
+  const d = Math.max(1, 1.1 * k);
+  for (const [col, sx, al] of [['rgb(255,250,228)', d, 0.42], ['rgb(0,0,0)', -d, 0.5]]) {
+    bc.setTransform(1, 0, 0, 1, 0, 0); bc.globalCompositeOperation = 'source-over'; bc.clearRect(0, 0, n, n);
+    bc.drawImage(a, 0, 0, n, n, 0, 0, n, n);
+    bc.globalCompositeOperation = 'source-in'; bc.fillStyle = col; bc.fillRect(0, 0, n, n);
+    bc.globalCompositeOperation = 'destination-out'; bc.drawImage(a, 0, 0, n, n, sx, sx, n, n);
+    oc.globalAlpha = al; oc.drawImage(b, 0, 0, n, n, 0, 0, n, n);
+  }
+  oc.globalAlpha = 1; oc.globalCompositeOperation = 'destination-in'; oc.drawImage(a, 0, 0, n, n, 0, 0, n, n);   // kept to the vehicle
+  return o;
+}
+function drawFinished(e) {
+  fin.first = true; try { drawArt(e); } finally { fin.first = false; }   // the vehicle itself, as before
+  const m = ctx.getTransform(), k = Math.hypot(m.a, m.b), R = STATS[e.type].r * 2.6 + 16, n = Math.ceil(2 * R * k) + 2;
+  const base = `${Math.round((e.facing || 0) * 20)}|${Math.round((e.turret === undefined ? 0 : e.turret) * 20)}|${n}`, key = base + '|' + Math.floor(game.time / 2 + (e.id % 7) / 7);
+  let f = fin.cache.get(e);
+  if (!f || f.key !== key) {
+    if (fin.budget > 0) { fin.budget--; fin.cache.set(e, f = { key, base, c: makeFinish(e, k, n, R, f && f.c) }); }   // (a few a frame at most, so there's no stutter)
+    else if (!f || f.base !== base) { drawUnitLight(e); return; }   // (turned since: the plain light this frame, its finish soon)
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(f.c, m.a * e.x + m.e - n / 2, m.d * e.y + m.f - n / 2); ctx.restore();
+}
 function draw() {
   const { dpr } = scr, s = scale();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -5555,6 +5654,7 @@ function draw() {
   for (const o of game.ore) if (exploredAt(o.x, o.y)) drawOre(o);
 
   const sel = game.selected;
+  fin.budget = 6;
   const ents = game.ents.filter(canSee).sort((a, b) => (isBuilding(b) - isBuilding(a)) || (!!a.air - !!b.air) || a.y - b.y);   // buildings, then ground units, then aircraft on top
   if (game.landing) drawBoat(game.landing);
   for (const B of game.boats || []) drawBoat(B);   // reinforcements (v5.71)
@@ -5562,39 +5662,9 @@ function draw() {
   for (const e of ents) {
     if (e.boarded && !e.onBoat) continue;   // drawn on its boat (troops riding a reinforcement boat are drawn as usual, on its deck)
     if (sel.has(e.id)) drawSelection(e);
-    if (e.type === 'hq') drawHQ(e);
-    else if (e.type === 'barracks') drawBarracks(e);
-    else if (e.type === 'refinery') drawRefinery(e);
-    else if (isDefenceType(e.type)) drawDefence(e);
-    else if (e.type === 'power') drawPower(e);
-    else if (e.type === 'radar') drawRadar(e);
-    else if (e.type === 'reactor') drawReactor(e);
-    else if (e.type === 'satellite') drawSatellite(e);
-    else if (e.type === 'medbay') drawMedbay(e);
-    else if (e.type === 'wall') drawWall(e);
-    else if (e.type === 'gate') drawGate(e);
-    else if (e.type === 'settler') drawSettler(e);
-    else if (e.type === 'extractor') drawExtractor(e);
-    else if (e.type === 'buggy') { const st = e.style || factionOf(e.team); if (st === 'legion') drawBuggyLegion(e); else if (st === 'ashen') drawBuggyAshen(e); else drawBuggy(e); }
-    else if (e.type === 'bike') drawBike(e);
-    else if (e.type === 'veil') drawVeil(e);
-    else if (e.type === 'bulwark') drawBulwark(e);
-    else if (e.type === 'grenadier' || e.type === 'engineer' || e.type === 'rocket' || e.type === 'sniper' || e.type === 'civilian' || e.type === 'flamer' || e.type === 'stalker') drawSoldier(e);
-    else if (e.type === 'factory') drawFactory(e);
-    else if (e.type === 'tech') drawTech(e);
-    else if (e.type === 'light') { const st = e.style || factionOf(e.team); if (st === 'legion') drawLightLegion(e); else if (st === 'ashen') drawLightAshen(e); else drawTank(e); }
-    else if (e.type === 'flametank') drawFlameTank(e);
-    else if (e.type === 'mrl') drawRocketLauncher(e);
-    else if (e.type === 'heavy') drawHeavyTank(e);
-    else if (e.type === 'artillery') drawArtillery(e);
-    else if (e.type === 'derrick') drawDerrick(e);
-    else if (e.type === 'house') drawHouse(e);
-    else if (e.type === 'helipad') drawHelipad(e);
-    else if (e.type === 'airlift') drawAirlift(e);
-    else if (e.air) drawHeli(e);
-    else drawSoldier(e);
+    if (FINISHED.has(e.type)) drawFinished(e); else drawArt(e);
     if (isBuilding(e) && e.built !== false) drawBuildingLight(e);   // (lit roof, shaded sides, v6.17)
-    else if (!e.air && !isBuilding(e) && STATS[e.type].r) drawUnitLight(e);   // (lit by the sun, v6.17)
+    else if (!e.air && !isBuilding(e) && STATS[e.type].r && !FINISHED.has(e.type)) drawUnitLight(e);   // (lit by the sun, v6.17)
     if (e.ruin && !ruinWorks(e)) drawRuin(e);
     if (e.hp < e.maxHp * DMG_DAMAGED) drawDamageMarks(e);
   }
@@ -6258,10 +6328,18 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
     ctx.beginPath(); ctx.arc(2.8, 5.2, 2, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(10, 5, 1.9, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'stalker') {
-    // a short silenced rifle held low and ready, a fat suppressor on the end (v5.75)
-    ctx.strokeStyle = '#151515'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(13, 3); ctx.stroke();
-    ctx.fillStyle = '#2a2a2a'; ctx.fillRect(12, 1.6, 6, 2.8);   // suppressor
-    ctx.fillStyle = '#c8a07a'; ctx.beginPath(); ctx.arc(2, 4.4, 1.9, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(8, 3.4, 1.9, 0, Math.PI * 2); ctx.fill();
+    // a short suppressed carbine held low and ready (v5.75; redrawn v6.17): a folding wire stock, a matt black receiver
+    // with a short magazine and a small red-dot sight, wrapped in rag strips for the jungle, and a long fat suppressor
+    ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(1, 3.2); ctx.lineTo(-3.5, 3.4); ctx.lineTo(-3.5, 5.6); ctx.lineTo(1, 5.2); ctx.stroke();   // wire stock
+    ctx.fillStyle = '#202122'; ctx.fillRect(1, 2.7, 7.5, 2.9);                                                        // receiver
+    ctx.fillStyle = '#2c2d2e'; ctx.fillRect(4.2, 5.6, 1.9, 2.6);                                                      // short magazine
+    ctx.fillStyle = '#111'; ctx.fillRect(3, 2.9, 2.4, 2); ctx.fillStyle = '#c03a3a'; ctx.fillRect(5.1, 3.7, 0.35, 0.45);   // red dot
+    ctx.fillStyle = '#4a4a30'; ctx.fillRect(8.5, 2.6, 3.6, 3.1);                                                      // handguard, wrapped in rag
+    ctx.strokeStyle = '#33331f'; ctx.lineWidth = 0.5; for (const wx of [9.3, 10.5, 11.6]) { ctx.beginPath(); ctx.moveTo(wx, 2.6); ctx.lineTo(wx - 0.6, 5.7); ctx.stroke(); }
+    ctx.fillStyle = '#262626'; ctx.fillRect(12, 2.5, 7, 3.3);                                                         // suppressor
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(12, 2.5, 7, 0.7); ctx.fillStyle = '#121212'; ctx.fillRect(18.6, 3.4, 0.5, 1.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(1, 2.7, 7.5, 0.5);
+    ctx.fillStyle = '#5a5a40'; ctx.beginPath(); ctx.arc(2.4, 5, 2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(9.8, 5.3, 1.9, 0, Math.PI * 2); ctx.fill();   // gloved hands
     // the knife (v5.76): in its sheath on the left hip, or out in the left hand, thrust forward, mid-stab
     if (e.stabT > 0) { const k = Math.sin(e.stabT / 0.25 * Math.PI) * 5;
       ctx.fillStyle = '#c8a07a'; ctx.beginPath(); ctx.arc(5 + k, -4.5, 1.9, 0, Math.PI * 2); ctx.fill();
@@ -6366,12 +6444,12 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
   }
   if (kind === 'sniper' && e.cooldown > STATS.sniper.cooldown - 0.08) {   // sniper muzzle flash
     ctx.fillStyle = '#fff2b0';
-    ctx.beginPath(); ctx.arc(e.x + Math.cos(e.facing) * 25, e.y + Math.sin(e.facing) * 25, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(e.x + Math.cos(e.facing) * 35, e.y + Math.sin(e.facing) * 35, 3.5, 0, Math.PI * 2); ctx.fill();
   }
   // muzzle flash right after a rifle shot
   if ((kind === 'soldier' || kind === 'civilian') && e.cooldown > STATS[kind].cooldown - 0.07) {
     ctx.fillStyle = '#ffe9a0';
-    ctx.beginPath(); ctx.arc(e.x + Math.cos(e.facing) * 17, e.y + Math.sin(e.facing) * 17, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(e.x + Math.cos(e.facing) * (kind === 'soldier' ? 26 : 17), e.y + Math.sin(e.facing) * (kind === 'soldier' ? 26 : 17), 3, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
