@@ -5519,6 +5519,25 @@ function drawBuildingLight(e) {
   ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(-hs, hs - 3, hs * 2, 3); ctx.fillRect(hs - 3, -hs, 3, hs * 2);            // edges in shade
   ctx.restore();
 }
+// Units lit by the sun (v6.17, your call: more realistic): a soft highlight on the north-west side of each soldier and
+// vehicle and shade on the south-east side. The highlight fades out inside the body, and the shade melts into the unit's
+// own shadow on the ground, so neither shows as a shape of its own. Gradients are made once per size.
+const unitGrads = new Map();
+function drawUnitLight(e) {
+  const r = STATS[e.type].r;
+  let g = unitGrads.get(r);
+  if (!g) {
+    const hi = ctx.createRadialGradient(-r * 0.35, -r * 0.4, 0, -r * 0.35, -r * 0.4, r * 0.75);
+    hi.addColorStop(0, 'rgba(255,252,235,0.34)'); hi.addColorStop(1, 'rgba(255,252,235,0)');
+    const lo = ctx.createRadialGradient(r * 0.45, r * 0.45, 0, r * 0.45, r * 0.45, r * 0.95);
+    lo.addColorStop(0, 'rgba(0,0,0,0.24)'); lo.addColorStop(1, 'rgba(0,0,0,0)');
+    unitGrads.set(r, g = { hi, lo });
+  }
+  ctx.save(); ctx.translate(e.x, e.y);
+  ctx.fillStyle = g.lo; ctx.beginPath(); ctx.arc(r * 0.45, r * 0.45, r * 0.95, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = g.hi; ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.4, r * 0.75, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 function draw() {
   const { dpr } = scr, s = scale();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -5574,6 +5593,7 @@ function draw() {
     else if (e.air) drawHeli(e);
     else drawSoldier(e);
     if (isBuilding(e) && e.built !== false) drawBuildingLight(e);   // (lit roof, shaded sides, v6.17)
+    else if (!e.air && !isBuilding(e) && STATS[e.type].r) drawUnitLight(e);   // (lit by the sun, v6.17)
     if (e.ruin && !ruinWorks(e)) drawRuin(e);
     if (e.hp < e.maxHp * DMG_DAMAGED) drawDamageMarks(e);
   }
