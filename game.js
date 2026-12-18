@@ -1153,12 +1153,14 @@ const bg = document.createElement('canvas');
     b.drawImage(rc, ox, oy);
   }
 
+  const trees = [];   // every tree drawn: x, y, radius (the lighting gives each one a rounded crown, v6.17)
   // forests: one dark mass of ground, then a dense canopy of trees that spills a little over its edge
   const woods = keep(mask([T.FOREST], 20, 0.5));
   paint(mask([T.FOREST], 20, 0.42), 'rgba(0,0,0,0.25)', 6, 8);  // shadow
   paint(woods, '#22401c');
   paint(mask([T.FOREST], 20, 0.35), tc => {
     const tree = (x, y, rad, col) => {
+      trees.push([x, y, rad]);   // (kept for the lighting, v6.17)
       tc.fillStyle = 'rgba(0,0,0,0.3)'; tc.beginPath(); tc.arc(x + 3, y + 4, rad, 0, Math.PI * 2); tc.fill();
       tc.fillStyle = col; tc.beginPath(); tc.arc(x, y, rad, 0, Math.PI * 2); tc.fill();
       tc.fillStyle = 'rgba(150,200,95,0.28)'; tc.beginPath(); tc.arc(x - rad * 0.3, y - rad * 0.35, rad * 0.45, 0, Math.PI * 2); tc.fill();
@@ -1210,6 +1212,104 @@ const bg = document.createElement('canvas');
     for (const off of [-8, 8]) { b.save(); b.translate(off * 0.7, off * 0.7); path(); b.stroke(); b.restore(); }
     b.setLineDash([]);
   }
+  // Light and shade (v6.17, your call: top-down but 3D): the ground gets heights (rocks and cliffs high, tree crowns
+  // rounded, the riverbed low, gentle swells in the grass), lit by a sun in the north-west. Slopes facing it get lighter,
+  // slopes facing away darker, and tall things cast shadows. Worked out once at half size, then laid over the ground.
+  function relief() {
+    const w = W / HS, h = HT / HS, n = w * h;
+    const fc = document.createElement('canvas'); fc.width = w; fc.height = h;
+    const fx = fc.getContext('2d');
+    // soft fields from the tile grid, worked out on a grid 4 cells to a tile, blurred, then stretched to full size
+    const FS = 4, CW = TCOLS * FS, CH = TROWS * FS, cell = TC / FS;
+    const boxBlur = (a, r) => {   // three box blurs in each direction come out close to a soft gaussian blur
+      if (r < 1) return a; const t = new Float32Array(a.length);
+      for (let pass = 0; pass < 3; pass++) {
+        for (let y = 0; y < CH; y++) { let acc = 0; const o = y * CW;
+          for (let x = -r; x <= r; x++) acc += a[o + Math.min(CW - 1, Math.max(0, x))];
+          for (let x = 0; x < CW; x++) { t[o + x] = acc / (2 * r + 1); acc += a[o + Math.min(CW - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
+        for (let x = 0; x < CW; x++) { let acc = 0;
+          for (let y = -r; y <= r; y++) acc += t[Math.min(CH - 1, Math.max(0, y)) * CW + x];
+          for (let y = 0; y < CH; y++) { a[y * CW + x] = acc / (2 * r + 1); acc += t[Math.min(CH - 1, y + r + 1) * CW + x] - t[Math.max(0, y - r) * CW + x]; } }
+      }
+      return a;
+    };
+    const grid = (pick, blur) => {   // on the small grid: 0 out in the open, 1 deep inside
+      const a = new Float32Array(CW * CH);
+      for (let i = 0; i < terrain.length; i++) if (pick(i)) { const c0 = (i % TCOLS) * FS, r0 = Math.floor(i / TCOLS) * FS; for (let r = 0; r < FS; r++) a.fill(1, (r0 + r) * CW + c0, (r0 + r) * CW + c0 + FS); }
+      return boxBlur(a, Math.round(blur / cell / 1.7));
+    };
+    const X0 = new Int32Array(w), FX = new Float32Array(w);
+    for (let x = 0; x < w; x++) { const gx = Math.min(CW - 1.001, Math.max(0, (x + 0.5) * HS / cell - 0.5)); X0[x] = Math.floor(gx); FX[x] = gx - X0[x]; }
+    const up = a => {   // stretch a small grid to full size (smoothly)
+      const f = new Float32Array(n);
+      for (let y = 0; y < h; y++) { const gy = Math.min(CH - 1.001, Math.max(0, (y + 0.5) * HS / cell - 0.5)), y0 = Math.floor(gy), fy = gy - y0, o = y * w, r0 = y0 * CW;
+        for (let x = 0; x < w; x++) { const i = r0 + X0[x], fxx = FX[x], top = a[i] + (a[i + 1] - a[i]) * fxx, bot = a[i + CW] + (a[i + CW + 1] - a[i + CW]) * fxx; f[o + x] = top + (bot - top) * fy; } }
+      return f;
+    };
+    const field = (pick, blur) => up(grid(pick, blur));
+    const noise = size => {   // smooth random bumps, about size apart (-0.5 to 0.5), sampled at full-size pixels
+      const gw = Math.ceil(W / size) + 2, gh = Math.ceil(HT / size) + 2, g = new Float32Array(gw * gh);
+      for (let i = 0; i < g.length; i++) g[i] = rnd() - 0.5;
+      return (x, y) => { const gx = x * HS / size, gy = y * HS / size, x0 = Math.floor(gx), y0 = Math.floor(gy);
+        let fx2 = gx - x0, fy2 = gy - y0; fx2 = fx2 * fx2 * (3 - 2 * fx2); fy2 = fy2 * fy2 * (3 - 2 * fy2);
+        const i = y0 * gw + x0; return (g[i] * (1 - fx2) + g[i + 1] * fx2) * (1 - fy2) + (g[i + gw] * (1 - fx2) + g[i + gw + 1] * fx2) * fy2; };
+    };
+    const hgt = new Float32Array(n);
+    const is = t => i => terrain[i] === t;
+    // the gentle ground: swells in the grass, the craggy rim of a cliff, the riverbed, the forest floor raised a little under
+    // the trees; all soft, so they're added together on the small grid and stretched once
+    { const g = new Float32Array(CW * CH), parts = [[grid(is(T.CLIFF), 6), 12], [grid(i => terrain[i] === T.WATER, 18), -12], [grid(is(T.FOREST), 16), 6]];
+      const nz = (size) => { const gw = Math.ceil(CW * cell / size) + 2, gh = Math.ceil(CH * cell / size) + 2, v = new Float32Array(gw * gh); for (let i = 0; i < v.length; i++) v[i] = rnd() - 0.5; return { gw, v, size }; };
+      const swells = [[nz(260), 14], [nz(90), 5]];
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const i = y * CW + x; let v = 0;
+        for (const [a, k] of parts) v += a[i] * k;
+        for (const [{ gw, v: nv, size }, k] of swells) { const gx = x * cell / size, gy = y * cell / size, x0 = Math.floor(gx), y0 = Math.floor(gy); let fx2 = gx - x0, fy2 = gy - y0; fx2 = fx2 * fx2 * (3 - 2 * fx2); fy2 = fy2 * fy2 * (3 - 2 * fy2); const j = y0 * gw + x0; v += ((nv[j] * (1 - fx2) + nv[j + 1] * fx2) * (1 - fy2) + (nv[j + gw] * (1 - fx2) + nv[j + gw + 1] * fx2) * fy2) * k; }
+        g[i] = v;
+      }
+      hgt.set(up(g)); }
+    const plat = field(i => elev[i] === 1, 10);                // the plateaus: they cast shadows, but their cliff art already shows the drop
+    // rocks: a roof shape, highest along the middle and falling away to the edges, from how far each point is from the edge
+    { const f = field(is(T.ROCK), 10), d = new Float32Array(n), BIG = 1e9;
+      for (let i = 0; i < n; i++) d[i] = f[i] > 0.5 ? BIG : 0;
+      for (let y = 1; y < h; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (d[i]) d[i] = Math.min(d[i], d[i - 1] + 1, d[i - w] + 1, d[i - w - 1] + 1.414, d[i - w + 1] + 1.414); }
+      for (let y = h - 2; y >= 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; if (d[i]) d[i] = Math.min(d[i], d[i + 1] + 1, d[i + w] + 1, d[i + w + 1] + 1.414, d[i + w - 1] + 1.414); }
+      const crag = noise(14);   // small bumps over the rock
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (d[i]) hgt[i] += 44 * Math.sqrt(Math.min(1, d[i] * HS / 34)) + crag(x, y) * 6; } }
+    // each tree a rounded crown (where crowns overlap, the taller one shows)
+    const crown = new Float32Array(n);
+    for (const [x, y, rad] of trees) {
+      const cx = x / HS, cy = y / HS, r = rad * 1.15 / HS, top = 10 + rad * 0.7;
+      for (let py = Math.max(0, Math.floor(cy - r)); py <= Math.min(h - 1, Math.ceil(cy + r)); py++) for (let px = Math.max(0, Math.floor(cx - r)); px <= Math.min(w - 1, Math.ceil(cx + r)); px++) {
+        const q = ((px - cx) ** 2 + (py - cy) ** 2) / (r * r); if (q >= 1) continue;
+        const v = top * Math.sqrt(1 - q), i = py * w + px; if (v > crown[i]) crown[i] = v;
+      }
+    }
+    for (let i = 0; i < n; i++) hgt[i] += crown[i];
+    // light: the sun in the north-west (exactly on the diagonal, so shadows can be swept in one pass), about 45 degrees up
+    const lx = -0.5, ly = -0.5, lz = Math.SQRT1_2, tanUp = 1;
+    // cast shadows: sweep each diagonal from the sun's side, carrying the height of the shadow line as it falls
+    const sh = new Float32Array(n), drop = Math.SQRT2 * HS * tanUp;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, top = x > 0 && y > 0 ? sh[i - w - 1] - drop : -1e9;
+      sh[i] = Math.max(top, hgt[i] + plat[i] * 30);
+    }
+    const out = fx.createImageData(w, h), od = out.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      let v = 128;
+      if (x > 0 && y > 0 && x < w - 1 && y < h - 1) {
+        const gx = (hgt[i + 1] - hgt[i - 1]) / (2 * HS), gy = (hgt[i + w] - hgt[i - w]) / (2 * HS);
+        const lit = (-gx * lx - gy * ly + lz) / Math.hypot(gx, gy, 1) - lz;   // 0 on flat ground
+        const shadow = x > 0 && y > 0 ? Math.min(1, Math.max(0, (sh[i - w - 1] - drop - hgt[i] - plat[i] * 30) / 10)) : 0;
+        v = 128 + Math.max(-0.3, Math.min(0.45, lit)) * 200 - shadow * 32;
+      }
+      od[i * 4] = od[i * 4 + 1] = od[i * 4 + 2] = Math.max(0, Math.min(255, v)); od[i * 4 + 3] = 255;
+    }
+    fx.putImageData(out, 0, 0);
+    b.save(); b.globalCompositeOperation = 'overlay'; b.imageSmoothingEnabled = true; b.drawImage(fc, 0, 0, W, HT); b.restore();
+    free(fc);
+  }
   // the sea along the south edge (v5.57): a sandy beach, surf, shallows going out to deep water, and the river's mouth
   if (SEA > 0) {
     const band = (off, fill) => { b.beginPath(); b.moveTo(0, HT); for (let x = 0; x <= W; x += 8) b.lineTo(x, coastY(x) + off); b.lineTo(W, HT); b.closePath(); b.fillStyle = fill; b.fill(); };
@@ -1245,6 +1345,7 @@ const bg = document.createElement('canvas');
     b.lineCap = 'butt';
   }
   if (terrain.subarray((H / TC) * TCOLS).includes(T.ROCK)) { b.save(); b.beginPath(); b.rect(0, H - 14, W, HT - H + 14); b.clip(); paintRocks(); b.restore(); }   // a random map's base wall, drawn again over the sand
+  const t0 = performance.now(); try { relief(); window.__reliefMs = Math.round(performance.now() - t0); } catch (err) { console.warn('lighting failed, the ground stays flat', err); }
   b.strokeStyle = 'rgba(0,0,0,0.5)'; b.lineWidth = 6; b.strokeRect(3, 3, W - 6, HT - 6);
   for (const m of allMasks) free(m);
   free(tmp);
