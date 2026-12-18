@@ -6193,38 +6193,70 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
   ctx.beginPath(); ctx.ellipse(-0.5, 0, 5.5, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.lineCap = 'round';
   if (kind === 'grenadier') {
-    // bandolier of grenades across the chest
-    ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 1.6;
+    // no gun (v6.17, your call): pouches of grenades across the chest, one grenade in the throwing hand (ridged olive body,
+    // the lever along it and the pin's ring), the other hand free; flung forward when it throws, the hand empty
+    ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(3, 6); ctx.stroke();
-    ctx.fillStyle = '#3d4a2a';
-    for (const [gx, gy] of [[-2.6, -3.6], [-0.6, 0], [1.4, 3.6]]) { ctx.beginPath(); ctx.arc(gx, gy, 1.5, 0, Math.PI * 2); ctx.fill(); }
-    // throwing arm: pulled back, then flung forward when it throws
+    for (const [gx, gy] of [[-2.6, -3.6], [-0.6, 0], [1.4, 3.6]]) { ctx.fillStyle = '#4a5533'; ctx.fillRect(gx - 1.5, gy - 1.3, 3, 2.6); ctx.fillStyle = 'rgba(255,255,230,0.25)'; ctx.fillRect(gx - 1.5, gy - 1.3, 3, 0.6); }
     const fling = e.throwT > 0;
-    ctx.strokeStyle = c.dark; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(fling ? 10 : -3, fling ? 4 : 9); ctx.stroke();
-    ctx.fillStyle = '#e0b48a'; ctx.beginPath(); ctx.arc(fling ? 10.5 : -3.5, fling ? 4 : 9.5, 1.9, 0, Math.PI * 2); ctx.fill();
-    if (!fling) { ctx.fillStyle = '#3d4a2a'; ctx.beginPath(); ctx.arc(-3.5, 9.5, 2.2, 0, Math.PI * 2); ctx.fill(); }   // grenade ready
+    ctx.strokeStyle = c.dark; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(fling ? 10 : 3.5, fling ? 4 : 9.5); ctx.stroke();
+    if (!fling) {
+      const gx = 6, gy = 10.2;
+      ctx.fillStyle = '#5a6a38'; ctx.strokeStyle = '#14170c'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(gx, gy, 3.1, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // the grenade
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.35;
+      for (const k of [-1.5, 0, 1.5]) { ctx.beginPath(); ctx.moveTo(gx + k, gy - 2.3); ctx.lineTo(gx + k, gy + 2.3); ctx.stroke(); }   // its ridges
+      ctx.beginPath(); ctx.moveTo(gx - 2.9, gy); ctx.lineTo(gx + 2.9, gy); ctx.stroke();
+      ctx.fillStyle = 'rgba(235,240,200,0.55)'; ctx.beginPath(); ctx.ellipse(gx - 0.6, gy - 1.1, 1.3, 0.7, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#a9a99a'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(gx + 0.5, gy - 2.5); ctx.lineTo(gx + 3.6, gy - 1.2); ctx.stroke();   // the lever
+      ctx.strokeStyle = '#d6d6cc'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.arc(gx + 3.9, gy - 2.6, 1, 0, Math.PI * 2); ctx.stroke();       // the pin's ring
+      ctx.fillStyle = '#e0b48a'; ctx.beginPath(); ctx.arc(gx - 2.4, gy - 0.2, 1.7, 0, Math.PI * 2); ctx.fill();                                // fingers round it
+    }
+    ctx.fillStyle = '#e0b48a'; ctx.beginPath(); ctx.arc(fling ? 10.5 : 3.5, fling ? 4 : 9.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, -4.5, 1.8, 0, Math.PI * 2); ctx.fill();   // the free hand, forward for balance
+    ctx.lineCap = 'butt';
   } else if (kind === 'rocket') {
-    // launcher tube on the right shoulder, pointing forward (kicks back when it fires)
-    const kick = e.throwT > 0 ? -2.5 : 0;
-    ctx.fillStyle = '#4a5238'; ctx.strokeStyle = '#2b2f20'; ctx.lineWidth = 1;
-    ctx.fillRect(-9 + kick, 2.2, 24, 4.6); ctx.strokeRect(-9 + kick, 2.2, 24, 4.6);
-    ctx.fillStyle = '#2b2f20'; ctx.fillRect(13 + kick, 1.6, 3, 5.8); ctx.fillRect(-10 + kick, 1.6, 2.5, 5.8);   // muzzle and back end
-    if (e.throwT <= 0) { ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(16 + kick, 2.4); ctx.lineTo(19.5 + kick, 4.5); ctx.lineTo(16 + kick, 6.6); ctx.fill(); }   // warhead loaded
+    // a fat launcher tube on the right shoulder (v6.17): flared blast cone at the back, bands, a sight box, a grip, and the
+    // bulbous warhead in the front when loaded; kicks back when it fires
+    const k = e.throwT > 0 ? -2.5 : 0;
+    ctx.fillStyle = '#2a2e24'; ctx.beginPath(); ctx.moveTo(-9 + k, 1.6); ctx.lineTo(-12.5 + k, 0.2); ctx.lineTo(-12.5 + k, 8.8); ctx.lineTo(-9 + k, 7.4); ctx.closePath(); ctx.fill();   // blast cone
+    ctx.fillStyle = '#121410'; ctx.fillRect(-12.6 + k, 1.4, 0.9, 6.2);
+    ctx.fillStyle = '#4e5a3a'; ctx.fillRect(-9 + k, 1.6, 24, 5.8);                                               // the tube
+    ctx.fillStyle = 'rgba(255,255,220,0.22)'; ctx.fillRect(-9 + k, 1.6, 24, 1.3);                               // lit along the top
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-9 + k, 6.2, 24, 1.2);
+    ctx.fillStyle = '#3a4330'; for (const bx of [-1, 8.5, 14]) ctx.fillRect(bx + k, 1.4, 1.1, 6.2);              // bands
+    ctx.fillStyle = '#25291e'; ctx.fillRect(2 + k, -0.4, 4.2, 2.2); ctx.fillStyle = '#7fb6ff'; ctx.fillRect(5.6 + k, 0, 0.7, 1.3);   // sight box
+    ctx.fillStyle = '#1e1e1c'; ctx.fillRect(3.6 + k, 7.4, 1.8, 2.2);                                               // grip
+    if (e.throwT <= 0) {   // the warhead loaded
+      ctx.fillStyle = '#5d6b3f'; ctx.beginPath(); ctx.ellipse(18.2, 4.5, 3.4, 2.7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#717c4c'; ctx.beginPath(); ctx.moveTo(20.8, 2.6); ctx.lineTo(24, 4.5); ctx.lineTo(20.8, 6.4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(16.4, 2, 0.9, 5);
+      ctx.fillStyle = 'rgba(255,255,220,0.3)'; ctx.beginPath(); ctx.ellipse(17.6, 3.3, 1.6, 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = '#e0b48a';
-    ctx.beginPath(); ctx.arc(2, 1.6, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(6.5, 1.8, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.5 + k, 9.4, 1.9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10 + k, 7.8, 1.9, 0, Math.PI * 2); ctx.fill();
     // a spare rocket strapped to the pack
     ctx.fillStyle = '#555c48'; ctx.fillRect(-9.5, -6.5, 7, 2.4); ctx.fillStyle = '#c0392b'; ctx.fillRect(-2.6, -6.5, 1.8, 2.4);
   } else if (kind === 'flamer') {
-    // flame gun held low in both hands, a hose back to the tanks and a pilot light at the nozzle (v5.69)
-    ctx.strokeStyle = '#2b2b25'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.quadraticCurveTo(-2, 8, 4, 4.5); ctx.stroke();   // hose
-    ctx.fillStyle = '#3d3a33'; ctx.fillRect(1, 2.8, 13, 3.4);
-    ctx.fillStyle = '#26241f'; ctx.fillRect(13, 2.4, 3, 4.2);
-    ctx.fillStyle = `rgba(255,170,60,${0.6 + 0.4 * Math.sin(performance.now() / 70 + e.id)})`; ctx.beginPath(); ctx.arc(17, 4.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    // the flame gun (v6.17): a ribbed hose from the tanks on the back to a wide grip, a heat shield, a long thin nozzle
+    // with a flared tip, the igniter under it and a flickering pilot flame
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#1d1d1b'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-7, 1); ctx.bezierCurveTo(-6, 9, -1, 9, 1.5, 5.6); ctx.stroke();   // hose
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.6; ctx.setLineDash([0.4, 1.1]); ctx.stroke(); ctx.setLineDash([]);              // its ribs
+    ctx.fillStyle = '#3b3833'; ctx.beginPath(); ctx.roundRect(0, 2.8, 7, 4.4, 1.3); ctx.fill();                    // grip and body
+    ctx.fillStyle = '#5c584e'; ctx.fillRect(6.8, 1.8, 1.8, 6.4);                                                    // heat shield
+    ctx.fillStyle = '#2b2a27'; ctx.fillRect(8.6, 4.1, 8.6, 1.8);                                                   // nozzle
+    ctx.fillStyle = 'rgba(255,255,230,0.25)'; ctx.fillRect(8.6, 4.1, 8.6, 0.5);
+    ctx.fillStyle = '#8a6d3b'; ctx.beginPath(); ctx.moveTo(16.8, 4.1); ctx.lineTo(18.8, 3.3); ctx.lineTo(18.8, 6.7); ctx.lineTo(16.8, 5.9); ctx.closePath(); ctx.fill();   // flared brass tip
+    ctx.fillStyle = '#6b6352'; ctx.fillRect(11.5, 5.75, 2.8, 1.2);                                                  // igniter
+    const fl = 0.6 + 0.4 * Math.sin(performance.now() / 70 + e.id);
+    ctx.fillStyle = `rgba(255,170,60,${fl})`; ctx.beginPath(); ctx.ellipse(19.7, 5, 1.6, 1.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(120,170,255,${fl * 0.8})`; ctx.beginPath(); ctx.arc(19.1, 5, 0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap = 'butt';
     ctx.fillStyle = '#e0b48a';
-    ctx.beginPath(); ctx.arc(2.5, 2.6, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(9, 2.8, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(2.8, 5.2, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, 5, 1.9, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'stalker') {
     // a short silenced rifle held low and ready, a fat suppressor on the end (v5.75)
     ctx.strokeStyle = '#151515'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(13, 3); ctx.stroke();
@@ -6236,15 +6268,25 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
       ctx.fillStyle = '#3a2a1a'; ctx.fillRect(6 + k, -5.6, 3, 2.2); ctx.fillStyle = '#eef2f5'; ctx.strokeStyle = '#6b7178'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(9 + k, -6.1); ctx.lineTo(18.5 + k, -4.5); ctx.lineTo(9 + k, -2.9); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     else { ctx.fillStyle = '#5a4630'; ctx.fillRect(-7.5, -7.6, 3.4, 2.2); ctx.fillStyle = '#9aa0a6'; ctx.fillRect(-4.3, -7.9, 1.2, 2.8); ctx.fillStyle = '#2b2118'; ctx.fillRect(-3.2, -7.7, 8, 2.4); ctx.fillStyle = '#c9ced3'; ctx.fillRect(4.4, -7.2, 1.2, 1.4); }   // sheathed: handle, guard, sheath
   } else if (kind === 'sniper') {
-    // long rifle with a scope, held well forward
-    ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(-3, 4); ctx.lineTo(21, 2.4); ctx.stroke();
-    ctx.fillStyle = '#5b4630'; ctx.fillRect(-4, 2.6, 6, 3);   // wooden stock
-    ctx.fillStyle = '#111'; ctx.fillRect(4, 0.4, 7, 2.2);       // scope
-    ctx.fillStyle = '#7fb6ff'; ctx.fillRect(10.4, 0.7, 1, 1.6); // lens glint
+    // a long bolt-action rifle (v6.17): wooden stock with a cheek rest, a big scope with a glinting lens, the bolt handle
+    // sticking out to the side, a long thin barrel with a suppressor and the bipod folded under it
+    ctx.fillStyle = '#6b4a2c'; ctx.beginPath(); ctx.moveTo(-6, 2.9); ctx.lineTo(4, 3.3); ctx.lineTo(4, 5.4); ctx.lineTo(-6, 6.2); ctx.closePath(); ctx.fill();   // stock
+    ctx.fillStyle = '#7d5a37'; ctx.fillRect(-4, 3.1, 4.5, 1.1);                                                       // cheek rest
+    ctx.fillStyle = '#1e1a16'; ctx.fillRect(-6.6, 2.9, 0.9, 3.3);                                                     // butt pad
+    ctx.fillStyle = '#2a2c2e'; ctx.fillRect(4, 3.2, 6.5, 2.4);                                                        // receiver
+    ctx.strokeStyle = '#2e2e2e'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(6, 5.4); ctx.lineTo(6.8, 7.4); ctx.stroke();
+    ctx.fillStyle = '#3c3c3c'; ctx.beginPath(); ctx.arc(6.9, 7.6, 0.8, 0, Math.PI * 2); ctx.fill();                   // bolt handle
+    ctx.fillStyle = '#1c1c1c'; ctx.fillRect(10.3, 3.85, 15, 1);                                                       // barrel
+    ctx.fillStyle = '#2b2b2b'; ctx.fillRect(24.5, 3.3, 5, 2.1);                                                       // suppressor
+    ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(12, 5.2); ctx.lineTo(18.5, 5.2); ctx.moveTo(12, 3.4); ctx.lineTo(18.5, 3.4); ctx.stroke();   // bipod legs, folded
+    ctx.fillStyle = '#111'; ctx.fillRect(4, 1.6, 8, 1.8);                                                             // scope
+    ctx.fillRect(10.8, 1.1, 2.2, 2.8); ctx.fillRect(3.2, 1.3, 1.2, 2.4);                                              // front and rear bells
+    ctx.fillStyle = '#2a2a2a'; ctx.fillRect(7.2, 0.6, 1.3, 1.1);                                                      // turret knob
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(4, 1.6, 8, 0.45);
+    ctx.fillStyle = '#9fd0ff'; ctx.fillRect(12.8, 1.4, 0.5, 2.2);                                                     // lens glint
     ctx.fillStyle = '#e0b48a';
-    ctx.beginPath(); ctx.arc(2, 4.6, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(11, 3.2, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(2, 5.4, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(12, 5, 1.9, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'engineer') {
     // toolbox carried at the side; when working, it's set down and the free hand reaches forward
     const work = e.working, wob = work ? Math.sin(performance.now() / 70) * 1.5 : 0;
@@ -6266,12 +6308,21 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
     ctx.beginPath(); ctx.arc(7.5, 3.6, 1.8, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(-1.5, -6.5, 1.7, 0, Math.PI * 2); ctx.fill();
   } else {
-    // rifle held forward, with both hands on it
-    ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(-1, 4); ctx.lineTo(15, 2.5); ctx.stroke();
+    // an assault rifle held forward (v6.17): short stock, a receiver with a small optic, the curved magazine, a vented
+    // handguard, the barrel and a muzzle brake; a sling from the shoulder
+    ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(-3, -5); ctx.quadraticCurveTo(-1, 3, 1, 4.5); ctx.stroke();   // sling
+    ctx.fillStyle = '#26282a'; ctx.beginPath(); ctx.moveTo(-4, 2.6); ctx.lineTo(1.5, 2.9); ctx.lineTo(1.5, 5.6); ctx.lineTo(-4, 6.2); ctx.closePath(); ctx.fill();   // stock
+    ctx.fillStyle = '#34373b'; ctx.fillRect(1.5, 2.4, 8.5, 3.3);                                                      // receiver
+    ctx.fillStyle = '#4a4436'; ctx.beginPath(); ctx.moveTo(4.6, 5.6); ctx.lineTo(7.4, 5.6); ctx.quadraticCurveTo(7.2, 8.2, 5.6, 9.6); ctx.lineTo(3.8, 8.8); ctx.quadraticCurveTo(5.2, 7.6, 4.6, 5.6); ctx.fill();   // curved magazine
+    ctx.fillStyle = '#16171a'; ctx.fillRect(3.8, 2.8, 3.2, 2.4); ctx.fillStyle = '#d04040'; ctx.fillRect(6.6, 3.7, 0.45, 0.6);   // optic, its red dot
+    ctx.fillStyle = '#3f4448'; ctx.fillRect(10, 2.7, 6.5, 2.7);                                                       // handguard
+    ctx.fillStyle = '#1b1c1e'; for (const vx of [10.8, 12.4, 14, 15.6]) ctx.fillRect(vx, 3.2, 0.8, 0.6);                // vents
+    ctx.fillStyle = '#1a1a1a'; ctx.fillRect(16.5, 3.55, 3.6, 1);                                                      // barrel
+    ctx.fillStyle = '#2c2c2c'; ctx.fillRect(19.9, 3, 1.9, 2.1);                                                       // muzzle brake
+    ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(1.5, 2.4, 15, 0.55);                                        // lit along the top
     ctx.fillStyle = '#e0b48a';
-    ctx.beginPath(); ctx.arc(3, 4.6, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(8.5, 2.9, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(2.8, 5.4, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(12.5, 5.2, 1.9, 0, Math.PI * 2); ctx.fill();
   }
   // headgear: engineers wear a yellow hard hat, grenadiers a helmet with a team stripe
   if (kind === 'engineer') {
