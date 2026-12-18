@@ -5497,6 +5497,28 @@ function drawCastShadows(ents) {
   ctx.fillStyle = 'rgba(10,16,6,0.3)'; ctx.fill(paths[1], 'nonzero');
   ctx.fillStyle = 'rgba(10,16,6,0.34)'; ctx.fill(units, 'nonzero');
 }
+// Buildings as solid blocks (v6.17, your call: more realistic): after a building is drawn, the same north-west sun lights
+// it: the roof goes from lit at the top-left to shade at the bottom-right, its top and left edges catch the light and its
+// bottom and right edges fall into shade, like the sides of a block. Round ones (turrets, SAM Sites) get a rounded version.
+const LIGHT_SKIP = { wall: 1, gate: 1, helipad: 1 };
+const lightGrads = new Map();   // one gradient per size, made once, drawn with the building's position as an offset
+function drawBuildingLight(e) {
+  if (LIGHT_SKIP[e.type]) return;
+  const size = e.size || STATS[e.type].size, round = isTurretType(e.type) || e.type === 'sam';
+  const hs = round ? size / 2 * 0.95 : size / 2 + 3, key = (round ? 'r' : 's') + hs;
+  let g = lightGrads.get(key);
+  if (!g) {
+    if (round) { g = ctx.createRadialGradient(-hs * 0.35, -hs * 0.35, hs * 0.1, 0, 0, hs * 1.05); g.addColorStop(0, 'rgba(255,250,225,0.22)'); g.addColorStop(0.55, 'rgba(255,250,225,0)'); g.addColorStop(1, 'rgba(0,0,0,0.3)'); }
+    else { g = ctx.createLinearGradient(-hs, -hs, hs, hs); g.addColorStop(0, 'rgba(255,250,225,0.2)'); g.addColorStop(0.45, 'rgba(255,250,225,0)'); g.addColorStop(1, 'rgba(0,0,0,0.26)'); }
+    lightGrads.set(key, g);
+  }
+  ctx.save(); ctx.translate(e.x, e.y); ctx.fillStyle = g;
+  if (round) { ctx.beginPath(); ctx.arc(0, 0, hs, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
+  ctx.fillRect(-hs, -hs, hs * 2, hs * 2);
+  ctx.fillStyle = 'rgba(255,252,235,0.42)'; ctx.fillRect(-hs, -hs, hs * 2, 2); ctx.fillRect(-hs, -hs, 2, hs * 2);          // edges in the sun
+  ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(-hs, hs - 3, hs * 2, 3); ctx.fillRect(hs - 3, -hs, 3, hs * 2);            // edges in shade
+  ctx.restore();
+}
 function draw() {
   const { dpr } = scr, s = scale();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -5551,6 +5573,7 @@ function draw() {
     else if (e.type === 'airlift') drawAirlift(e);
     else if (e.air) drawHeli(e);
     else drawSoldier(e);
+    if (isBuilding(e) && e.built !== false) drawBuildingLight(e);   // (lit roof, shaded sides, v6.17)
     if (e.ruin && !ruinWorks(e)) drawRuin(e);
     if (e.hp < e.maxHp * DMG_DAMAGED) drawDamageMarks(e);
   }
