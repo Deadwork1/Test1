@@ -976,14 +976,63 @@ const bg = document.createElement('canvas');
   b.fillStyle = '#4a6b35'; b.fillRect(0, 0, W, HT);
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 2600 * (W * HT) / (2400 * 1500); i++) {
-    b.fillStyle = rnd() < 0.5 ? 'rgba(30,50,20,0.18)' : 'rgba(120,150,80,0.15)';
-    b.beginPath(); b.arc(rnd() * W, rnd() * HT, 6 + rnd() * 30, 0, Math.PI * 2); b.fill();
-  }
-  // a few rocky / dry patches for variety
-  for (let i = 0; i < 14 * (W * HT) / (2400 * 1500); i++) {
-    b.fillStyle = 'rgba(110,95,60,0.25)';
-    b.beginPath(); b.ellipse(rnd() * W, rnd() * HT, 60 + rnd() * 120, 30 + rnd() * 60, rnd() * 3, 0, Math.PI * 2); b.fill();
+  let grassFill = null;   // paints the natural grass onto another layer (the plateau tops use it too)
+  try { paintGrass(); } catch (err) { console.warn('grass art failed, using the plain one', err); }
+  // Natural ground (v6.17, your call: more realistic): broad patches of lush and drier grass blending into each other,
+  // worn earth in places, fine grass texture over it all, and a scattering of small stones and wild flowers.
+  function paintGrass() {
+    const noise = size => {   // smooth random values about size apart, 0 to 1
+      const gw = Math.ceil(W / size) + 2, g = new Float32Array(gw * (Math.ceil(HT / size) + 2));
+      for (let i = 0; i < g.length; i++) g[i] = rnd();
+      return (x, y) => { const gx = x / size, gy = y / size, x0 = Math.floor(gx), y0 = Math.floor(gy);
+        let fx = gx - x0, fy = gy - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        const i = y0 * gw + x0; return (g[i] * (1 - fx) + g[i + 1] * fx) * (1 - fy) + (g[i + gw] * (1 - fx) + g[i + gw + 1] * fx) * fy; };
+    };
+    // colour: worked out every 8 units and smoothly stretched
+    const CS = 8, cw = Math.ceil(W / CS), ch = Math.ceil(HT / CS), cc = document.createElement('canvas'); cc.width = cw; cc.height = ch;
+    const cx = cc.getContext('2d'), img = cx.createImageData(cw, ch), d = img.data;
+    const lush = noise(420), patch = noise(150), fine = noise(45), dry = noise(300), dirt = noise(110);
+    const mix = (a, b2, t) => a + (b2 - a) * t;
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const wx = x * CS, wy = y * CS, i = (y * cw + x) * 4;
+      const l = lush(wx, wy) * 0.6 + patch(wx, wy) * 0.3 + fine(wx, wy) * 0.1;   // 0 dark and lush .. 1 light
+      let r = mix(52, 96, l), g = mix(82, 124, l), bl = mix(36, 58, l);
+      const dr = Math.max(0, Math.min(1, (dry(wx, wy) - 0.55) / 0.25));          // sun-dried, yellowing grass
+      r = mix(r, 128, dr * 0.55); g = mix(g, 128, dr * 0.45); bl = mix(bl, 70, dr * 0.5);
+      const de = Math.max(0, Math.min(1, (dirt(wx, wy) * 0.7 + dry(wx, wy) * 0.3 - 0.68) / 0.08));   // bare, worn earth
+      r = mix(r, 122, de * 0.8); g = mix(g, 104, de * 0.8); bl = mix(bl, 70, de * 0.8);
+      d[i] = r; d[i + 1] = g; d[i + 2] = bl; d[i + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0);
+    // fine texture: a tile of short grass blades and grit, laid twice at different turns so it doesn't visibly repeat
+    const TS = 192, tile = document.createElement('canvas'); tile.width = tile.height = TS;
+    const t = tile.getContext('2d'); t.lineCap = 'round';
+    const wrap = fn => { for (const ox of [-TS, 0, TS]) for (const oy of [-TS, 0, TS]) fn(ox, oy); };
+    for (let k = 0; k < 2600; k++) {
+      const x = rnd() * TS, y = rnd() * TS, len = 2 + rnd() * 4, a = -Math.PI / 2 + (rnd() - 0.5) * 1.1, light = rnd() < 0.5;
+      t.strokeStyle = light ? `rgba(170,200,110,${0.18 + rnd() * 0.2})` : `rgba(20,40,12,${0.18 + rnd() * 0.22})`; t.lineWidth = 0.7 + rnd() * 0.8;
+      wrap((ox, oy) => { t.beginPath(); t.moveTo(x + ox, y + oy); t.lineTo(x + ox + Math.cos(a) * len, y + oy + Math.sin(a) * len); t.stroke(); });
+    }
+    for (let k = 0; k < 500; k++) { const x = rnd() * TS, y = rnd() * TS, r = 0.4 + rnd() * 0.9; t.fillStyle = rnd() < 0.5 ? 'rgba(60,50,30,0.3)' : 'rgba(200,200,150,0.18)'; wrap((ox, oy) => { t.beginPath(); t.arc(x + ox, y + oy, r, 0, Math.PI * 2); t.fill(); }); }
+    grassFill = c => {
+      c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cc, 0, 0, W, HT);
+      c.fillStyle = c.createPattern(tile, 'repeat'); c.globalAlpha = 0.85; c.fillRect(0, 0, W, HT);
+      c.translate(W / 2, HT / 2); c.rotate(1.3); c.scale(1.37, 1.37); c.globalAlpha = 0.45; c.fillRect(-W * 2, -HT * 2, W * 4, HT * 4); c.restore();
+    };
+    grassFill(b);
+    // small stones and wild flowers, here and there
+    const area = (W * HT) / (2400 * 1500);
+    for (let k = 0; k < 900 * area; k++) {
+      const x = rnd() * W, y = rnd() * HT, r = 1.2 + rnd() * 2.2;
+      b.fillStyle = 'rgba(0,0,0,0.25)'; b.beginPath(); b.ellipse(x + 0.8, y + 1, r, r * 0.75, 0, 0, Math.PI * 2); b.fill();
+      b.fillStyle = ['#8b8578', '#9c968a', '#74705f', '#a89f8c'][Math.floor(rnd() * 4)]; b.beginPath(); b.ellipse(x, y, r, r * 0.75, rnd() * 3, 0, Math.PI * 2); b.fill();
+      b.fillStyle = 'rgba(255,255,240,0.25)'; b.beginPath(); b.arc(x - r * 0.3, y - r * 0.3, r * 0.4, 0, Math.PI * 2); b.fill();
+    }
+    for (let k = 0; k < 160 * area; k++) {   // flowers grow in little clusters
+      const x0 = rnd() * W, y0 = rnd() * HT, col = ['#f2e6a0', '#ffffff', '#e8b4d8', '#c9d4ff', '#ffd27a'][Math.floor(rnd() * 5)];
+      for (let j = 0, m = 4 + rnd() * 8; j < m; j++) { const x = x0 + (rnd() - 0.5) * 30, y = y0 + (rnd() - 0.5) * 22; b.fillStyle = col; b.globalAlpha = 0.75; b.beginPath(); b.arc(x, y, 0.9 + rnd() * 0.7, 0, Math.PI * 2); b.fill(); }
+      b.globalAlpha = 1;
+    }
   }
   const each = (type, fn) => {
     for (let r = 0; r < TROWS; r++) for (let c = 0; c < TCOLS; c++)
@@ -1085,7 +1134,7 @@ const bg = document.createElement('canvas');
   };
   for (let k = 22; k > 0; k -= 6) paint(face, crag, 0, k);                                       // cliff face, seen from the south (several layers = height)
   paint(face, tc => { tc.fillStyle = 'rgba(0,0,0,0.3)'; tc.fillRect(0, 0, W, HT); }, 0, 22);
-  paint(top, speckle('#577a3c', ['#5f8442', '#4e6f35', '#668a48'], 1500, 6, 26));              // the raised top
+  paint(top, grassFill ? c => { grassFill(c); c.fillStyle = 'rgba(255,250,210,0.07)'; c.fillRect(0, 0, W, HT); } : speckle('#577a3c', ['#5f8442', '#4e6f35', '#668a48'], 1500, 6, 26));   // the raised top (the same grass, catching a little more sun, v6.17)
   paint(mask([T.CLIFF], 8, 0.5), crag);                                                        // rough rim
   paint(mask([T.CLIFF], 8, 0.62), tc => { tc.fillStyle = 'rgba(190,175,150,0.35)'; tc.fillRect(0, 0, W, HT); }, -2, -3);   // sunlit lip
   // ramps: a sloping dirt track cut into the cliff, lit at the top and in shade at the bottom, with rocky
