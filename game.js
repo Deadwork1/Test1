@@ -6071,13 +6071,11 @@ function drawTruck(team, facing) {   // drawn at the current origin
   const c = TEAMS[team];
   ctx.save(); ctx.rotate(facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-23, -14, 52, 34);                              // shadow
-  for (const wx of [-18, -6, 15]) for (const sg of [-1, 1]) {                                      // tyres
-    ctx.fillStyle = '#1e1e1c'; ctx.beginPath(); ctx.roundRect(wx - 5, sg * 16 - 3.5, 10, 7, 2.5); ctx.fill();
-    ctx.fillStyle = '#5a5a52'; ctx.fillRect(wx - 1, sg * 16 - 1, 2, 2);
-  }
+  for (const wx of [-18, -6, 15]) for (const sg of [-1, 1]) tyre(wx, sg * 16, 10, 7);            // tyres
   ctx.fillStyle = '#34342f'; ctx.fillRect(-25, -12, 50, 24);                                      // chassis
   // the folded HQ: a concrete-grey module with your colour along its edges
   ctx.fillStyle = '#a3a39a'; ctx.beginPath(); ctx.roundRect(-25, -15, 34, 30, 3); ctx.fill();
+  ctx.fillStyle = volume(facing, 18, -8); ctx.fill();
   ctx.fillStyle = c.color; ctx.fillRect(-25, -15, 34, 3); ctx.fillRect(-25, 12, 34, 3);
   ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1;
   for (let x = -17; x <= 1; x += 6) { ctx.beginPath(); ctx.moveTo(x, -12); ctx.lineTo(x, 12); ctx.stroke(); }   // folding panel seams
@@ -6096,8 +6094,8 @@ function drawTruck(team, facing) {   // drawn at the current origin
   // cab
   ctx.fillStyle = c.dark; ctx.beginPath(); ctx.roundRect(9, -13, 18, 26, 4); ctx.fill();
   ctx.fillStyle = c.color; ctx.beginPath(); ctx.roundRect(10, -12, 15, 24, 4); ctx.fill();
-  ctx.fillStyle = '#bfe3ff'; ctx.beginPath(); ctx.roundRect(19, -9, 5, 18, 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(20, -8, 1.5, 6);
+  ctx.fillStyle = volume(facing, 12, 17); ctx.fill();
+  glass(19, -9, 5, 18, 2);
   ctx.fillStyle = '#2a2a2a'; ctx.fillRect(12, -4, 4, 8);                                           // roof hatch
   ctx.fillStyle = '#ffe9a0'; ctx.fillRect(25.5, -11, 1.6, 3.5); ctx.fillRect(25.5, 7.5, 1.6, 3.5);   // headlights
   ctx.restore();
@@ -6154,13 +6152,11 @@ function drawBeacon(x, y, t, on) {   // amber roof light, flashing while it work
 // The mining truck — six fat tyres, a ribbed tipper body that heaps up with ore, a rounded cab and a drill on the front
 function drawExtractorTruck(e, c, moving, t, fill) {
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-15, -10, 36, 24);
-  for (const wx of [-13, -4, 11]) for (const s of [-1, 1]) {   // tyres with a hub
-    ctx.fillStyle = '#1e1e1c'; ctx.beginPath(); ctx.roundRect(wx - 3.5, s * 11 - 3, 8, 6, 2); ctx.fill();
-    ctx.fillStyle = '#55554e'; ctx.fillRect(wx - 0.5, s * 11 - 1, 2, 2);
-  }
+  { const spin = moving ? (performance.now() / 35) % 1.6 : 0; for (const wx of [-13, -4, 11]) for (const s of [-1, 1]) tyre(wx + 0.5, s * 11, 8, 6, spin); }   // tyres
   ctx.fillStyle = '#3a3a35'; ctx.fillRect(-16, -8, 34, 16);                                   // chassis
   // tipper body: ribbed sides, hazard stripes on the tail
   ctx.fillStyle = '#c4952c'; ctx.beginPath(); ctx.moveTo(-17, -10); ctx.lineTo(4, -10); ctx.lineTo(6, -8); ctx.lineTo(6, 8); ctx.lineTo(4, 10); ctx.lineTo(-17, 10); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = volume(e.facing, 14, -5); ctx.fill();
   ctx.fillStyle = '#5a4416'; ctx.fillRect(-15, -8, 19, 16);                                   // the tub
   drawOreHeap(-15, -8, 19, 16, fill, 22);
   ctx.strokeStyle = '#8f6b1c'; ctx.lineWidth = 1;
@@ -6169,8 +6165,8 @@ function drawExtractorTruck(e, c, moving, t, fill) {
   // cab, in team colour, with a windscreen, a roof light and an exhaust stack
   ctx.fillStyle = c.dark; ctx.beginPath(); ctx.roundRect(6, -9, 13, 18, 3); ctx.fill();
   ctx.fillStyle = c.color; ctx.beginPath(); ctx.roundRect(7, -8, 11, 16, 3); ctx.fill();
-  ctx.fillStyle = '#bfe3ff'; ctx.beginPath(); ctx.roundRect(13.5, -6, 3.5, 12, 1.5); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(14.3, -5, 1, 4);
+  ctx.fillStyle = volume(e.facing, 9, 12.5); ctx.fill();
+  glass(13.5, -6, 3.5, 12, 1.5);
   ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(8.5, -6.5, 1.6, 0, Math.PI * 2); ctx.fill();   // exhaust
   drawBeacon(10, 0, t, moving || e.mining || (e.order && e.order.phase === 'unloading'));
   ctx.fillStyle = '#ffe9a0'; ctx.fillRect(18.5, -7, 1.2, 2.5); ctx.fillRect(18.5, 4.5, 1.2, 2.5);   // headlights
@@ -6517,10 +6513,7 @@ function drawArtillery(e) {
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-L + 3, -Wd + 3, L * 2, Wd * 2);
   // six chunky wheels
   const spin = moving ? (performance.now() / 60) % 3 : 0;
-  for (const wx of [-13, -1, 11]) for (const wy of [-Wd, Wd - 4.5]) {
-    ctx.fillStyle = '#1c1c19'; ctx.fillRect(wx - 4.5, wy, 9, 4.5);
-    ctx.fillStyle = '#3a3a33'; ctx.fillRect(wx - 4.5 + spin, wy + 0.8, 1.2, 3); ctx.fillRect(wx - 1 + spin, wy + 0.8, 1.2, 3);
-  }
+  for (const wx of [-13, -1, 11]) for (const wy of [-Wd, Wd - 4.5]) tyre(wx, wy + 2.25, 9, 4.5, spin);
   // stabiliser spades at the back
   ctx.strokeStyle = '#2b2b25'; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.moveTo(-L + 2, -3.5); ctx.lineTo(-L - 6, -6); ctx.moveTo(-L + 2, 3.5); ctx.lineTo(-L - 6, 6); ctx.stroke();
@@ -6528,8 +6521,10 @@ function drawArtillery(e) {
   // long, narrow carriage: cab at the front, open gun deck behind it
   ctx.fillStyle = c.dark; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.moveTo(-L + 1, -Wd + 3); ctx.lineTo(L - 3, -Wd + 3); ctx.lineTo(L, -Wd + 5); ctx.lineTo(L, Wd - 5); ctx.lineTo(L - 3, Wd - 3); ctx.lineTo(-L + 1, Wd - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = c.color; ctx.fillRect(L - 11, -Wd + 4, 9, Wd * 2 - 8);                // cab roof
-  ctx.fillStyle = 'rgba(160,210,255,0.55)'; ctx.fillRect(L - 3.5, -3, 1.8, 6);           // windscreen
+  ctx.fillStyle = volume(e.facing, 16, 0, 0, 0.8); ctx.fill();
+  ctx.fillStyle = c.color; ctx.beginPath(); ctx.roundRect(L - 11, -Wd + 4, 9, Wd * 2 - 8, 1.5); ctx.fill();   // cab roof
+  ctx.fillStyle = volume(e.facing, 5, L - 6.5, 0); ctx.fill();
+  glass(L - 3.6, -3, 2, 6, 0.6);                                                         // windscreen
   ctx.fillStyle = '#5c5a4c'; ctx.fillRect(-L + 3, -Wd + 4, L * 2 - 16, Wd * 2 - 8);    // steel gun deck
   ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1;
   for (let k = -L + 6; k < L - 13; k += 4) { ctx.beginPath(); ctx.moveTo(k, -Wd + 4); ctx.lineTo(k, Wd - 4); ctx.stroke(); }   // deck plates
@@ -6540,13 +6535,15 @@ function drawArtillery(e) {
   ctx.rotate(e.turret);
   const recoil = e.cooldown > STATS.artillery.cooldown - 0.25 ? -5 : 0;
   ctx.fillStyle = '#2a2a24'; ctx.beginPath(); ctx.arc(-4, 0, 5, 0, Math.PI * 2); ctx.fill();   // turntable
-  ctx.strokeStyle = '#1b1b17'; ctx.lineWidth = 3.2;
-  ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(40 + recoil, 0); ctx.stroke();
-  ctx.strokeStyle = '#34342c'; ctx.lineWidth = 4.5;
-  ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(4 + recoil * 0.5, 0); ctx.stroke();               // recoil cylinder
-  ctx.fillStyle = '#1b1b17'; ctx.fillRect(38 + recoil, -3, 6, 6);                             // muzzle brake
+  ctx.fillStyle = volume(e.turret, 5, -4); ctx.fill();
+  gunTube(-6, 40 + recoil, 0, 3.2, '#33332b', e.turret);                                      // the long barrel
+  gunTube(-8, 4 + recoil * 0.5, 0, 4.5, '#3e3e35', e.turret);                                 // recoil cylinder
+  gunTube(20 + recoil, 23 + recoil, 0, 4, '#2b2b24', e.turret);                               // fume extractor
+  gunTube(38 + recoil, 44 + recoil, 0, 6, '#24241f', e.turret);                               // muzzle brake
+  ctx.fillStyle = '#0b0b09'; for (const bx of [39.5, 41.5]) ctx.fillRect(bx + recoil, -3, 0.7, 6);
   ctx.fillStyle = c.color; ctx.strokeStyle = c.dark; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(2, -6.5); ctx.lineTo(5.5, -5); ctx.lineTo(5.5, 5); ctx.lineTo(2, 6.5); ctx.lineTo(0, 5); ctx.lineTo(0, -5); ctx.closePath(); ctx.fill(); ctx.stroke();   // gun shield
+  ctx.fillStyle = volume(e.turret, 6, 2.5); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(3, -4.5, 1.5, 9);
   if (recoil) { ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(47, 0, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(46, 0, 3, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
@@ -6566,12 +6563,15 @@ function drawRocketLauncher(e) {
   ctx.save(); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-L + 3, -Wd + 3, L * 2, Wd * 2);
   const spin = moving ? (performance.now() / 60) % 3 : 0;
-  for (const wx of [-12, -1, 10]) for (const wy of [-Wd, Wd - 4.5]) { ctx.fillStyle = '#1c1c19'; ctx.fillRect(wx - 4.5, wy, 9, 4.5); ctx.fillStyle = '#3a3a33'; ctx.fillRect(wx - 4 + spin, wy + 0.8, 1.2, 3); }
+  for (const wx of [-12, -1, 10]) for (const wy of [-Wd, Wd - 4.5]) tyre(wx, wy + 2.25, 9, 4.5, spin);
   ctx.fillStyle = c.dark; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(-L, -Wd + 3); ctx.lineTo(L - 3, -Wd + 3); ctx.lineTo(L, -Wd + 6); ctx.lineTo(L, Wd - 6); ctx.lineTo(L - 3, Wd - 3); ctx.lineTo(-L, Wd - 3); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = c.color; ctx.fillRect(L - 10, -Wd + 4, 8, Wd * 2 - 8);                  // cab
-  ctx.fillStyle = 'rgba(160,210,255,0.55)'; ctx.fillRect(L - 3, -3, 1.8, 6);                // windscreen
+  ctx.fillStyle = volume(e.facing, 16, 0, 0, 0.8); ctx.fill();
+  ctx.fillStyle = c.color; ctx.beginPath(); ctx.roundRect(L - 10, -Wd + 4, 8, Wd * 2 - 8, 1.5); ctx.fill();   // cab
+  ctx.fillStyle = volume(e.facing, 5, L - 6); ctx.fill();
+  glass(L - 3.2, -3, 2, 6, 0.6);                                                           // windscreen
   ctx.fillStyle = '#4e4c42'; ctx.fillRect(-L + 2, -Wd + 4, L * 2 - 14, Wd * 2 - 8);       // flatbed
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 0.5; for (let k = -L + 5; k < L - 12; k += 3.5) { ctx.beginPath(); ctx.moveTo(k, -Wd + 4); ctx.lineTo(k, Wd - 4); ctx.stroke(); }   // its planks
   ctx.restore();
   // the launcher (v5.72): a turntable carrying two long launch rails side by side, a big missile on each; they fire as a pair,
   // and each rail is loaded again a moment before the next pair (a missile slides forward onto it)
@@ -6579,15 +6579,17 @@ function drawRocketLauncher(e) {
   ctx.rotate(e.turret);
   const reload = Math.max(0, Math.min(1, 1 - e.cooldown / s.cooldown)), slide = e.cooldown <= 0.05 ? 1 : Math.max(0, (reload - 0.35) / 0.65);
   ctx.fillStyle = '#2a2a24'; ctx.beginPath(); ctx.arc(-5, 0, 6, 0, Math.PI * 2); ctx.fill();          // turntable
+  ctx.fillStyle = volume(e.turret, 6, -5); ctx.fill();
   ctx.fillStyle = '#5b5e52'; ctx.strokeStyle = '#2b2b25'; ctx.lineWidth = 1.1; ctx.fillRect(-11, -8, 10, 16); ctx.strokeRect(-11, -8, 10, 16);   // the mount
+  ctx.fillStyle = volume(e.turret, 8, -6); ctx.fillRect(-11, -8, 10, 16);
   ctx.fillStyle = c.color; ctx.fillRect(-11, -8, 10, 2.2);
   for (const sy of [-4, 4]) {
-    ctx.fillStyle = '#33352e'; ctx.fillRect(-13, sy - 2.4, 26, 4.8);                                   // the rail
+    gunTube(-13, 13, sy, 4.8, '#3a3c34', e.turret);                                                    // the rail
     ctx.fillStyle = '#6b6e62'; ctx.fillRect(-13, sy - 0.6, 26, 1.2);
     if (slide > 0) {                                                                                   // its missile, sliding up the rail as it's loaded
       const mx = -14 + slide * 4;
       ctx.fillStyle = '#4a4d44'; ctx.beginPath(); ctx.moveTo(mx, sy - 1.8); ctx.lineTo(mx - 2.5, sy - 3.6); ctx.lineTo(mx + 3, sy - 1.8); ctx.moveTo(mx, sy + 1.8); ctx.lineTo(mx - 2.5, sy + 3.6); ctx.lineTo(mx + 3, sy + 1.8); ctx.fill();   // fins
-      ctx.fillStyle = '#eceae2'; ctx.fillRect(mx, sy - 1.8, 20, 3.6);                                   // body
+      gunTube(mx, mx + 20, sy, 3.6, '#eceae2', e.turret);                                              // body
       ctx.fillStyle = '#4a4d44'; ctx.fillRect(mx + 9, sy - 1.8, 1.2, 3.6);
       ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(mx + 20, sy - 1.8); ctx.lineTo(mx + 24, sy); ctx.lineTo(mx + 20, sy + 1.8); ctx.closePath(); ctx.fill();   // red nose
     }
@@ -6605,9 +6607,11 @@ function drawBulwark(e) {
   ctx.save(); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-L + 3, -Wd + 4, L * 2, Wd * 2);
   const spin = moving ? (performance.now() / 50) % 3 : 0;                                    // six big wheels
-  for (const wx of [-13, -1, 11]) for (const sy of [-Wd - 1, Wd - 4]) { ctx.fillStyle = '#1c1e22'; ctx.beginPath(); ctx.roundRect(wx - 4.5, sy, 9, 5, 2); ctx.fill(); ctx.fillStyle = '#3c4048'; ctx.fillRect(wx - 3 + spin, sy + 1, 1.2, 3); }
+  for (const wx of [-13, -1, 11]) for (const sy of [-Wd - 1, Wd - 4]) tyre(wx, sy + 2.5, 9, 5, spin);
   ctx.fillStyle = c.light; ctx.strokeStyle = c.dark; ctx.lineWidth = 1.3;                    // hull with a sloped nose
   ctx.beginPath(); ctx.moveTo(-L, -Wd + 2); ctx.lineTo(L - 7, -Wd + 2); ctx.lineTo(L, -4); ctx.lineTo(L, 4); ctx.lineTo(L - 7, Wd - 2); ctx.lineTo(-L, Wd - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 18, 0, 0, 0.8); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(L - 7, -Wd + 2); ctx.lineTo(L - 9, -3); ctx.lineTo(L - 9, 3); ctx.lineTo(L - 7, Wd - 2); ctx.stroke();   // where the nose slopes
   ctx.fillStyle = c.color; ctx.fillRect(-L + 2, -Wd + 2, L * 2 - 9, 3); ctx.fillRect(-L + 2, Wd - 5, L * 2 - 9, 3);   // side panels
   ctx.fillStyle = 'rgba(120,180,230,0.8)'; for (const vx of [-10, -3, 4]) { ctx.fillRect(vx, -Wd + 2.5, 3, 1.5); ctx.fillRect(vx, Wd - 4, 3, 1.5); }   // vision blocks
   ctx.fillStyle = c.dark; ctx.fillRect(-L, -6, 3, 12);                                     // rear ramp door
@@ -6618,8 +6622,9 @@ function drawBulwark(e) {
   ctx.translate(Math.cos(e.facing) * 8, Math.sin(e.facing) * 8);                          // the gun turret, up front
   if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
-  ctx.fillStyle = '#2a2d33'; ctx.fillRect(2, -1, 12, 2);                                   // light machine gun
+  gunTube(2, 14, 0, 2, '#33363d', e.turret);                                                // light machine gun
   ctx.fillStyle = c.light; ctx.strokeStyle = c.dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.turret, 4.2); ctx.fill();
   ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, Math.PI * 2); ctx.fill();
   if (e.cooldown > STATS.bulwark.cooldown - 0.06) { ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(16, 0, 2.6, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
@@ -6637,17 +6642,16 @@ function drawVeil(e) {
   ctx.save(); if (hidden) ctx.globalAlpha = 0.5;
   ctx.translate(e.x, e.y); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-14, -9, 32, 22);
-  ctx.fillStyle = '#161616'; for (const [wx, wy] of [[-13, -11], [5, -11], [-13, 7], [5, 7]]) { ctx.beginPath(); ctx.roundRect(wx, wy, 9, 4.5, 1.5); ctx.fill(); }   // wheels
+  { const spin = moving ? (performance.now() / 30) % 1.6 : 0; for (const [wx, wy] of [[-13, -11], [5, -11], [-13, 7], [5, 7]]) tyre(wx + 4.5, wy + 2.25, 9, 4.5, spin); }   // wheels
   ctx.fillStyle = '#3c4a2c'; ctx.beginPath(); ctx.roundRect(-15, -9, 31, 18, 5); ctx.fill();          // the netted shape
   for (const [px, py, r, col] of [[-9, -4, 4, '#556b34'], [-2, 3, 4.5, '#5a4a30'], [6, -3, 3.5, '#4a5e2c'], [10, 4, 3, '#2f3b22'], [-11, 4, 3, '#5a4a30'], [1, -5, 3, '#2f3b22']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); }   // mottled patches
   ctx.strokeStyle = 'rgba(20,20,12,0.55)'; ctx.lineWidth = 0.7;                                        // the net's cords
   for (let k = -14; k <= 15; k += 4) { ctx.beginPath(); ctx.moveTo(k, -9); ctx.lineTo(k + 4, 9); ctx.stroke(); ctx.beginPath(); ctx.moveTo(k + 4, -9); ctx.lineTo(k, 9); ctx.stroke(); }
   ctx.fillStyle = '#22281a'; ctx.fillRect(9, -6, 6, 12);                                               // the cab under the net
-  ctx.fillStyle = 'rgba(150,190,160,0.55)'; ctx.fillRect(14, -4.5, 1.3, 9);                           // a slit of windscreen
+  glass(14, -4.5, 1.3, 9, 0.4);                                                                        // a slit of windscreen
   const loaded = e.cooldown <= 0.3 || e.cooldown > s.cooldown;
   for (const sy of [-4, 4]) {                                                                          // two fat rocket tubes on the back
-    ctx.fillStyle = '#262626'; ctx.fillRect(-13, sy - 2.6, 16, 5.2);
-    ctx.fillStyle = '#3a3a3a'; ctx.fillRect(-13, sy - 2.6, 16, 1.4);
+    gunTube(-13, 3, sy, 5.2, '#2c2c2c', e.facing);
     ctx.fillStyle = '#0d0d0d'; ctx.beginPath(); ctx.arc(3, sy, 2.1, 0, Math.PI * 2); ctx.fill();
     if (loaded) { ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(3, sy, 1.5, 0, Math.PI * 2); ctx.fill(); }   // the warhead's red nose
   }
@@ -6670,21 +6674,18 @@ function drawBike(e) {
   // rocket pods either side of the back wheel
   const loaded = e.cooldown <= 0.3 || e.cooldown > s.cooldown;
   for (const sy of [-6.5, 6.5]) {
-    ctx.fillStyle = '#6f6d66'; ctx.fillRect(-12, sy - 2.2, 12, 4.4);              // pod casing, lighter so it reads
-    ctx.fillStyle = '#9a978e'; ctx.fillRect(-12, sy - 2.2, 12, 1.3);
+    gunTube(-12, 0, sy, 4.4, '#77756d', e.facing);                               // pod casing, lighter so it reads
     ctx.fillStyle = c.color; ctx.fillRect(-8, sy - 2.2, 2, 4.4);                  // a band in the faction colour
     ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(0, sy, 1.7, 0, Math.PI * 2); ctx.fill();   // the tube's mouth
     if (loaded) { ctx.fillStyle = '#f2efe6'; ctx.fillRect(-1, sy - 1.4, 4, 2.8); ctx.fillStyle = '#d63a2a'; ctx.beginPath(); ctx.moveTo(3, sy - 1.4); ctx.lineTo(6, sy); ctx.lineTo(3, sy + 1.4); ctx.fill(); }   // a rocket, nose out
   }
   // wheels: knobbly tyres, spinning tread when it moves
-  for (const wx of [-10, 10]) {
-    ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.roundRect(wx - 5, -2.2, 10, 4.4, 2); ctx.fill();
-    ctx.fillStyle = '#3a3a36'; const off = moving ? (t * 30) % 3 : 0; for (let k = -4; k < 5; k += 3) ctx.fillRect(wx + k + off - 1.5, -2.2, 1, 4.4);
-  }
+  for (const wx of [-10, 10]) tyre(wx, 0, 10, 4.4, moving ? (t * 30) % 1.6 : 0);
   // frame and fuel tank, the faction colour stripe
   ctx.fillStyle = '#1d1d1c'; ctx.fillRect(-9, -1.6, 18, 3.2);
-  ctx.fillStyle = '#121212'; ctx.beginPath(); ctx.ellipse(2.5, 0, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1c1c1c'; ctx.beginPath(); ctx.ellipse(2.5, 0, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = c.color; ctx.fillRect(1, -0.8, 4.5, 1.6);
+  ctx.fillStyle = volume(e.facing, 4, 2.5, 0, 1.3); ctx.beginPath(); ctx.ellipse(2.5, 0, 5, 3, 0, 0, Math.PI * 2); ctx.fill();   // the tank's gloss
   // handlebars
   ctx.strokeStyle = '#888'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(7, -4.5); ctx.lineTo(8, 0); ctx.lineTo(7, 4.5); ctx.stroke();
   // the rider: shoulders, arms to the bars, black helmet with a red stripe, scarf flapping behind
@@ -6693,6 +6694,7 @@ function drawBike(e) {
   ctx.fillStyle = '#2b2b29'; ctx.beginPath(); ctx.ellipse(-1, 0, 3.5, 4.8, 0, 0, Math.PI * 2); ctx.fill();               // shoulders and back
   ctx.strokeStyle = '#2b2b29'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(6.5, -4.2); ctx.moveTo(0, 3.5); ctx.lineTo(6.5, 4.2); ctx.stroke();   // arms
   ctx.fillStyle = c.dark; ctx.beginPath(); ctx.arc(1.5, 0, 2.9, 0, Math.PI * 2); ctx.fill();                            // helmet
+  ctx.fillStyle = volume(e.facing, 2.9, 1.5, 0, 1.3); ctx.fill();
   ctx.fillStyle = c.color; ctx.fillRect(-1, -0.6, 5, 1.2);
   ctx.fillStyle = 'rgba(160,210,255,0.7)'; ctx.fillRect(3.4, -1.6, 1.1, 3.2);                                          // visor
   ctx.restore();
@@ -6851,18 +6853,20 @@ function drawBuggy(e) {
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-12, -8, 28, 20);
   // big off-road wheels
-  ctx.fillStyle = '#1e1e1e';
-  for (const [wx, wy] of [[-12, -12], [6, -12], [-12, 7], [6, 7]]) ctx.fillRect(wx, wy, 9, 5);
+  const spin = moving ? (performance.now() / 30) % 1.6 : 0;
+  for (const [wx, wy] of [[-12, -12], [6, -12], [-12, 7], [6, 7]]) tyre(wx + 4.5, wy + 2.5, 9, 5, spin);
   // body
   ctx.fillStyle = c.color; ctx.strokeStyle = c.dark; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-13, -7); ctx.lineTo(9, -7); ctx.lineTo(15, -3); ctx.lineTo(15, 3); ctx.lineTo(9, 7); ctx.lineTo(-13, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 12); ctx.fill();
+  glass(8.5, -5, 1.8, 10, 0.5);
   // roll cage
   ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2;
   ctx.strokeRect(-9, -6, 11, 12);
   ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(2, 6); ctx.moveTo(2, -6); ctx.lineTo(-9, 6); ctx.stroke();
   // mounted machine gun
   ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(-3, 0, 3.5, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(13, 0); ctx.stroke();
+  gunTube(-3, 13, 0, 2.5, '#26262a', e.facing);
   if (e.cooldown > STATS.buggy.cooldown - 0.06) { ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(16, 0, 3, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
@@ -6919,6 +6923,52 @@ function volume(rot, rad, cx = 0, cy = 0, k = 1) {   // (kept, for each of 64 he
 }
 // A gun barrel from x0 to x1 along +x, w thick, drawn turned by rot: a round steel tube, with a bright line along the side
 // towards the sun and dark under the other (v6.17)
+// A tyre seen from above, len long and w wide, centred on (cx, cy) (v6.17): black rubber with staggered tread blocks that
+// roll while it drives, dark where it curves away at the front and back, a soft sheen across the top
+const tyreTiles = new Map(), tyreGrads = new Map();
+function tyre(cx, cy, len, w, spin = 0) {
+  let t = tyreTiles.get(w);
+  if (!t) {
+    const S = 8, p = 1.6, c = document.createElement('canvas'); c.width = p * S; c.height = Math.ceil(w * S); const g = c.getContext('2d'); g.scale(S, S);
+    g.fillStyle = '#1a1a19'; g.fillRect(0, 0, p, w);
+    g.fillStyle = '#34332f'; g.fillRect(0.15, 0.3, 0.7, w / 2 - 0.55); g.fillRect(0.95, w / 2 + 0.25, 0.7, w / 2 - 0.55);   // tread blocks
+    g.fillStyle = '#0e0e0d'; g.fillRect(0, w / 2 - 0.2, p, 0.4);                                                                    // the groove round the middle
+    tyreTiles.set(w, t = ctx.createPattern(c, 'repeat'));
+  }
+  const r = Math.min(w / 2, len / 2, 2.2);
+  t.setTransform(new DOMMatrix([1 / 8, 0, 0, 1 / 8, cx - len / 2 + spin, cy - w / 2]));
+  ctx.fillStyle = t; ctx.beginPath(); ctx.roundRect(cx - len / 2, cy - w / 2, len, w, r); ctx.fill();
+  const key = len + '|' + w; let g = tyreGrads.get(key);
+  if (!g) { g = ctx.createLinearGradient(-len / 2, 0, len / 2, 0); g.addColorStop(0, 'rgba(0,0,0,0.65)'); g.addColorStop(0.28, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(255,250,230,0.12)'); g.addColorStop(0.72, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.65)'); tyreGrads.set(key, g); }
+  ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-len / 2, -w / 2, len, w, r); ctx.fill(); ctx.restore();
+}
+// A rotor (v6.17): n tapered blades from (cx, cy), radius rad; when flying, a soft grey disc where they blur, the blades faint
+const rotorGrads = new Map();
+function rotor(cx, cy, rad, n, spin, flying, w = 2.2) {
+  if (flying) {
+    let g = rotorGrads.get(rad);
+    if (!g) { g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad); g.addColorStop(0, 'rgba(25,25,25,0.05)'); g.addColorStop(0.85, 'rgba(25,25,25,0.2)'); g.addColorStop(0.97, 'rgba(40,40,40,0.28)'); g.addColorStop(1, 'rgba(25,25,25,0)'); rotorGrads.set(rad, g); }
+    ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  for (let k = 0; k < n; k++) {
+    const a = spin + k * Math.PI * 2 / n;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+    ctx.fillStyle = flying ? 'rgba(28,28,28,0.35)' : '#2a2a28';
+    ctx.beginPath(); ctx.moveTo(1.5, -w / 2); ctx.lineTo(rad, -w * 0.32); ctx.lineTo(rad, w * 0.32); ctx.lineTo(1.5, w / 2); ctx.closePath(); ctx.fill();
+    if (!flying) { ctx.fillStyle = 'rgba(255,250,230,0.16)'; ctx.fillRect(2, -w / 2 + 0.15, rad - 2, w * 0.25); ctx.fillStyle = '#c9b23a'; ctx.fillRect(rad - 1.4, -w * 0.32, 1.4, w * 0.64); }   // a lit leading edge; yellow tips
+    ctx.restore();
+  }
+  ctx.fillStyle = '#1e1e1e'; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.arc(cx - 0.6, cy - 0.6, 0.8, 0, Math.PI * 2); ctx.fill();
+}
+function glassEllipse(x, y, rx, ry) { ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.clip(); glass(x - rx, y - ry, rx * 2, ry * 2); ctx.restore(); }
+// Glass seen from above (v6.17): dark tinted, with a streak of sky reflected across it
+const glassGrads = new Map();
+function glass(x, y, w, h, r = 0) {
+  const key = w + '|' + h; let g = glassGrads.get(key);
+  if (!g) { g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#22333f'); g.addColorStop(0.4, '#3d5a6c'); g.addColorStop(0.47, '#b9d6e6'); g.addColorStop(0.55, '#4f6f82'); g.addColorStop(1, '#16222c'); glassGrads.set(key, g); }
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(0, 0, w, h, r); ctx.fill(); ctx.restore();
+}
 const tubeGrads = new Map();
 function gunTube(x0, x1, y, w, col, rot) {
   ctx.fillStyle = col; ctx.fillRect(x0, y - w / 2, x1 - x0, w);
@@ -7012,17 +7062,20 @@ function drawBuggyLegion(e) {
   if (moving && Math.random() < 0.5) game.effects.push({ kind: 'dust', x: e.x - Math.cos(e.facing) * 14, y: e.y - Math.sin(e.facing) * 14, t: 0 });
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-12, -8, 28, 20);
-  ctx.fillStyle = '#1e2024'; for (const [wx, wy] of [[-12, -11.5], [6, -11.5], [-12, 6.5], [6, 6.5]]) { ctx.beginPath(); ctx.roundRect(wx, wy, 9, 5, 1.5); ctx.fill(); }   // wheels
+  const spin = moving ? (performance.now() / 30) % 1.6 : 0;
+  for (const [wx, wy] of [[-12, -11.5], [6, -11.5], [-12, 6.5], [6, 6.5]]) tyre(wx + 4.5, wy + 2.5, 9, 5, spin);   // wheels
   ctx.fillStyle = '#eef1f5'; ctx.strokeStyle = '#8f98a6'; ctx.lineWidth = 1.2;           // body
   ctx.beginPath(); ctx.roundRect(-13, -7, 27, 14, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 13); ctx.fill();
   ctx.fillStyle = c.color; ctx.beginPath(); ctx.roundRect(5, -6, 9, 12, 2); ctx.fill();    // blue bonnet
+  ctx.fillStyle = volume(e.facing, 6, 9.5); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(7, -4.5, 5, 1.2);
-  ctx.fillStyle = 'rgba(150,200,240,0.85)'; ctx.fillRect(3, -6, 2, 12);                    // windscreen
+  glass(3, -6, 2, 12, 0.6);                                                                // windscreen
   ctx.strokeStyle = '#59606b'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(-6, 7); ctx.stroke();   // roll bar
   ctx.fillStyle = '#1e2024'; ctx.beginPath(); ctx.arc(-14, 0, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#59606b'; ctx.beginPath(); ctx.arc(-14, 0, 1.4, 0, Math.PI * 2); ctx.fill();   // spare wheel
   // twin guns built into the front bumper (your call: nothing on top), firing forward
   ctx.fillStyle = '#59606b'; ctx.fillRect(13, -5.5, 2.5, 11);                                // bumper bar
-  for (const sy of [-3.2, 3.2]) { ctx.fillStyle = '#1b1d21'; ctx.fillRect(13, sy - 0.9, 5, 1.8); }   // the two short barrels
+  for (const sy of [-3.2, 3.2]) gunTube(13, 18, sy, 1.8, '#23262b', e.facing);              // the two short barrels
   if (e.cooldown > STATS.buggy.cooldown - 0.06) { ctx.fillStyle = '#ffe9a0'; for (const sy of [-3.2, 3.2]) { ctx.beginPath(); ctx.arc(19.5, sy, 2.2, 0, Math.PI * 2); ctx.fill(); } }
   ctx.fillStyle = '#c9ced6'; ctx.fillRect(-5, -4.5, 6, 3.5); ctx.fillRect(-5, 1, 6, 3.5);   // two seats behind the windscreen
   ctx.restore();
@@ -7038,14 +7091,15 @@ function drawBuggyAshen(e) {
   if (moving && Math.random() < 0.15) game.effects.push({ kind: 'dust', x: e.x - Math.cos(e.facing) * 16 - Math.sin(e.facing) * 4, y: e.y - Math.sin(e.facing) * 16 + Math.cos(e.facing) * 4, t: 0.1 });   // exhaust
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-12, -8, 28, 20);
-  for (const [wx, wy, col] of [[-13, -12, '#141414'], [7, -11, '#1d1d1d'], [-13, 7, '#141414'], [7, 6, '#242424']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(wx, wy, wx < 0 ? 10 : 8, wx < 0 ? 6 : 5, 2); ctx.fill(); }   // big rear, small front wheels
-  ctx.fillStyle = '#191919'; ctx.beginPath(); ctx.moveTo(-11, -6); ctx.lineTo(10, -4); ctx.lineTo(15, 0); ctx.lineTo(10, 4); ctx.lineTo(-11, 6); ctx.closePath(); ctx.fill();   // low black tub
+  { const spin = moving ? (performance.now() / 30) % 1.6 : 0; for (const [wx, wy] of [[-13, -12], [7, -11], [-13, 7], [7, 6]]) { const big = wx < 0; tyre(wx + (big ? 5 : 4), wy + (big ? 3 : 2.5), big ? 10 : 8, big ? 6 : 5, spin); } }   // big rear, small front wheels
+  ctx.fillStyle = '#1e1e1d'; ctx.beginPath(); ctx.moveTo(-11, -6); ctx.lineTo(10, -4); ctx.lineTo(15, 0); ctx.lineTo(10, 4); ctx.lineTo(-11, 6); ctx.closePath(); ctx.fill();   // low black tub
+  ctx.fillStyle = volume(e.facing, 12, 0, 0, 1.2); ctx.fill();
   ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 1.6;                                          // rusty tube frame
   ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(4, -5); ctx.lineTo(10, 0); ctx.lineTo(4, 5); ctx.lineTo(-9, 6); ctx.moveTo(-3, -6); ctx.lineTo(-3, 6); ctx.stroke();
   ctx.fillStyle = '#3a3a3a'; ctx.fillRect(-13, -4.5, 6, 9);                                // engine
   ctx.fillStyle = '#555'; for (const sy of [-3, 3]) ctx.fillRect(-16, sy - 0.8, 4, 1.6);   // exhaust pipes
   ctx.fillStyle = c.color; ctx.fillRect(-2, -3, 4, 6);                                     // red seat
-  ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(14, 0); ctx.stroke();   // pintle gun
+  gunTube(3, 14, 0, 2.4, '#2e2e2e', e.facing);   // pintle gun
   ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(3, 0, 2, 0, Math.PI * 2); ctx.fill();
   const wave = Math.sin(t * 7) * 1.4;                                                      // ragged flag on a whip
   ctx.strokeStyle = '#999'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-10, 5); ctx.lineTo(-18, 9); ctx.stroke();
@@ -7425,30 +7479,28 @@ function drawHeli(e) {
   ctx.save(); ctx.translate(e.x, e.y - lift); ctx.rotate(e.facing);
   const sc = 1 + alt * 0.08; ctx.scale(sc, sc);
   // tail boom, fin and tail rotor
-  ctx.fillStyle = '#3d4a33'; ctx.fillRect(-27, -2, 18, 4);
-  ctx.fillStyle = c.dark; ctx.fillRect(-29, -6, 4, 12);
+  gunTube(-27, -9, 0, 4, '#46543a', e.facing);
+  ctx.fillStyle = c.dark; ctx.fillRect(-29, -6, 4, 12); ctx.fillStyle = volume(e.facing, 6, -27); ctx.fillRect(-29, -6, 4, 12);
   ctx.strokeStyle = 'rgba(20,20,20,0.8)'; ctx.lineWidth = 1.2;
   const ts = t * (alt > 0.1 ? 50 : 4); ctx.beginPath(); ctx.moveTo(-27, -6 * Math.cos(ts)); ctx.lineTo(-27, 6 * Math.cos(ts)); ctx.stroke();
   // stub wings with missile pods (4 a side)
-  ctx.fillStyle = '#2f3a28'; ctx.fillRect(-4, -13, 6, 26);
+  ctx.fillStyle = '#34402c'; ctx.fillRect(-4, -13, 6, 26); ctx.fillStyle = volume(e.facing, 13, -1); ctx.fillRect(-4, -13, 6, 26);
   for (let i = 0; i < STATS.heli.ammo; i++) {
     const side = i % 2 ? 1 : -1, k = Math.floor(i / 2), y = side * (7.5 + k * 1.9);
-    ctx.fillStyle = i < e.ammo ? '#e8e4d8' : 'rgba(0,0,0,0.35)'; ctx.fillRect(-3, y - 0.9, 9, 1.8);
+    if (i < e.ammo) gunTube(-3, 6, y, 1.8, '#e8e4d8', e.facing); else { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-3, y - 0.9, 9, 1.8); }
     if (i < e.ammo) { ctx.fillStyle = '#d33'; ctx.fillRect(5, y - 0.9, 1.6, 1.8); }
   }
   // fuselage
   ctx.fillStyle = '#4c5a3c'; ctx.beginPath(); ctx.ellipse(0, 0, 13, 5.6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = c.color; ctx.fillRect(-9, -5, 5, 10);   // team band
+  ctx.save(); ctx.clip(); ctx.fillStyle = c.color; ctx.fillRect(-9, -5, 5, 10); ctx.restore();   // team band
+  ctx.fillStyle = volume(e.facing, 9, 0, 0, 1.2); ctx.beginPath(); ctx.ellipse(0, 0, 13, 5.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(-6, -5.2); ctx.lineTo(-6, 5.2); ctx.moveTo(9, -3.6); ctx.lineTo(9, 3.6); ctx.stroke();   // panel seams
   ctx.fillStyle = '#26301f'; ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(18, -1.5); ctx.lineTo(18, 1.5); ctx.closePath(); ctx.fill();   // nose gun
-  ctx.fillStyle = '#9fd6ff'; ctx.beginPath(); ctx.ellipse(6, 0, 4.2, 3, 0, 0, Math.PI * 2); ctx.fill();   // front cockpit
-  ctx.fillStyle = '#7fb8e0'; ctx.beginPath(); ctx.ellipse(0.5, 0, 3.4, 2.6, 0, 0, Math.PI * 2); ctx.fill();   // rear cockpit
-  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(5, -2, 2.5, 1.2);
+  glassEllipse(6, 0, 4.2, 3); glassEllipse(0.5, 0, 3.4, 2.6);   // the two cockpits, front and rear
+  ctx.strokeStyle = '#26301f'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(3.2, -2.6); ctx.lineTo(3.2, 2.6); ctx.stroke();   // the frame between
   // main rotor: four blades, a blur when it's flying
   const spin = t * (alt > 0.1 ? 34 : e.ammo < STATS.heli.ammo || e.hp < e.maxHp ? 3 : 0.6);
-  if (alt > 0.1) { ctx.fillStyle = 'rgba(30,30,30,0.16)'; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); }
-  ctx.strokeStyle = alt > 0.1 ? 'rgba(25,25,25,0.55)' : 'rgba(25,25,25,0.9)'; ctx.lineWidth = 2;
-  for (let k = 0; k < 4; k++) { const a = spin + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20); ctx.stroke(); }
-  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+  rotor(0, 0, 20, 4, spin, alt > 0.1);
   ctx.restore();
 }
 // The Skylift (v5.76): a long twin-rotor transport seen from above, nose along +x: rotors at both ends, a stripe in its
@@ -7463,22 +7515,20 @@ function drawAirlift(e) {
   const ramp = e.landed && alt < 0.1 ? 1 : 0;
   if (ramp) { ctx.fillStyle = '#3a4430'; ctx.beginPath(); ctx.moveTo(-23, -5); ctx.lineTo(-31, -5.5); ctx.lineTo(-31, 5.5); ctx.lineTo(-23, 5); ctx.fill();   // the rear ramp, down
     ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 0.8; for (let x = -30; x < -23; x += 2) { ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x, 5); ctx.stroke(); } }
-  for (const sg of [-1, 1]) { ctx.fillStyle = '#2b3324'; ctx.beginPath(); ctx.roundRect(-14, sg * 7.5 - 2.5, 16, 5, 2.5); ctx.fill(); }   // side fuel sponsons
+  for (const sg of [-1, 1]) gunTube(-14, 2, sg * 7.5, 5, '#323b2a', e.facing);   // side fuel sponsons
   ctx.fillStyle = '#4c5a3c'; ctx.beginPath(); ctx.roundRect(-24, -6, 48, 12, 5.5); ctx.fill();                                   // fuselage
-  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(-22, -5, 44, 3);
+  ctx.fillStyle = volume(e.facing, 12, 0, 0, 1.1); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.4; for (const sx of [-16, -4, 8]) { ctx.beginPath(); ctx.moveTo(sx, -5.6); ctx.lineTo(sx, 5.6); ctx.stroke(); }   // panel seams
   ctx.fillStyle = c.color; ctx.fillRect(-22, 3, 40, 2.2); ctx.fillStyle = c.dark; ctx.fillRect(-22, -5.2, 40, 1.4);              // its side's stripe
   ctx.fillStyle = '#3b4630'; ctx.beginPath(); ctx.roundRect(-26, -4, 10, 8, 2); ctx.fill();                                        // rear rotor pylon
   ctx.fillStyle = '#3b4630'; ctx.beginPath(); ctx.roundRect(11, -4.5, 9, 9, 2); ctx.fill();                                        // front rotor head
   const n = (e.cargo || []).length;
   for (let i = 0; i < 5; i++) { ctx.fillStyle = i < n ? '#8fe08f' : '#1f2a1a'; ctx.fillRect(-13 + i * 4.6, -2, 2.6, 2.6); }          // windows: green for each aboard
-  ctx.fillStyle = '#9fd6ff'; ctx.beginPath(); ctx.moveTo(19, -4.5); ctx.lineTo(25, -2.5); ctx.lineTo(25, 2.5); ctx.lineTo(19, 4.5); ctx.closePath(); ctx.fill();   // cockpit
-  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(20.5, -3, 2.5, 1.2);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(19, -4.5); ctx.lineTo(25, -2.5); ctx.lineTo(25, 2.5); ctx.lineTo(19, 4.5); ctx.closePath(); ctx.clip(); glass(19, -4.5, 6, 9); ctx.restore();   // cockpit
+  ctx.strokeStyle = '#2e3826'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(21.5, -3.8); ctx.lineTo(21.5, 3.8); ctx.moveTo(19, 0); ctx.lineTo(25, 0); ctx.stroke();   // its frames
   const spin = t * (flying ? 30 : e.order ? 6 : 0.5);   // two big rotors, turning opposite ways
   for (const [rx, dir] of [[15, 1], [-21, -1]]) {
-    if (flying) { ctx.fillStyle = 'rgba(30,30,30,0.15)'; ctx.beginPath(); ctx.arc(rx, 0, 19, 0, Math.PI * 2); ctx.fill(); }
-    ctx.strokeStyle = flying ? 'rgba(25,25,25,0.5)' : 'rgba(25,25,25,0.9)'; ctx.lineWidth = 2;
-    for (let k = 0; k < 3; k++) { const a = dir * spin + k * Math.PI * 2 / 3 + (dir < 0 ? 0.5 : 0); ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + Math.cos(a) * 19, Math.sin(a) * 19); ctx.stroke(); }
-    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(rx, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+    rotor(rx, 0, 19, 3, dir * spin + (dir < 0 ? 0.5 : 0), flying, 2.4);
   }
   ctx.restore();
 }
