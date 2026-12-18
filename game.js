@@ -5575,8 +5575,8 @@ function drawArt(e) {
 
 // The vehicles' finish (v6.17 graphics experiment): worn paint (specks, scratches, dust and dirt streaks), the sun from
 // the north-west across it, a bright rim on its lit edges and a dark one on the far ones, all kept to the vehicle itself.
-// It's worked out in a side canvas from the vehicle's shape and kept, and only made again when the vehicle turns, its
-// turret turns, the zoom changes or every 2 s or so; each frame the vehicle is drawn as before and this laid on top.
+// It's worked out in a side canvas from the vehicle's shape and kept, and only made again when the vehicle turns, the
+// zoom changes or every 2 s or so; each frame the vehicle is drawn as before and this laid on top.
 let FINISHED = new Set(['settler', 'extractor', 'buggy', 'bike', 'veil', 'bulwark', 'light', 'heavy', 'artillery', 'flametank', 'mrl']);
 const fin = { a: document.createElement('canvas'), b: document.createElement('canvas'), grime: null, cache: new WeakMap(), first: false };
 fin.ac = fin.a.getContext('2d'); fin.bc = fin.b.getContext('2d');
@@ -5602,8 +5602,8 @@ function makeFinish(e, k, n, R, o) {   // the finish for e as it is now, in a ca
   ac.setTransform(1, 0, 0, 1, 0, 0); ac.clearRect(0, 0, n, n); ac.globalCompositeOperation = 'source-over'; ac.globalAlpha = 1;
   ac.setTransform(k, 0, 0, k, n / 2 - k * e.x, n / 2 - k * e.y);
   const main = ctx, lx = e.lx, ly = e.ly, tu = e.turret, fx = game.effects.length, rnd = Math.random;
-  ctx = ac; fin.first = true; Math.random = () => 1;   // (drawn only for its shape: no dust puffs, and its "moving" check left as it was)
-  try { drawArt(e); } finally { ctx = main; fin.first = false; Math.random = rnd; e.lx = lx; e.ly = ly; e.turret = tu; game.effects.length = fx; }
+  ctx = ac; fin.first = true; fin.hullOnly = true; Math.random = () => 1;   // (drawn only for its shape: no dust puffs, and its "moving" check left as it was)
+  try { drawArt(e); } finally { ctx = main; fin.first = false; fin.hullOnly = false; Math.random = rnd; e.lx = lx; e.ly = ly; e.turret = tu; game.effects.length = fx; }
   if (!o || o.width !== n) { o = document.createElement('canvas'); o.width = o.height = n; }
   const oc = o.getContext('2d'); oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1; oc.clearRect(0, 0, n, n);
   oc.setTransform(k, 0, 0, k, n / 2 - k * e.x, n / 2 - k * e.y);
@@ -5630,7 +5630,7 @@ function makeFinish(e, k, n, R, o) {   // the finish for e as it is now, in a ca
 function drawFinished(e) {
   fin.first = true; try { drawArt(e); } finally { fin.first = false; }   // the vehicle itself, as before
   const m = ctx.getTransform(), k = Math.hypot(m.a, m.b), R = STATS[e.type].r * 2.6 + 16, n = Math.ceil(2 * R * k) + 2;
-  const base = `${Math.round((e.facing || 0) * 20)}|${Math.round((e.turret === undefined ? 0 : e.turret) * 20)}|${n}`, key = base + '|' + Math.floor(game.time / 2 + (e.id % 7) / 7);
+  const base = `${Math.round((e.facing || 0) * 40)}|${n}`, key = base + '|' + Math.floor(game.time / 2 + (e.id % 7) / 7);
   let f = fin.cache.get(e);
   if (!f || f.key !== key) {
     if (fin.budget > 0) { fin.budget--; fin.cache.set(e, f = { key, base, c: makeFinish(e, k, n, R, f && f.c) }); }   // (a few a frame at most, so there's no stutter)
@@ -6468,18 +6468,16 @@ function drawHeavyTank(e) {
   ctx.save(); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(-L + 4, -Wd + 5, L * 2, Wd * 2);
   // wide tracks with road wheels showing under the skirts
-  ctx.fillStyle = '#1a1a17'; ctx.fillRect(-L, -Wd, L * 2, 8); ctx.fillRect(-L, Wd - 8, L * 2, 8);
-  const off = moving ? (performance.now() / 45) % 5 : 0;
-  ctx.strokeStyle = '#3a3a34'; ctx.lineWidth = 1;
-  for (let k = -L + off; k < L; k += 5) { ctx.beginPath(); ctx.moveTo(k, -Wd); ctx.lineTo(k, -Wd + 8); ctx.moveTo(k, Wd - 8); ctx.lineTo(k, Wd); ctx.stroke(); }
-  ctx.fillStyle = '#4a4a42';
-  for (let k = -L + 5; k < L - 2; k += 8) { ctx.beginPath(); ctx.arc(k, -Wd + 4, 2.4, 0, Math.PI * 2); ctx.arc(k, Wd - 4, 2.4, 0, Math.PI * 2); ctx.fill(); }
+  { const off = moving ? (performance.now() / 45) % 2.5 : 0; for (const y0 of [-Wd, Wd - 8]) realTrack(-L, L, y0, 8, off, '#151513', '#2e2e2a'); }
   // armoured side skirts in the dark team colour
   ctx.fillStyle = c.dark; ctx.fillRect(-L + 3, -Wd + 1, L * 2 - 8, 3); ctx.fillRect(-L + 3, Wd - 4, L * 2 - 8, 3);
   // boxy hull: dark armour with a team-colour deck, angled glacis plate at the front
   ctx.fillStyle = c.dark; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-L + 1, -Wd + 5); ctx.lineTo(L - 7, -Wd + 5); ctx.lineTo(L, -Wd + 10); ctx.lineTo(L, Wd - 10); ctx.lineTo(L - 7, Wd - 5); ctx.lineTo(-L + 1, Wd - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 22, 0, 0, 0.8); ctx.fill();
   ctx.fillStyle = c.color; ctx.fillRect(-L + 4, -Wd + 8, L * 2 - 12, Wd * 2 - 16);
+  ctx.fillStyle = volume(e.facing, 18, -2, 0, 0.6); ctx.fillRect(-L + 4, -Wd + 8, L * 2 - 12, Wd * 2 - 16);
+  ctx.fillStyle = 'rgba(220,225,230,0.55)'; for (let k = -L + 6; k < L - 8; k += 4.5) for (const ry of [-Wd + 6.3, Wd - 6.3]) ctx.fillRect(k, ry - 0.35, 0.7, 0.7);   // bolts along the skirts
   ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(L - 7, -Wd + 9, 5, Wd * 2 - 18);   // glacis highlight
   // engine deck grilles and two fuel drums on the back
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; for (let k = 0; k < 4; k++) ctx.fillRect(-L + 6 + k * 2.5, -6, 1.2, 12);
@@ -6487,14 +6485,15 @@ function drawHeavyTank(e) {
   for (const dy of [-6.5, 6.5]) { ctx.beginPath(); ctx.ellipse(-L - 1, dy, 2.6, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   ctx.restore();
   // big angular turret set back on the hull, with twin long barrels
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   const recoil = e.cooldown > STATS.heavy.cooldown - 0.18 ? -4 : 0;
-  ctx.strokeStyle = '#1e1e19'; ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.moveTo(4, -3); ctx.lineTo(L + 14 + recoil, -3); ctx.moveTo(4, 3); ctx.lineTo(L + 14 + recoil, 3); ctx.stroke();
-  ctx.fillStyle = '#1e1e19'; ctx.fillRect(L + 11 + recoil, -5, 4, 4); ctx.fillRect(L + 11 + recoil, 1, 4, 4);   // muzzle brakes
+  for (const gy of [-3, 3]) { gunTube(4, L + 12 + recoil, gy, 3.4, '#34342d', e.turret); gunTube(L - 2 + recoil, L + 2 + recoil, gy, 4.2, '#2a2a24', e.turret); gunTube(L + 11 + recoil, L + 15 + recoil, gy, 4, '#22221d', e.turret); ctx.fillStyle = '#0c0c0a'; ctx.fillRect(L + 12.6 + recoil, gy - 2, 0.6, 4); }   // twin guns: fume extractors, muzzle brakes
   ctx.fillStyle = c.dark; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(-12, -9); ctx.lineTo(4, -9); ctx.lineTo(9, -5); ctx.lineTo(9, 5); ctx.lineTo(4, 9); ctx.lineTo(-12, 9); ctx.lineTo(-14, 5); ctx.lineTo(-14, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.turret, 12, -2); ctx.fill();
   ctx.fillStyle = c.color; ctx.beginPath(); ctx.moveTo(-10, -6.5); ctx.lineTo(3, -6.5); ctx.lineTo(6.5, -3.5); ctx.lineTo(6.5, 3.5); ctx.lineTo(3, 6.5); ctx.lineTo(-10, 6.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = volume(e.turret, 9, -2, 0, 0.9); ctx.fill();
   ctx.fillStyle = c.dark; ctx.fillRect(-9, -4, 5, 8);                                  // commander's hatch
   ctx.fillStyle = '#2a2a24'; ctx.fillRect(-1, 3.5, 4, 2);                              // periscope
   ctx.strokeStyle = '#2a2a24'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-12, -7); ctx.lineTo(-17, -11); ctx.stroke();   // radio antenna
@@ -6537,6 +6536,7 @@ function drawArtillery(e) {
   ctx.fillStyle = '#7a6a3a'; ctx.fillRect(-L + 4, -Wd + 4.5, 4, 2.5); ctx.fillRect(-L + 4, Wd - 7, 4, 2.5);   // shell crates
   ctx.restore();
   // the gun: turntable, small team-coloured shield, and a very long barrel
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   const recoil = e.cooldown > STATS.artillery.cooldown - 0.25 ? -5 : 0;
   ctx.fillStyle = '#2a2a24'; ctx.beginPath(); ctx.arc(-4, 0, 5, 0, Math.PI * 2); ctx.fill();   // turntable
@@ -6575,6 +6575,7 @@ function drawRocketLauncher(e) {
   ctx.restore();
   // the launcher (v5.72): a turntable carrying two long launch rails side by side, a big missile on each; they fire as a pair,
   // and each rail is loaded again a moment before the next pair (a missile slides forward onto it)
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   const reload = Math.max(0, Math.min(1, 1 - e.cooldown / s.cooldown)), slide = e.cooldown <= 0.05 ? 1 : Math.max(0, (reload - 0.35) / 0.65);
   ctx.fillStyle = '#2a2a24'; ctx.beginPath(); ctx.arc(-5, 0, 6, 0, Math.PI * 2); ctx.fill();          // turntable
@@ -6615,6 +6616,7 @@ function drawBulwark(e) {
   for (let k = 0; k < BULWARK_CAP; k++) { const hx = -14 + k * 4.6; ctx.fillStyle = k < n ? '#5ee07a' : '#8a929e'; ctx.beginPath(); ctx.arc(hx, 0, 1.7, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 0.6; ctx.stroke(); }
   ctx.restore();
   ctx.translate(Math.cos(e.facing) * 8, Math.sin(e.facing) * 8);                          // the gun turret, up front
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   ctx.fillStyle = '#2a2d33'; ctx.fillRect(2, -1, 12, 2);                                   // light machine gun
   ctx.fillStyle = c.light; ctx.strokeStyle = c.dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -6711,13 +6713,11 @@ function drawFlameTank(e) {
   ctx.save(); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.moveTo(-L + 3, -Wd + 4); ctx.lineTo(L + 9, 4); ctx.lineTo(-L + 3, Wd + 4); ctx.closePath(); ctx.fill();
   // wide tracks
-  ctx.fillStyle = '#1f1f1c'; ctx.fillRect(-L, -Wd, L * 2 - 2, 6.5); ctx.fillRect(-L, Wd - 6.5, L * 2 - 2, 6.5);
-  ctx.strokeStyle = '#3d3d38'; ctx.lineWidth = 1;
-  const off = moving ? (performance.now() / 40) % 4 : 0;
-  for (let k = -L + off; k < L - 2; k += 4) { ctx.beginPath(); ctx.moveTo(k, -Wd); ctx.lineTo(k, -Wd + 6.5); ctx.moveTo(k, Wd - 6.5); ctx.lineTo(k, Wd); ctx.stroke(); }
+  { const off = moving ? (performance.now() / 40) % 2.5 : 0; for (const y0 of [-Wd, Wd - 6.5]) realTrack(-L, L - 2, y0, 6.5, off, '#191917', '#33332e'); }
   // wedge hull: a long sloping nose to a point, angled side plates
   ctx.fillStyle = c.color; ctx.strokeStyle = c.dark; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-L + 1, -Wd + 4); ctx.lineTo(L - 6, -Wd + 4); ctx.lineTo(L + 6, 0); ctx.lineTo(L - 6, Wd - 4); ctx.lineTo(-L + 1, Wd - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 18, 0, 0, 0.8); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(L - 6, -Wd + 4); ctx.lineTo(L - 9, 0); ctx.lineTo(L - 6, Wd - 4); ctx.stroke();   // the nose's ridge lines
   ctx.fillStyle = 'rgba(25,20,15,0.42)'; ctx.beginPath(); ctx.moveTo(-L + 1, -Wd + 4); ctx.lineTo(L - 6, -Wd + 4); ctx.lineTo(L + 6, 0); ctx.lineTo(L - 6, Wd - 4); ctx.lineTo(-L + 1, Wd - 4); ctx.closePath(); ctx.fill();   // scorched all over
@@ -6732,10 +6732,10 @@ function drawFlameTank(e) {
   ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(cx0 + cw / 2, -cw / 2 + 1.5, cl - cw, 1.6);   // shine along the top
   ctx.restore();
   // the cupola and its twin flame projectors (they turn to aim)
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   const fire = e.cooldown > s.cooldown - 0.2, glow = 0.55 + 0.45 * Math.sin(performance.now() / 70 + e.id);
-  ctx.strokeStyle = '#26241f'; ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.moveTo(8, -3); ctx.lineTo(17, -3); ctx.moveTo(8, 3); ctx.lineTo(17, 3); ctx.stroke();
+  for (const ny of [-3, 3]) { gunTube(8, 17, ny, 3.4, '#3a372f', e.turret); ctx.fillStyle = '#55524b'; ctx.fillRect(11, ny - 1.9, 0.8, 3.8); ctx.fillRect(14, ny - 1.9, 0.8, 3.8); }   // the projectors, with their clamps
   ctx.fillStyle = '#2c2925'; for (const ny of [-3, 3]) { ctx.beginPath(); ctx.moveTo(16, ny - 2); ctx.lineTo(20, ny - 3); ctx.lineTo(20, ny + 3); ctx.lineTo(16, ny + 2); ctx.closePath(); ctx.fill(); }
   for (const ny of [-3, 3]) {
     const r = fire ? 7 : 4.5, gg = ctx.createRadialGradient(21, ny, 0, 21, ny, r);
@@ -6743,6 +6743,7 @@ function drawFlameTank(e) {
     ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(21, ny, r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.fillStyle = c.dark; ctx.beginPath(); ctx.moveTo(1, -6); ctx.lineTo(9, -5); ctx.lineTo(11, 0); ctx.lineTo(9, 5); ctx.lineTo(1, 6); ctx.lineTo(-1, 0); ctx.closePath(); ctx.fill();   // angular cupola
+  ctx.fillStyle = volume(e.turret, 6, 5); ctx.fill();
   ctx.fillStyle = c.color; ctx.beginPath(); ctx.moveTo(2, -4.2); ctx.lineTo(8, -3.6); ctx.lineTo(9.3, 0); ctx.lineTo(8, 3.6); ctx.lineTo(2, 4.2); ctx.lineTo(0.6, 0); ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(160,210,255,0.6)'; ctx.fillRect(6.5, -2, 1.5, 4);   // vision slit
   ctx.restore();
@@ -6762,14 +6763,11 @@ function drawTank(e) {
   ctx.save(); ctx.rotate(e.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-L + 3, -Wd + 4, L * 2, Wd * 2);
   // tracks, with treads that scroll while driving
-  ctx.fillStyle = '#1f1f1c';
-  ctx.fillRect(-L, -Wd, L * 2, 6); ctx.fillRect(-L, Wd - 6, L * 2, 6);
-  ctx.strokeStyle = '#3d3d38'; ctx.lineWidth = 1;
-  const off = moving ? (performance.now() / 40) % 4 : 0;
-  for (let k = -L + off; k < L; k += 4) { ctx.beginPath(); ctx.moveTo(k, -Wd); ctx.lineTo(k, -Wd + 6); ctx.moveTo(k, Wd - 6); ctx.lineTo(k, Wd); ctx.stroke(); }
+  tracks(L, Wd, 6, moving, '#191917', '#33332e');
   // hull: sloped front, team colour, darker edge plates
   ctx.fillStyle = c.color; ctx.strokeStyle = c.dark; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-L + 2, -Wd + 4); ctx.lineTo(L - 5, -Wd + 4); ctx.lineTo(L - 1, -Wd + 8); ctx.lineTo(L - 1, Wd - 8); ctx.lineTo(L - 5, Wd - 4); ctx.lineTo(-L + 2, Wd - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 16, 0, 0, 0.8); ctx.fill();
   ctx.fillStyle = c.dark; ctx.fillRect(-L + 2, -2, 5, 4);   // engine deck grille
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (let k = 0; k < 3; k++) ctx.fillRect(-L + 3 + k * 2, -Wd + 6, 1, Wd * 2 - 12);
   if (heavy) { ctx.fillStyle = c.dark; ctx.fillRect(-L + 2, -Wd + 4, L * 2 - 6, 2); ctx.fillRect(-L + 2, Wd - 6, L * 2 - 6, 2); }   // extra side armour
@@ -6784,6 +6782,7 @@ function drawTank(e) {
   }
   ctx.restore();
   // turret and gun(s), which turn on their own
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   const tr = heavy ? 8.5 : 6.5, recoil = e.cooldown > STATS[e.type].cooldown - 0.15 ? -3 : 0;
   ctx.strokeStyle = '#26261f'; ctx.lineWidth = heavy ? 3.2 : 3;
@@ -6802,6 +6801,7 @@ function drawTank(e) {
   }
   ctx.fillStyle = c.dark; ctx.beginPath(); ctx.arc(-1, 0, tr, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(-1.5, -0.5, tr - 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = volume(e.turret, tr, -1); ctx.beginPath(); ctx.arc(-1, 0, tr, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = c.dark; ctx.beginPath(); ctx.arc(-3, 0, heavy ? 3 : 2.3, 0, Math.PI * 2); ctx.fill();   // hatch
   ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.arc(-3.5, -2.5, 1.6, 0, Math.PI * 2); ctx.fill();
   if (recoil && !flame) { ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(L + 10, 0, heavy ? 5 : 4, 0, Math.PI * 2); ctx.fill(); }   // muzzle flash
@@ -6878,10 +6878,58 @@ function tankPrep(e, turnRate) {
   if (moving && Math.random() < 0.35) game.effects.push({ kind: 'dust', x: e.x - Math.cos(e.facing) * e.r, y: e.y - Math.sin(e.facing) * e.r, t: 0 });
   return moving;
 }
-function tracks(L, Wd, w, moving, col, tread) {
-  ctx.fillStyle = col; ctx.fillRect(-L, -Wd, L * 2, w); ctx.fillRect(-L, Wd - w, L * 2, w);
-  ctx.strokeStyle = tread; ctx.lineWidth = 1; const off = moving ? (performance.now() / 40) % 4 : 0;
-  for (let k = -L + off; k < L; k += 4) { ctx.beginPath(); ctx.moveTo(k, -Wd); ctx.lineTo(k, -Wd + w); ctx.moveTo(k, Wd - w); ctx.lineTo(k, Wd); ctx.stroke(); }
+function tracks(L, Wd, w, moving, col, tread) {   // a pair of tracks down the sides of a hull L long either way, 2*Wd wide
+  const off = moving ? (performance.now() / 40) % 2.5 : 0;
+  for (const y0 of [-Wd, Wd - w]) realTrack(-L, L, y0, w, off, col, tread);
+}
+// A steel track as seen from above (v6.17 graphics experiment): rounded at the ends over the sprocket and idler, a run of
+// link plates with a raised grouser bar across each and the guide horns down the middle, rubbed bright on the edges,
+// lit on the side towards the sun; the links scroll while it drives
+const trackTiles = new Map();
+function trackTile(w, col, tread) {   // one link of track, w wide, drawn 8 pixels to the unit, kept as a repeating pattern
+  const key = w + col + tread; let t = trackTiles.get(key);
+  if (t) return t;
+  const S = 8, p = 2.5, c = document.createElement('canvas'); c.width = p * S; c.height = Math.ceil(w * S); const g = c.getContext('2d'); g.scale(S, S);
+  g.fillStyle = col; g.fillRect(0, 0, p, w);
+  g.fillStyle = tread; g.fillRect(0.25, 0.35, p - 0.7, w - 0.7);                   // the link plate
+  g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(0.25, 0.35, 0.55, w - 0.7);    // its grouser bar, catching the light
+  g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(p - 0.6, 0.35, 0.3, w - 0.7);       // the gap to the next
+  g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0.9, w / 2 - 0.55, 0.9, 1.1);         // guide horn
+  const gr = g.createLinearGradient(0, 0, 0, w);   // rounded over: bright along the top edge, dark under the bottom
+  gr.addColorStop(0, 'rgba(255,250,230,0.28)'); gr.addColorStop(0.25, 'rgba(255,250,230,0.04)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0.45)');
+  g.fillStyle = gr; g.fillRect(0, 0, p, w);
+  t = ctx.createPattern(c, 'repeat'); trackTiles.set(key, t); return t;
+}
+function realTrack(x0, x1, y0, w, off, col, tread) {
+  const r = Math.min(w / 2, 2.5), t = trackTile(w, col, tread);
+  t.setTransform(new DOMMatrix([1 / 8, 0, 0, 1 / 8, x0 + off, y0]));
+  ctx.fillStyle = t; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, w, r); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, w, r); ctx.roundRect(x0 + 1.4, y0 - 1, x1 - x0 - 2.8, w + 2, 0); ctx.fill('evenodd');   // shaded round the sprocket and idler
+}
+// Light and shade on a curved or angled part drawn turned by rot (v6.17): bright on the side towards the sun (north-west on
+// the map whichever way the part points), dark on the far side; fill the part's path again with it
+function sunSide(rot) { const a = -3 * Math.PI / 4 - rot; return [Math.cos(a), Math.sin(a)]; }
+const volGrads = new Map();
+function volume(rot, rad, cx = 0, cy = 0, k = 1) {   // (kept, for each of 64 headings)
+  const q = ((Math.round(rot / (Math.PI / 32)) % 64) + 64) % 64, key = `${q}|${rad}|${cx}|${cy}|${k}`;
+  let g = volGrads.get(key); if (g) return g;
+  const [ux, uy] = sunSide(q * Math.PI / 32); g = ctx.createLinearGradient(cx + ux * rad, cy + uy * rad, cx - ux * rad, cy - uy * rad);
+  g.addColorStop(0, `rgba(255,250,230,${0.34 * k})`); g.addColorStop(0.45, 'rgba(255,250,230,0)'); g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.36 * k})`);
+  volGrads.set(key, g); return g;
+}
+// A gun barrel from x0 to x1 along +x, w thick, drawn turned by rot: a round steel tube, with a bright line along the side
+// towards the sun and dark under the other (v6.17)
+const tubeGrads = new Map();
+function gunTube(x0, x1, y, w, col, rot) {
+  ctx.fillStyle = col; ctx.fillRect(x0, y - w / 2, x1 - x0, w);
+  const up = sunSide(rot)[1] < 0, key = `${up}|${y}|${w}`; let g = tubeGrads.get(key);
+  if (!g) {
+    g = ctx.createLinearGradient(0, y - w / 2, 0, y + w / 2);
+    const hi = 'rgba(255,255,245,0.42)', lo = 'rgba(0,0,0,0.5)';
+    g.addColorStop(0, up ? 'rgba(255,255,245,0.12)' : lo); g.addColorStop(up ? 0.28 : 0.72, hi); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, up ? lo : 'rgba(255,255,245,0.12)');
+    tubeGrads.set(key, g);
+  }
+  ctx.fillStyle = g; ctx.fillRect(x0, y - w / 2, x1 - x0, w);
 }
 
 // The Legion's Light Tank: sleek and modern - a white wedge hull with blue side panels and a dark engine grille, an angular
@@ -6894,18 +6942,26 @@ function drawLightLegion(e) {
   tracks(L, Wd, 5, moving, '#23262b', '#454a52');
   ctx.fillStyle = '#e9edf3'; ctx.strokeStyle = '#8f98a6'; ctx.lineWidth = 1.2;           // the wedge hull
   ctx.beginPath(); ctx.moveTo(-L + 1, -Wd + 4); ctx.lineTo(L - 7, -Wd + 4); ctx.lineTo(L + 1, -3); ctx.lineTo(L + 1, 3); ctx.lineTo(L - 7, Wd - 4); ctx.lineTo(-L + 1, Wd - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 16, 0, 0, 0.7); ctx.fill();
+  ctx.strokeStyle = 'rgba(70,80,95,0.45)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(L - 7, -Wd + 4); ctx.lineTo(L - 10, -2); ctx.lineTo(L - 10, 2); ctx.lineTo(L - 7, Wd - 4); ctx.moveTo(-L + 9, -Wd + 6.5); ctx.lineTo(-L + 9, Wd - 6.5); ctx.stroke();   // panel lines: the glacis, the engine deck
   ctx.fillStyle = c.color; ctx.fillRect(-L + 3, -Wd + 4, L * 2 - 11, 2.5); ctx.fillRect(-L + 3, Wd - 6.5, L * 2 - 11, 2.5);   // blue side panels
   ctx.fillStyle = '#4a515c'; ctx.fillRect(-L + 2, -3.5, 6, 7);                            // engine grille
   ctx.fillStyle = 'rgba(255,255,255,0.4)'; for (let k = 0; k < 3; k++) ctx.fillRect(-L + 3, -2.5 + k * 2.2, 4, 0.8);
   ctx.restore();
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   const recoil = e.cooldown > STATS.light.cooldown - 0.15 ? -3 : 0;
-  ctx.fillStyle = '#2e3239'; ctx.fillRect(4 + recoil, -1.4, 17, 2.8);                      // long gun
-  ctx.fillStyle = '#1d2025'; ctx.fillRect(19 + recoil, -2.3, 4, 4.6);                      // muzzle brake
+  gunTube(4 + recoil, 21 + recoil, 0, 2.8, '#3a3f47', e.turret);                            // long gun
+  gunTube(10 + recoil, 13 + recoil, 0, 3.6, '#2e3239', e.turret);                             // its fume extractor
+  gunTube(19 + recoil, 23 + recoil, 0, 4.6, '#262a30', e.turret);                             // muzzle brake
+  ctx.fillStyle = '#111'; ctx.fillRect(20.3 + recoil, -2.3, 0.6, 4.6); ctx.fillRect(21.6 + recoil, -2.3, 0.6, 4.6);   // its ports
   ctx.fillStyle = '#f4f6fa'; ctx.strokeStyle = '#8f98a6'; ctx.lineWidth = 1.2;           // angular turret
   ctx.beginPath(); ctx.moveTo(-7, -6); ctx.lineTo(3, -6); ctx.lineTo(7, -2.5); ctx.lineTo(7, 2.5); ctx.lineTo(3, 6); ctx.lineTo(-7, 6); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.turret, 8); ctx.fill();
   ctx.fillStyle = c.color; ctx.fillRect(-7, -1.2, 13, 2.4);                                // blue stripe
-  ctx.fillStyle = '#c3cad4'; ctx.beginPath(); ctx.arc(-3, -2.8, 2, 0, Math.PI * 2); ctx.fill();   // commander's hatch
+  ctx.fillStyle = '#c3cad4'; ctx.strokeStyle = '#7d8592'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.arc(-3, -2.8, 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = volume(e.turret, 2, -3, -2.8); ctx.fill();   // commander's hatch
+  ctx.fillStyle = '#2a2e34'; ctx.fillRect(-3.5, -1.4 - 4, 1, 1.2); ctx.fillStyle = 'rgba(140,200,255,0.7)'; ctx.fillRect(2, 2.6, 1.6, 0.8);   // its handle; the gunner's sight
+  ctx.strokeStyle = '#3a3f47'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(-6, 3.5); ctx.lineTo(-13, 7); ctx.stroke();   // radio aerial
   ctx.fillStyle = '#4a515c'; for (const sy of [-5, 5]) ctx.fillRect(1, sy - 1, 3, 2);     // smoke dischargers
   if (recoil) { ctx.fillStyle = 'rgba(255,220,140,0.85)'; ctx.beginPath(); ctx.arc(25, 0, 3.2, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
@@ -6924,19 +6980,24 @@ function drawLightAshen(e) {
   for (const sy of [-Wd - 1.5, Wd + 1.5]) { ctx.beginPath(); ctx.moveTo(-L + 2, sy); ctx.lineTo(L - 2, sy); ctx.stroke(); for (let k = -L + 3; k < L - 2; k += 3.5) { ctx.beginPath(); ctx.moveTo(k, sy - 1.5); ctx.lineTo(k, sy + 1.5); ctx.stroke(); } }
   ctx.fillStyle = '#2d2a26'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2;              // the hull
   ctx.beginPath(); ctx.moveTo(-L + 2, -Wd + 5); ctx.lineTo(L - 4, -Wd + 5); ctx.lineTo(L, -Wd + 9); ctx.lineTo(L, Wd - 9); ctx.lineTo(L - 4, Wd - 5); ctx.lineTo(-L + 2, Wd - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = volume(e.facing, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(160,150,130,0.3)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(-L + 2, -Wd + 5.4); ctx.lineTo(L - 4, -Wd + 5.4); ctx.stroke();   // a worn top edge
   for (const [x, y, w, hh, col] of [[3, -6.5, 7, 4.5, '#4a443b'], [8, 2, 6, 4, '#3c3830'], [-6, 2.5, 5, 3.5, '#544a3c']]) { ctx.fillStyle = col; ctx.fillRect(x, y, w, hh); ctx.fillStyle = '#9a9384'; for (const [px, py] of [[x + 0.8, y + 0.8], [x + w - 0.8, y + 0.8], [x + 0.8, y + hh - 0.8], [x + w - 0.8, y + hh - 0.8]]) ctx.fillRect(px - 0.4, py - 0.4, 0.8, 0.8); }   // welded patches with rivets
   ctx.fillStyle = 'rgba(150,70,25,0.6)'; ctx.beginPath(); ctx.arc(L - 6, -3, 2.2, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = c.color; ctx.fillRect(-L + 2, -Wd + 5, 2, Wd * 2 - 10);                 // red band across the back
   for (const sy of [-5, -1]) { ctx.fillStyle = '#4c5a2e'; ctx.fillRect(-L + 5, sy, 5, 3.5); ctx.fillStyle = '#2e3a1a'; ctx.fillRect(-L + 5, sy + 1.4, 5, 0.7); }   // jerry cans
   ctx.fillStyle = '#141414'; ctx.beginPath(); ctx.arc(-L + 8, 5, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#3a3630'; ctx.beginPath(); ctx.arc(-L + 8, 5, 1.4, 0, Math.PI * 2); ctx.fill();   // spare tyre
   ctx.restore();
+  if (fin.hullOnly) { ctx.restore(); return; }   // (the finish is worked out from the hull alone: the turret turns too often)
   ctx.rotate(e.turret);
   const recoil = e.cooldown > STATS.light.cooldown - 0.15 ? -2.5 : 0;
-  ctx.fillStyle = '#1f1d1a'; ctx.fillRect(4 + recoil, -2.2, 12, 4.4);                      // short thick gun
-  ctx.fillStyle = '#151412'; ctx.fillRect(14 + recoil, -2.8, 3, 5.6);
-  ctx.fillStyle = '#161616'; ctx.beginPath(); ctx.ellipse(-1, 0, 7.5, 6.5, 0, 0, Math.PI * 2); ctx.fill();   // squat turret
+  gunTube(4 + recoil, 15 + recoil, 0, 4.4, '#2a2723', e.turret);                            // short thick gun
+  gunTube(14 + recoil, 17 + recoil, 0, 5.6, '#1d1b18', e.turret);
+  ctx.fillStyle = '#0c0b0a'; ctx.beginPath(); ctx.arc(17 + recoil, 0, 1.4, 0, Math.PI * 2); ctx.fill();   // the bore
+  ctx.fillStyle = '#1e1d1b'; ctx.beginPath(); ctx.ellipse(-1, 0, 7.5, 6.5, 0, 0, Math.PI * 2); ctx.fill();   // squat cast turret
+  ctx.fillStyle = volume(e.turret, 7.5, -1, 0, 1.2); ctx.fill();
   ctx.strokeStyle = c.color; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(-1, 0, 6, 5, 0, 0, Math.PI * 2); ctx.stroke();   // red band
-  ctx.fillStyle = '#7b7253'; for (const sy of [-3.5, 0, 3.5]) { ctx.beginPath(); ctx.ellipse(5.5, sy, 1.8, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }   // sandbags on the front
+  for (const sy of [-3.5, 0, 3.5]) { ctx.fillStyle = '#7b7253'; ctx.beginPath(); ctx.ellipse(5.5, sy, 1.8, 1.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = volume(e.turret, 1.8, 5.5, sy, 1.3); ctx.fill(); ctx.strokeStyle = 'rgba(60,52,36,0.6)'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.moveTo(4.2, sy); ctx.lineTo(6.8, sy); ctx.stroke(); }   // sandbags on the front, tied at the middle
   ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3, -3); ctx.lineTo(3, -5.5); ctx.stroke();   // the machine gun on top
   if (recoil) { ctx.fillStyle = 'rgba(255,180,90,0.85)'; ctx.beginPath(); ctx.arc(19, 0, 3.4, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
