@@ -6822,11 +6822,11 @@ function drawTank(e) {
 function drawTech(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], h = e.size / 2, x0 = e.x - h, y0 = e.y - h, t = performance.now() / 1000;
-  ctx.fillStyle = '#8f8a7e'; ctx.fillRect(x0 - 3, y0 - 3, e.size + 6, e.size + 6);
+  groundPad(x0 - 3, y0 - 3, e.size + 6, e.size + 6, '#8f8a7e');
   // main lab: flat roof with skylights, front wall with a door and lit windows
   block(x0 + 4, y0 + 20, e.size - 8, e.size - 24, '#86826f', '#4e4b42', 12);
   ctx.fillStyle = c.color; ctx.fillRect(x0 + 4, y0 + 20, e.size - 8, 3);
-  ctx.fillStyle = '#9fd8ff'; for (let k = 0; k < 3; k++) ctx.fillRect(x0 + 10 + k * 12, y0 + 30, 8, 5);   // skylights
+  for (let k = 0; k < 3; k++) pane(x0 + 10 + k * 12, y0 + 30, 8, 5);   // skylights
   ctx.fillStyle = `rgba(150,220,255,${0.7 + 0.3 * Math.sin(t * 2)})`;
   for (const wx of [x0 + 9, x0 + 18, x0 + e.size - 25, x0 + e.size - 16]) ctx.fillRect(wx, y0 + e.size - 13, 5, 4);
   ctx.fillStyle = '#2a2824'; ctx.fillRect(e.x - 5, y0 + e.size - 14, 10, 10);
@@ -7119,7 +7119,7 @@ function drawBuggyAshen(e) {
 function drawFactoryClassic(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], h = e.size / 2, x0 = e.x - h, y0 = e.y - h;
-  ctx.fillStyle = '#8a857a'; ctx.fillRect(x0 - 3, y0 - 3, e.size + 6, e.size + 6);
+  groundPad(x0 - 3, y0 - 3, e.size + 6, e.size + 6, '#8a857a');
   // big workshop hall with saw-tooth roof
   block(x0 + 4, y0 + 6, e.size - 8, e.size - 12, '#7b766a', '#4c4840', 22);
   ctx.fillStyle = '#918b7d';
@@ -7187,9 +7187,7 @@ function drawFactory(e) { const st = styleOf(e); return st === 'legion' ? drawFa
 function drawBarracksLegion(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], S = e.size, h = S / 2, x0 = e.x - h, y0 = e.y - h;
-  ctx.fillStyle = '#b8b5ac'; ctx.fillRect(x0 - 3, y0 - 3, S + 6, S + 6);                       // concrete pad
-  ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 1;
-  for (let k = x0 + 12; k < x0 + S; k += 18) { ctx.beginPath(); ctx.moveTo(k, y0 - 3); ctx.lineTo(k, y0 + S + 3); ctx.stroke(); }   // slab joints
+  groundPad(x0 - 3, y0 - 3, S + 6, S + 6, '#b8b5ac');                       // concrete pad
   block(x0 + 5, y0 + 5, S - 10, S - 16, '#eef1f5', '#c9ced6', 14);                             // the block: white roof, light grey front
   const roofH = S - 30;
   for (const yy of [y0 + 9, y0 + 5 + roofH - 6]) { ctx.fillStyle = c.color; ctx.fillRect(x0 + 5, yy, S - 10, 3); }   // blue roof stripes
@@ -7199,7 +7197,7 @@ function drawBarracksLegion(e) {
     ctx.strokeStyle = '#d7dbe1'; ctx.lineWidth = 1; const r = performance.now() / 120; ctx.beginPath(); ctx.moveTo(ax + 7 + Math.cos(r) * 3.5, y0 + 20.5 + Math.sin(r) * 3.5); ctx.lineTo(ax + 7 - Math.cos(r) * 3.5, y0 + 20.5 - Math.sin(r) * 3.5); ctx.stroke();
   }
   const wy = y0 + 5 + roofH + 3;                                                               // a row of windows in the front wall
-  ctx.fillStyle = '#9fd0ff'; for (let k = x0 + 10; k < x0 + S - 12; k += 9) if (Math.abs(k + 2.5 - e.x) > 12) ctx.fillRect(k, wy, 5, 4);
+  for (let k = x0 + 10; k < x0 + S - 12; k += 9) if (Math.abs(k + 2.5 - e.x) > 12) pane(k, wy, 5, 4);
   ctx.fillStyle = c.color; ctx.fillRect(x0 + 5, y0 + 5 + roofH + 10, S - 10, 3);               // blue band along the front
   // entrance canopy with the chevrons
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(e.x - 13, y0 + S - 22, 28, 14);
@@ -7220,7 +7218,7 @@ function drawBarracksLegion(e) {
 function drawBarracksAshen(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], S = e.size, h = S / 2, x0 = e.x - h, y0 = e.y - h, t = performance.now() / 1000;
-  ctx.fillStyle = '#6b5a42'; ctx.fillRect(x0 - 3, y0 - 3, S + 6, S + 6);                       // trampled dirt
+  groundPad(x0 - 3, y0 - 3, S + 6, S + 6, '#6b5a42', 'dirt');                       // trampled dirt
   ctx.fillStyle = 'rgba(0,0,0,0.12)'; for (const [dx, dy, r] of [[14, 50, 6], [52, 18, 5], [40, 58, 4], [62, 44, 5]]) { ctx.beginPath(); ctx.arc(x0 + dx, y0 + dy, r, 0, Math.PI * 2); ctx.fill(); }
   const shack = (x, y, w, hh) => {                                                             // a corrugated tin shack, rust patches
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 4, y + 4, w, hh);
@@ -7262,13 +7260,13 @@ function drawBarracksAshen(e) {
 function drawFactoryLegion(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], S = e.size, h = S / 2, x0 = e.x - h, y0 = e.y - h;
-  ctx.fillStyle = '#b5b2a8'; ctx.fillRect(x0 - 3, y0 - 3, S + 6, S + 6);
+  groundPad(x0 - 3, y0 - 3, S + 6, S + 6, '#b5b2a8');
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x0 + 9, y0 + 10, S - 8, S - 12);
   const g = ctx.createLinearGradient(x0 + 4, 0, x0 + S - 4, 0);                               // curved roof: shaded at the sides
   g.addColorStop(0, '#b9c0c9'); g.addColorStop(0.3, '#f1f4f8'); g.addColorStop(0.7, '#f1f4f8'); g.addColorStop(1, '#a9b0ba');
   ctx.fillStyle = g; ctx.fillRect(x0 + 4, y0 + 4, S - 8, S - 30);
   ctx.fillStyle = 'rgba(0,0,0,0.07)'; for (let k = y0 + 10; k < y0 + S - 28; k += 7) ctx.fillRect(x0 + 4, k, S - 8, 1);   // roof ribs
-  ctx.fillStyle = '#a8d8ff'; for (const sx of [e.x - 18, e.x + 12]) ctx.fillRect(sx, y0 + 10, 6, S - 42);   // skylights
+  for (const sx of [e.x - 18, e.x + 12]) pane(sx, y0 + 10, 6, S - 42);   // skylights
   ctx.fillStyle = c.color; ctx.fillRect(x0 + 4, y0 + 4, 4, S - 30); ctx.fillRect(x0 + S - 8, y0 + 4, 4, S - 30); ctx.fillRect(x0 + 4, y0 + 4, S - 8, 3);   // blue edges
   ctx.strokeStyle = 'rgba(60,70,85,0.55)'; ctx.lineWidth = 1.6;                                 // crane rails and a trolley
   for (const ry of [y0 + 16, y0 + S - 36]) { ctx.beginPath(); ctx.moveTo(x0 + 6, ry); ctx.lineTo(x0 + S - 6, ry); ctx.stroke(); }
@@ -7299,7 +7297,7 @@ function drawFactoryLegion(e) {
 function drawFactoryAshen(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], S = e.size, h = S / 2, x0 = e.x - h, y0 = e.y - h, t = performance.now() / 1000;
-  ctx.fillStyle = '#8a7a62'; ctx.fillRect(x0 - 3, y0 - 3, S + 6, S + 6);                       // a pale scrap yard, so the dark hall stands out
+  groundPad(x0 - 3, y0 - 3, S + 6, S + 6, '#8a7a62', 'dirt');                       // a pale scrap yard, so the dark hall stands out
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x0 + 22, y0 + S - 4, 10, 4, 0, 0, Math.PI * 2); ctx.fill();   // an oil stain
   block(x0 + 4, y0 + 6, S - 8, S - 12, '#262624', '#151514', 22);
   const roofB = y0 + S - 28;                                                                   // the roof runs from y0+6 to here
@@ -7367,6 +7365,71 @@ function drawQueue(e) {
 }
 
 // shared helpers for buildings (slight 3D: lit roof, darker front wall)
+// Ground and roof textures under and on the buildings (v6.17): kept as repeating patterns, 4 pixels to the unit, laid from
+// each pad's own corner so the joints line up with it. Concrete: slabs that differ a little in shade, joints, cracks, oil
+// stains and wear; dirt: patches, tyre ruts and pebbles; gravel: packed stones; roof: fine bitumen grit and patched sheets.
+const texTiles = {};
+function texTile(kind) {
+  if (texTiles[kind]) return texTiles[kind];
+  const N = kind === 'roof' ? 128 : 256, t = document.createElement('canvas'); t.width = t.height = N; const g = t.getContext('2d');
+  let seed = { concrete: 11, dirt: 23, gravel: 31, roof: 47 }[kind]; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const wrap = (f) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };
+  const blob = (x, y, r, c, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`); wrap(() => { g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }); };
+  const pebble = (x, y, r) => {
+    wrap(() => {
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(x + r * 0.35, y + r * 0.4, r, r * 0.8, 0, 0, 7); g.fill();
+      g.fillStyle = `rgba(${150 + rnd() * 60 | 0},${140 + rnd() * 55 | 0},${120 + rnd() * 50 | 0},0.75)`; g.beginPath(); g.ellipse(x, y, r, r * 0.8, rnd() * 3, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,252,235,0.35)'; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.3, r * 0.45, r * 0.35, 0, 0, 7); g.fill();
+    });
+  };
+  if (kind === 'concrete') {
+    const S = 64;
+    for (let i = 0; i < N; i += S) for (let j = 0; j < N; j += S) { const v = rnd(); g.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.02 + v * 0.08})` : `rgba(255,250,235,${(v - 0.5) * 0.12})`; g.fillRect(i, j, S, S); }   // each slab a shade of its own
+    for (let i = 0; i < 14; i++) blob(rnd() * N, rnd() * N, 8 + rnd() * 26, rnd() < 0.5 ? '40,36,30' : '90,80,60', 0.05 + rnd() * 0.07);   // weathering
+    for (let i = 0; i < 5; i++) { const x = rnd() * N, y = rnd() * N, r = 4 + rnd() * 9; blob(x, y, r, '16,14,12', 0.32); blob(x + r * 0.6, y + 2, r * 0.6, '16,14,12', 0.2); }   // oil stains
+    g.lineWidth = 0.9;
+    for (let i = 0; i < 9; i++) {   // hairline cracks
+      let x = rnd() * N, y = rnd() * N, a = rnd() * 6.3; g.strokeStyle = 'rgba(20,18,14,0.35)';
+      wrap(() => { let px = x, py = y, pa = a, s = seed; g.beginPath(); g.moveTo(px, py); for (let k = 0; k < 7; k++) { pa += (((s = (s * 16807) % 2147483647) / 2147483647) - 0.5) * 1.2; px += Math.cos(pa) * 5; py += Math.sin(pa) * 5; g.lineTo(px, py); } g.stroke(); });
+      rnd();
+    }
+    for (let i = 0; i < 1400; i++) { g.fillStyle = rnd() < 0.55 ? `rgba(0,0,0,${0.04 + rnd() * 0.08})` : `rgba(255,252,240,${0.04 + rnd() * 0.08})`; g.fillRect(rnd() * N, rnd() * N, 0.8 + rnd(), 0.8 + rnd()); }   // aggregate
+    for (let i = 0; i < N; i += S) {   // joints: a dark groove, its far lip catching the sun
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(i, 0, 1.4, N); g.fillRect(0, i, N, 1.4);
+      g.fillStyle = 'rgba(255,252,235,0.22)'; g.fillRect(i + 1.4, 0, 1, N); g.fillRect(0, i + 1.4, N, 1);
+    }
+  } else if (kind === 'dirt' || kind === 'gravel') {
+    const dirt = kind === 'dirt';
+    for (let i = 0; i < 22; i++) blob(rnd() * N, rnd() * N, 10 + rnd() * 30, rnd() < 0.55 ? '30,24,16' : '200,180,140', 0.06 + rnd() * 0.08);
+    if (dirt) {   // tyre ruts and boot-trodden patches
+      for (const y of [70, 84, 180, 194]) { g.fillStyle = 'rgba(25,20,12,0.16)'; g.fillRect(0, y, N, 5); g.fillStyle = 'rgba(255,240,210,0.08)'; g.fillRect(0, y + 5, N, 1.2); }
+      for (let i = 0; i < 1800; i++) { g.fillStyle = rnd() < 0.6 ? `rgba(20,14,6,${0.05 + rnd() * 0.12})` : `rgba(240,220,180,${0.04 + rnd() * 0.08})`; g.fillRect(rnd() * N, rnd() * N, 1 + rnd() * 1.5, 1 + rnd() * 1.5); }
+    }
+    const n = dirt ? 70 : 900;
+    for (let i = 0; i < n; i++) pebble(rnd() * N, rnd() * N, dirt ? 1.2 + rnd() * 2.4 : 1 + rnd() * 1.8);
+  } else {   // roof
+    for (let i = 0; i < 6; i++) { const x = rnd() * N | 0, y = rnd() * N | 0, w = 20 + rnd() * 40 | 0, h = 14 + rnd() * 30 | 0; wrap(() => { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,250,235,0.05)'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y + h, w, 0.8); g.fillRect(x + w, y, 0.8, h); }); }   // patched sheets
+    for (let i = 0; i < 8; i++) blob(rnd() * N, rnd() * N, 6 + rnd() * 16, '50,44,34', 0.06 + rnd() * 0.06);   // water stains
+    for (let i = 0; i < 2200; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(0,0,0,${0.05 + rnd() * 0.08})` : `rgba(255,252,240,${0.05 + rnd() * 0.07})`; g.fillRect(rnd() * N, rnd() * N, 0.7 + rnd() * 0.6, 0.7 + rnd() * 0.6); }   // grit
+  }
+  return (texTiles[kind] = t);
+}
+const texPats = {};
+function texFill(kind, x, y, w, h) {
+  let p = texPats[kind]; if (!p) p = texPats[kind] = ctx.createPattern(texTile(kind), 'repeat');
+  p.setTransform(new DOMMatrix([0.25, 0, 0, 0.25, x, y]));
+  ctx.fillStyle = p; ctx.fillRect(x, y, w, h);
+}
+// A building's ground: its colour, the texture, a lit kerb on the sunny sides and dirt washed against the others
+function groundPad(x, y, w, h, col, kind = 'concrete') {
+  ctx.fillStyle = col; ctx.fillRect(x, y, w, h);
+  texFill(kind, x, y, w, h);
+  if (kind !== 'concrete') return;
+  ctx.fillStyle = 'rgba(255,252,235,0.25)'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y, 1, h);
+  ctx.fillStyle = 'rgba(40,34,24,0.28)'; ctx.fillRect(x, y + h - 1.5, w, 1.5); ctx.fillRect(x + w - 1.5, y, 1.5, h);
+}
+// A window or skylight: glass with sky in it, in a thin dark frame
+function pane(x, y, w, h) { ctx.fillStyle = 'rgba(20,24,28,0.7)'; ctx.fillRect(x - 0.6, y - 0.6, w + 1.2, h + 1.2); glass(x, y, w, h); }
 const blockGrads = new Map();
 function block(x, y, w, h, roof, wall, wallH) {
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 5, y + 6, w, h);
@@ -7375,6 +7438,7 @@ function block(x, y, w, h, roof, wall, wallH) {
   let g = blockGrads.get(wallH); if (!g) { g = ctx.createLinearGradient(0, 0, 0, wallH); g.addColorStop(0, 'rgba(255,250,230,0.1)'); g.addColorStop(1, 'rgba(0,0,0,0.35)'); blockGrads.set(wallH, g); }
   ctx.save(); ctx.translate(x, y + h - wallH); ctx.fillStyle = g; ctx.fillRect(0, 0, w, wallH); ctx.restore();
   ctx.fillStyle = roof; ctx.fillRect(x, y, w, h - wallH);
+  texFill('roof', x, y, w, h - wallH);
   parapet(x, y, w, h - wallH);
 }
 // A flat roof's parapet (v6.17): a low wall round the edge, its top catching the sun on the north and west, and the shade it
@@ -7588,9 +7652,7 @@ function drawHQArt(e) {
   const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
   // pad
   R(6, 8, 140, 140, 'rgba(0,0,0,0.3)');
-  R(-4, -4, 148, 148, '#7f7a6f'); R(0, 0, 140, 140, '#a29d91');
-  ctx.strokeStyle = 'rgba(0,0,0,0.10)'; ctx.lineWidth = 1;
-  for (let k = 35; k < 140; k += 35) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k, 140); ctx.moveTo(0, k); ctx.lineTo(140, k); ctx.stroke(); }
+  R(-4, -4, 148, 148, '#7f7a6f'); groundPad(0, 0, 140, 140, '#a29d91');
   ctx.save(); ctx.beginPath(); ctx.rect(0, 133, 140, 7); ctx.clip();
   R(0, 133, 140, 7, '#e2b33a'); ctx.fillStyle = '#26231f';
   for (let k = -10; k < 150; k += 12) { ctx.beginPath(); ctx.moveTo(k, 140); ctx.lineTo(k + 6, 140); ctx.lineTo(k + 13, 133); ctx.lineTo(k + 7, 133); ctx.fill(); }
@@ -7604,12 +7666,13 @@ function drawHQArt(e) {
   poly([[10, 92], [130, 92], [130, 110], [10, 110]], '#4f4b43');
   poly([[18, 8], [122, 8], [130, 16], [130, 94], [10, 94], [10, 16]], '#6f6a5f');
   poly([[20, 11], [120, 11], [127, 18], [127, 91], [13, 91], [13, 18]], '#837d71');
+  ctx.save(); ctx.clip(); texFill('roof', 13, 11, 114, 80); ctx.restore();   // (the roof's grit, v6.17)
   poly([[18, 8], [122, 8], [126, 12], [14, 12]], c.color);
   poly([[10, 16], [18, 8], [18, 14], [16, 16], [16, 94], [10, 94]], c.dark); poly([[130, 16], [122, 8], [122, 14], [124, 16], [124, 94], [130, 94]], c.dark);
   for (let row = 0; row < 2; row++) for (let i = 0; i < 10; i++) {
     const wx = 15 + i * 11 + (i >= 5 ? 14 : 0); if (wx > 122) continue;
     const flick = Math.sin(t * 0.7 + i * 2.3 + row * 5) > 0.75;
-    R(wx, 95 + row * 7, 7, 4, flick ? '#fff6c8' : '#a9d8ff');
+    if (flick) R(wx, 95 + row * 7, 7, 4, '#fff6c8'); else pane(wx, 95 + row * 7, 7, 4);
   }
   // entrance
   R(56, 110, 28, 8, '#b8b3a7'); R(58, 116, 24, 5, '#cbc6ba');
@@ -7720,7 +7783,7 @@ function drawRuin(e) {
 function drawBarracksClassic(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], h = e.size / 2, x0 = e.x - h, y0 = e.y - h;
-  ctx.fillStyle = '#8f8a74'; ctx.fillRect(x0 - 3, y0 - 3, e.size + 6, e.size + 6);   // gravel yard
+  groundPad(x0 - 3, y0 - 3, e.size + 6, e.size + 6, '#8f8a74', 'gravel');   // gravel yard
   // two curved-roof huts
   for (let i = 0; i < 2; i++) {
     const hy = y0 + 6 + i * 30, hw = e.size - 12, hh = 24;
@@ -7752,7 +7815,7 @@ function drawBarracksClassic(e) {
 function drawRefinery(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], h = e.size / 2, x0 = e.x - h, y0 = e.y - h, t = performance.now() / 1000;
-  ctx.fillStyle = '#8a857a'; ctx.fillRect(x0 - 3, y0 - 3, e.size + 6, e.size + 6);   // concrete
+  groundPad(x0 - 3, y0 - 3, e.size + 6, e.size + 6, '#8a857a');   // concrete
   // processing hall (right)
   block(x0 + 40, y0 + 6, e.size - 46, 40, '#857f70', '#55504a', 10);
   ctx.fillStyle = c.color; ctx.fillRect(x0 + 40, y0 + 6, e.size - 46, 5);
@@ -8013,7 +8076,7 @@ function drawRadar(e) {
   // round control building: a short drum, its wall showing at the front, a team-coloured band, small lit windows
   const B = R * 0.62;
   ctx.fillStyle = '#4c4840'; ctx.beginPath(); ctx.ellipse(x, y + 5, B, B, 0, 0, Math.PI); ctx.fill();               // front wall
-  ctx.fillStyle = '#9fe0ff'; for (const a of [0.55, 1.25, 1.95, 2.6]) ctx.fillRect(x + Math.cos(a) * B * 0.86 - 2, y + 4 + Math.sin(a) * B * 0.86, 4, 3);
+  for (const a of [0.55, 1.25, 1.95, 2.6]) pane(x + Math.cos(a) * B * 0.86 - 2, y + 4 + Math.sin(a) * B * 0.86, 4, 3);
   ctx.fillStyle = '#7b766a'; ctx.beginPath(); ctx.arc(x, y, B, 0, Math.PI * 2); ctx.fill();                          // roof
   ctx.strokeStyle = c.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, B - 1.5, 0, Math.PI * 2); ctx.stroke(); // team band
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(x - B * 0.3, y - B * 0.3, B * 0.45, 0, Math.PI * 2); ctx.fill();
@@ -8045,9 +8108,7 @@ function drawReactor(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], h = e.size / 2, x0 = e.x - h, y0 = e.y - h, t = animT(e), S = e.size;
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x0 + 2, y0 + 5, S + 4, S + 2);
-  ctx.fillStyle = '#8d887c'; ctx.fillRect(x0 - 3, y0 - 3, S + 6, S + 6);   // pad
-  ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 1;
-  for (let k = 14; k < S; k += 14) { ctx.beginPath(); ctx.moveTo(x0 - 3 + k, y0 - 3); ctx.lineTo(x0 - 3 + k, y0 + S + 3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x0 - 3, y0 - 3 + k); ctx.lineTo(x0 + S + 3, y0 - 3 + k); ctx.stroke(); }
+  groundPad(x0 - 3, y0 - 3, S + 6, S + 6, '#8d887c');   // pad
   // hazard stripes along the front edge
   for (let k = 0; k < S + 6; k += 10) { ctx.fillStyle = (k / 10) % 2 ? '#2a2a2a' : '#f2c94c'; ctx.fillRect(x0 - 3 + k, y0 + S - 2, 10, 5); }
   // turbine hall along the bottom, with lit windows
@@ -8208,12 +8269,7 @@ function drawPower(e) {
   if (!e.built) return drawConstruction(e);
   const c = TEAMS[e.team], h = e.size / 2, x0 = e.x - h, y0 = e.y - h, t = animT(e);
   // concrete pad with panel lines
-  ctx.fillStyle = '#8f8a7e'; ctx.fillRect(x0 - 3, y0 - 3, e.size + 6, e.size + 6);
-  ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 1;
-  for (let k = 12; k < e.size; k += 12) {
-    ctx.beginPath(); ctx.moveTo(x0 - 3 + k, y0 - 3); ctx.lineTo(x0 - 3 + k, y0 + e.size + 3); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x0 - 3, y0 - 3 + k); ctx.lineTo(x0 + e.size + 3, y0 - 3 + k); ctx.stroke();
-  }
+  groundPad(x0 - 3, y0 - 3, e.size + 6, e.size + 6, '#8f8a7e');
   // generator hall: lit roof with vents, darker front wall with glowing windows and a door
   block(x0 + 3, y0 + 28, e.size - 6, e.size - 31, '#7b766a', '#4c4840', 9);
   ctx.fillStyle = c.color; ctx.fillRect(x0 + 3, y0 + 28, e.size - 6, 3);
