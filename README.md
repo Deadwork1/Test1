@@ -7,6 +7,7 @@ A small real-time strategy game inspired by classic 90s RTS games, built step by
 - **Skirmish**: 1v1 against the computer on the Classic, Large or Huge map or a numbered Random map, with fog of war, terrain, two factions (The Legion and The Ashen), three difficulties, Sandbox and Spectate.
 - **Campaign**: Legion missions 1 to 4 (Ashen missions to come).
 - **Continue**: a game in progress is saved on the phone.
+- **Sunlit graphics** (v6.17): lit ground, shadows in each thing's shape, worn and textured buildings, vehicles and weapons.
 - **Sound** made in code, and a **Settings** screen (sound, button size, animations, Skirmish speed button, delete save).
 
 ## Documentation

@@ -2,6 +2,18 @@
 // To add a release: put a new entry at the top of this list.
 const PATCH_NOTES = [
   {
+    version: '6.17', date: '19 Dec 2026', title: 'New graphics: sunlight, shadows and real materials',
+    changes: [
+      'The ground has hills and hollows lit by the sun, with natural grass, worn dirt patches and darker hollows.',
+      'The sun shines from the top left: every building, unit, wall and gate casts a shadow down and to the right, shaped like it (round buildings cast round shadows).',
+      'Buildings look solid: lit roofs and shaded walls, a low wall round flat roofs, worn concrete with joints, cracks and oil stains under them (packed dirt and gravel for the Ashen camps), gritty roofs, and glass in the windows and skylights.',
+      'Walls and Gates are concrete castings with joints and a lamp cap on each post. The Gates have ribbed steel doors on a rail, and red and green signal lamps.',
+      'Vehicles are lit by the sun and look worn. Tanks have real steel tracks and round barrels. Buggies, trucks, Artillery and Rocket Launchers have proper tyres and tinted glass. Helicopters have glass canopies and tapered rotor blades that blur when flying.',
+      'Every infantry weapon looks different: a rifle for Soldiers, a long scoped rifle for Snipers, a launcher tube for Rocket Soldiers, a flame gun with a pilot light for Flamethrowers, a carbine for Stalkers, and a grenade in hand for Grenadiers (they throw it).',
+      'Nothing about how the game plays has changed.',
+    ],
+  },
+  {
     version: '6.16', date: '17 Dec 2026', title: 'Legion 1: the Ashen Extractor stops chasing your Soldiers',
     changes: [
       'Legion 1: the Ashen Extractor no longer drives at Soldiers that shoot it to run them over. It keeps mining instead. It can still run over infantry standing in its way. Everywhere else, the computer\'s Extractors still fight back as before.',
