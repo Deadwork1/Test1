@@ -5472,6 +5472,19 @@ const CAST_H = { hq: 34, barracks: 22, refinery: 26, factory: 30, tech: 28, powe
 const CAST_UNIT_H = { soldier: 9, grenadier: 9, engineer: 9, rocket: 9, sniper: 9, civilian: 9, flamer: 9, stalker: 9, buggy: 10, bike: 9, extractor: 16, light: 12, heavy: 15, flametank: 13, mrl: 14, artillery: 13, bulwark: 15, veil: 12, settler: 20 };
 const SHADOW_K = Math.SQRT1_2;
 const ROUND_B = { medbay: 0.97, radar: 0.97, satellite: 0.95 };   // buildings that stand round, not square (their light and shadow follow it)   // how far a shadow reaches, down and right, for each unit of height
+function rectSweep(P, x, y, hx, hy, o, grow) {   // a rectangle's footprint swept down-right by o (v6.17)
+  const a = hx + grow, b = hy + grow; P.moveTo(x - a, y - b); P.lineTo(x + a, y - b); P.lineTo(x + a + o, y - b + o); P.lineTo(x + a + o, y + b + o); P.lineTo(x - a + o, y + b + o); P.lineTo(x - a, y + b); P.closePath();
+}
+function hullSweep(P, pts, o) {   // any four-cornered footprint swept down-right by o: the outline round it and its moved copy
+  const all = pts.concat(pts.map(([x, y]) => [x + o, y + o])).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cross = (O, A, B) => (A[0] - O[0]) * (B[1] - O[1]) - (A[1] - O[1]) * (B[0] - O[0]), lo = [], hi = [];
+  for (const p of all) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = all.length - 1; i >= 0; i--) { const p = all[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  const h = lo.slice(0, -1).concat(hi.slice(0, -1));
+  let area = 0; for (let i = 0; i < h.length; i++) { const p = h[i], q = h[(i + 1) % h.length]; area += p[0] * q[1] - q[0] * p[1]; }
+  if (area < 0) h.reverse();   // (wound the same way as the other shadows, or the overlaps would cancel out)
+  P.moveTo(h[0][0], h[0][1]); for (let i = 1; i < h.length; i++) P.lineTo(h[i][0], h[i][1]); P.closePath();
+}
 function drawCastShadows(ents) {
   const paths = [new Path2D(), new Path2D()], units = new Path2D();   // buildings: [soft outer edge, main shadow]; units
   const square = (P, x, y, hs, o, grow) => {   // a square footprint swept down-right by o: a six-sided shape
@@ -5484,6 +5497,18 @@ function drawCastShadows(ents) {
   };
   for (const e of ents) {
     if (e.air || (e.boarded && !e.onBoat) || e.hp <= 0) continue;
+    if (e.type === 'wall' || e.type === 'gate') {   // (v6.17) long thin shapes, not the square they're counted as
+      const o = (e.built === false ? 0.4 : 1) * CAST_H[e.type] * SHADOW_K;
+      for (const [P, grow] of [[paths[0], 2], [paths[1], 0]]) {
+        if (e.type === 'gate') { const g = gateHalf(e.vertical), hx = e.vertical ? 9 : g.hx, hy = e.vertical ? g.hy : 9; rectSweep(P, e.x, e.y, hx, hy, o, grow); continue; }
+        rectSweep(P, e.x, e.y, POST_H, POST_H, o * 1.15, grow);
+        for (const [dc, dr] of wallLinks(e)) {
+          const l = Math.hypot(dc, dr) * (TC / 2 + 1), ux = dc / Math.hypot(dc, dr), uy = dr / Math.hypot(dc, dr), t = WALL_T + grow, nx = -uy * t, ny = ux * t, ex = e.x + ux * l, ey = e.y + uy * l;
+          hullSweep(P, [[e.x + nx, e.y + ny], [e.x - nx, e.y - ny], [ex + nx, ey + ny], [ex - nx, ey - ny]], o);
+        }
+      }
+      continue;
+    }
     if (isBuilding(e)) {
       const hgt = (CAST_H[e.type] || 20) * (e.built === false ? 0.3 + 0.7 * (e.progress || 0) : 1), o = hgt * SHADOW_K, hs = (e.size || STATS[e.type].size) / 2;
       const roundish = isTurretType(e.type) || e.type === 'sam' || ROUND_B[e.type];
@@ -5581,7 +5606,7 @@ function drawArt(e) {
 // zoom changes or every 2 s or so; each frame the vehicle is drawn as before and this laid on top.
 let FINISHED = new Set(['settler', 'extractor', 'buggy', 'bike', 'veil', 'bulwark', 'light', 'heavy', 'artillery', 'flametank', 'mrl']);
 // buildings too (their turrets aside: those turn all the time), once they're built; they keep still, so theirs is made rarely
-const FIN_SKIP_B = new Set(['mg', 'cannon', 'missile', 'laser', 'sam']);
+const FIN_SKIP_B = new Set(['mg', 'cannon', 'missile', 'laser', 'sam', 'wall', 'gate']);   // (walls and gates: their own wear, and too many of them)
 const finishes = e => FINISHED.has(e.type) || (isBuilding(e) && e.built !== false && !FIN_SKIP_B.has(e.type) && !e.ruin);
 const fin = { a: document.createElement('canvas'), b: document.createElement('canvas'), grime: null, cache: new WeakMap(), first: false };
 fin.ac = fin.a.getContext('2d'); fin.bc = fin.b.getContext('2d');
@@ -7995,28 +8020,56 @@ function drawDefence(e) {
 }
 
 // wall pieces join up with neighbouring walls/gates of the same side
-function drawWall(e) {
-  const c0 = Math.floor(e.x / TC), r0 = Math.floor(e.y / TC);
+// Walls and gates (v6.17): poured-concrete barriers. Each piece is a short slab with its face showing on the side away from
+// the viewer, a gritty top lit along its sunny edge and shaded along the other, and joints between the castings; the posts
+// stand a little taller, with a team-coloured lamp cap. Their sun shadows follow these shapes (wallLinks, drawCastShadows).
+function wallLinks(e) {   // the directions this wall piece joins its neighbours in (walls or gates of its side)
+  const c0 = Math.floor(e.x / TC), r0 = Math.floor(e.y / TC), out = [];
   const linked = (dc, dr) => {
     const c = c0 + dc, r = r0 + dr;
     if (c < 0 || r < 0 || c >= TCOLS || r >= TROWS) return false;
     const i = r * TCOLS + c; return wallKind[i] && wallTeam[i] === e.team;
   };
-  ctx.lineCap = 'butt';
-  for (const pass of [0, 1]) {   // shadow, then wall
-    ctx.strokeStyle = pass ? '#9b968b' : 'rgba(0,0,0,0.35)'; ctx.lineWidth = 12;
-    const ox = pass ? 0 : 3, oy = pass ? 0 : 4;
-    for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]]) {
-      if (!linked(dc, dr)) continue;
-      if (dc && dr && (linked(dc, 0) || linked(0, dr))) continue;   // diagonal only when there's no straight link
-      ctx.beginPath(); ctx.moveTo(e.x + ox, e.y + oy); ctx.lineTo(e.x + ox + dc * (TC / 2 + 1), e.y + oy + dr * (TC / 2 + 1)); ctx.stroke();   // a pixel past halfway, so the two halves meet without a hairline seam
-    }
-    ctx.fillStyle = pass ? '#b3aea2' : 'rgba(0,0,0,0.35)';
-    ctx.fillRect(e.x - 8 + ox, e.y - 8 + oy, 16, 16);
+  for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]]) {
+    if (!linked(dc, dr)) continue;
+    if (dc && dr && (linked(dc, 0) || linked(0, dr))) continue;   // diagonal only when there's no straight link
+    out.push([dc, dr]);
   }
-  ctx.strokeStyle = '#6f6a60'; ctx.lineWidth = 1; ctx.strokeRect(e.x - 8, e.y - 8, 16, 16);
-  ctx.fillStyle = TEAMS[e.team].color; ctx.fillRect(e.x - 3, e.y - 3, 6, 6);
+  return out;
 }
+const WALL_T = 6, WALL_FACE = 4, POST_H = 8;   // half the wall's thickness, how much of its face shows, half the post
+// one concrete slab, drawn in a frame turned by a (its long side along x), from x0 to x1, half as thick as t
+function wallSlab(x0, x1, t, a, top) {
+  const len = x1 - x0;
+  ctx.fillStyle = top; ctx.fillRect(x0, -t, len, 2 * t);
+  texFill('roof', x0, -t, len, 2 * t);
+  // which long side faces the sun (it's in the north-west): the -y side's outward normal is (sin a, -cos a)
+  const lit = (Math.cos(a) - Math.sin(a)) * Math.SQRT1_2;   // >0: the -y side is lit
+  const sl = lit > 0 ? -t : t - 1.6, sd = lit > 0 ? t - 1.6 : -t, w = Math.abs(lit);
+  ctx.fillStyle = `rgba(255,252,235,${0.18 + 0.32 * w})`; ctx.fillRect(x0, sl, len, 1.6);
+  ctx.fillStyle = `rgba(0,0,0,${0.15 + 0.3 * w})`; ctx.fillRect(x0, sd, len, 1.6);
+  for (let k = x0 + 7; k < x1 - 1; k += 7.5) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(k, -t, 0.9, 2 * t); ctx.fillStyle = 'rgba(255,252,235,0.2)'; ctx.fillRect(k + 0.9, -t, 0.6, 2 * t); }   // joints between castings
+}
+function drawWall(e) {
+  const links = wallLinks(e), segs = links.map(([dc, dr]) => [Math.atan2(dr, dc), Math.hypot(dc, dr) * (TC / 2 + 1)]);   // (a pixel past halfway, so the halves meet)
+  // the faces first (the parts of the walls you see below their tops), then the tops
+  ctx.fillStyle = '#5f5b53';
+  for (const [a, len] of segs) { ctx.save(); ctx.translate(e.x, e.y + WALL_FACE); ctx.rotate(a); ctx.fillRect(0, -WALL_T, len, 2 * WALL_T); ctx.restore(); }
+  ctx.fillRect(e.x - POST_H, e.y - POST_H + WALL_FACE + 1.5, POST_H * 2, POST_H * 2);
+  let fg = wallGrads.face; if (!fg) { fg = wallGrads.face = ctx.createLinearGradient(0, 0, 0, WALL_FACE + 1.5); fg.addColorStop(0, 'rgba(255,250,230,0.08)'); fg.addColorStop(1, 'rgba(0,0,0,0.35)'); }
+  ctx.save(); ctx.translate(e.x - POST_H, e.y + POST_H); ctx.fillStyle = fg; ctx.fillRect(0, 0, POST_H * 2, WALL_FACE + 1.5); ctx.restore();
+  for (const [a, len] of segs) { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(a); wallSlab(POST_H - 1, len, WALL_T, a, '#a8a397'); ctx.restore(); }
+  // the post: a taller block with a bevelled top and the lamp cap
+  const P = POST_H, x = e.x - P, y = e.y - P;
+  ctx.fillStyle = '#b4afa3'; ctx.fillRect(x, y, 2 * P, 2 * P); texFill('roof', x, y, 2 * P, 2 * P);
+  ctx.fillStyle = 'rgba(255,252,235,0.45)'; ctx.fillRect(x, y, 2 * P, 1.6); ctx.fillRect(x, y, 1.6, 2 * P);
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x, y + 2 * P - 1.6, 2 * P, 1.6); ctx.fillRect(x + 2 * P - 1.6, y, 1.6, 2 * P);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(e.x - 3.2, e.y - 2.4, 6.4, 6.4);   // the cap's own little shadow
+  ctx.fillStyle = TEAMS[e.team].dark; ctx.fillRect(e.x - 3.5, e.y - 3.5, 7, 7);
+  ctx.fillStyle = TEAMS[e.team].color; ctx.fillRect(e.x - 2.6, e.y - 2.6, 5.2, 5.2);
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(e.x - 2.6, e.y - 2.6, 5.2, 1.2); ctx.fillRect(e.x - 2.6, e.y - 2.6, 1.2, 5.2);
+}
+const wallGrads = {};
 
 function drawGate(e) {
   const c = TEAMS[e.team];
@@ -8024,40 +8077,50 @@ function drawGate(e) {
   const near = game.ents.some(u => u.team === e.team && isUnit(u) && game.time - (u.movedAt || -9) < 0.3 &&
     Math.abs(u.x - e.x) < (e.vertical ? 40 : GATE_HALF + 20) && Math.abs(u.y - e.y) < (e.vertical ? GATE_HALF + 20 : 40));
   e.openK = Math.max(0, Math.min(1, (e.openK || 0) + (near ? 0.08 : -0.05)));
-  const k = e.openK, L = GATE_HALF, T = TC / 2;   // half-length along the wall, half-thickness
-  ctx.save(); ctx.translate(e.x, e.y); if (e.vertical) ctx.rotate(Math.PI / 2);
-  // ground: track the doors run in
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-L + 3, -T + 4, L * 2, T * 2);
-  ctx.fillStyle = '#6a665c'; ctx.fillRect(-L, -5, L * 2, 10);
-  ctx.strokeStyle = '#3e3b35'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L, 0); ctx.stroke();
-  // two sliding doors: steel frame, cross-braced, hazard stripes where they meet
-  const P = 7, span = L - P;                 // post width, length of each door
-  ctx.save(); ctx.beginPath(); ctx.rect(-L + P, -T, (L - P) * 2, T * 2); ctx.clip();   // doors slide into the posts
+  const k = e.openK, L = GATE_HALF, T = TC / 2, V = e.vertical;   // half-length along the wall, half-thickness
+  // in the gate's own frame (turned a quarter for a vertical gate) the sun and "down the screen" point different ways
+  const fx = V ? WALL_FACE : 0, fy = V ? 0 : WALL_FACE;            // where a face shows (south, on the screen)
+  const bevel = (x, y, w, h, b = 1.5) => {                          // light on the sunny edges, shade on the others
+    const lx = -1, ly = V ? 1 : -1;   // (the sunny sides in this frame: the sun is north-west on the screen)
+    ctx.fillStyle = 'rgba(255,252,235,0.42)'; ctx.fillRect(lx < 0 ? x : x + w - b, y, b, h); ctx.fillRect(x, ly < 0 ? y : y + h - b, w, b);
+    ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(lx < 0 ? x + w - b : x, y, b, h); ctx.fillRect(x, ly < 0 ? y + h - b : y, w, b);
+  };
+  ctx.save(); ctx.translate(e.x, e.y); if (V) ctx.rotate(Math.PI / 2);
+  // the sill: a concrete threshold with the steel track the doors run in
+  ctx.fillStyle = '#868175'; ctx.fillRect(-L, -6, L * 2, 12); texFill('concrete', -L, -6, L * 2, 12);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-L, -6, L * 2, 1.2); ctx.fillRect(-L, 4.8, L * 2, 1.2);
+  ctx.fillStyle = '#2f2d29'; ctx.fillRect(-L, -1.2, L * 2, 2.4); ctx.fillStyle = 'rgba(220,220,210,0.5)'; ctx.fillRect(-L, -1.2, L * 2, 0.6);   // rail, polished on top
+  // two sliding doors of ribbed steel, cross-braced, hazard stripes where they meet; they slide into the posts
+  const P = 7, span = L - P;
+  ctx.save(); ctx.beginPath(); ctx.rect(-L + P, -T - 6, (L - P) * 2, T * 2 + 12); ctx.clip();
   for (const side of [-1, 1]) {
-    const left = side < 0 ? -span - span * k : span * k;   // left edge of the door
-    ctx.fillStyle = '#8d887c'; ctx.fillRect(left, -6, span, 12);
-    ctx.strokeStyle = '#55524a'; ctx.lineWidth = 1.2; ctx.strokeRect(left + 0.5, -5.5, span - 1, 11);
-    ctx.beginPath();   // cross bracing
-    ctx.moveTo(left + 2, -4); ctx.lineTo(left + span - 2, 4); ctx.moveTo(left + 2, 4); ctx.lineTo(left + span - 2, -4);
-    ctx.stroke();
-    ctx.fillStyle = c.color; ctx.fillRect(left + 2, -1.2, span - 4, 2.4);          // team stripe
-    // hazard stripes on the edge that meets the other door
+    const left = side < 0 ? -span - span * k : span * k;
+    ctx.fillStyle = 'rgba(10,16,6,0.3)'; ctx.fillRect(left + fx * 0.8, -6 + fy * 0.8, span, 12);   // the door's shadow on the sill
+    ctx.fillStyle = '#4c4943'; ctx.fillRect(left + fx * 0.5, -6 + fy * 0.5, span, 12);               // its edge, seen below it
+    ctx.fillStyle = '#8f8a7e'; ctx.fillRect(left, -6, span, 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)'; for (let r = left + 3; r < left + span - 1; r += 3) ctx.fillRect(r, -6, 1, 12);   // ribs
+    ctx.fillStyle = 'rgba(255,255,245,0.12)'; for (let r = left + 4; r < left + span - 1; r += 3) ctx.fillRect(r, -6, 0.7, 12);
+    ctx.strokeStyle = '#55524a'; ctx.lineWidth = 1.4; ctx.strokeRect(left + 0.7, -5.3, span - 1.4, 10.6);
+    ctx.beginPath(); ctx.moveTo(left + 2, -4); ctx.lineTo(left + span - 2, 4); ctx.moveTo(left + 2, 4); ctx.lineTo(left + span - 2, -4); ctx.stroke();   // cross bracing
+    ctx.fillStyle = c.dark; ctx.fillRect(left + 2, -1.6, span - 4, 3.2); ctx.fillStyle = c.color; ctx.fillRect(left + 2, -1.2, span - 4, 2.2);   // team stripe
     const edge = side < 0 ? left + span - 4 : left;
     for (let j = 0; j < 4; j++) { ctx.fillStyle = j % 2 ? '#1e1e1e' : '#f2c230'; ctx.fillRect(edge, -6 + j * 3, 4, 3); }
+    texFill('roof', left, -6, span, 12);   // (wear)
+    bevel(left, -6, span, 12, 1.1);
   }
   ctx.restore();
-  // heavy posts with a team cap and a signal lamp (red = shut, green = opening)
+  // heavy concrete posts with a steel cap and a signal lamp (red = shut, green = opening)
   for (const side of [-1, 1]) {
-    const px = side < 0 ? -L : L - P, PH = 9;   // posts match the thickness of the wall posts
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(px + 2, -PH + 3, P, PH * 2);
-    ctx.fillStyle = '#a7a296'; ctx.fillRect(px, -PH, P, PH * 2);
-    ctx.fillStyle = '#7d786c'; ctx.fillRect(px, PH - 3, P, 3);
-    ctx.fillStyle = c.color; ctx.fillRect(px, -PH, P, 3);
-    ctx.fillStyle = k > 0.05 ? '#5dff7a' : '#ff5a5a';
-    ctx.beginPath(); ctx.arc(px + P / 2, -PH + 6, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = k > 0.05 ? 'rgba(93,255,122,0.25)' : 'rgba(255,90,90,0.25)';
-    ctx.beginPath(); ctx.arc(px + P / 2, -PH + 6, 4, 0, Math.PI * 2); ctx.fill();
+    const px = side < 0 ? -L : L - P, PH = 9;
+    ctx.fillStyle = '#5f5b53'; ctx.fillRect(px + fx * 1.4, -PH + fy * 1.4, P, PH * 2);   // its face
+    ctx.fillStyle = '#b4afa3'; ctx.fillRect(px, -PH, P, PH * 2); texFill('roof', px, -PH, P, PH * 2);
+    bevel(px, -PH, P, PH * 2);
+    ctx.fillStyle = c.dark; ctx.fillRect(px + 1, -PH + 1, P - 2, 3.2); ctx.fillStyle = c.color; ctx.fillRect(px + 1, -PH + 1, P - 2, 2.2);
+    const on = k > 0.05, ly = PH - 5;
+    ctx.fillStyle = '#26241f'; ctx.beginPath(); ctx.arc(px + P / 2, ly, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = on ? '#5dff7a' : '#ff5a5a'; ctx.beginPath(); ctx.arc(px + P / 2, ly, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(px + P / 2 - 0.9, ly - 1, 0.8, 0.8);
+    ctx.fillStyle = on ? 'rgba(93,255,122,0.22)' : 'rgba(255,90,90,0.22)'; ctx.beginPath(); ctx.arc(px + P / 2, ly, 4.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
