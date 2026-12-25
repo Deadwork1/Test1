@@ -1087,9 +1087,14 @@ const bg = document.createElement('canvas');
   const wet = [T.WATER, T.BRIDGE];
   paint(mask(wet, 22, 0.28), '#a08c5b');                       // bank
   paint(mask(wet, 22, 0.36), '#7e8a63');                       // damp edge
+  paint(mask(wet, 18, 0.465), 'rgba(226,240,244,0.55)');      // (v6.18) a thin line of foam where the water meets the bank
   const water = keep(mask(wet, 18, 0.5));
-  paint(water, '#2f6390');
+  paint(water, '#3b7398');                                     // shallows (v6.18)
+  paint(mask(wet, 22, 0.6), '#2f6390');
   paint(mask(wet, 30, 0.72), '#24537d');                       // deep middle
+  paint(water, tc => {                                         // (v6.18) the sky in it: big soft pale patches, like clouds reflected
+    for (let i = 0; i < 160 * (W * HT) / (2400 * 1500); i++) { const x = rnd() * W, y = rnd() * HT, r = 30 + rnd() * 70, gr = tc.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(200,228,245,0.12)'); gr.addColorStop(1, 'rgba(200,228,245,0)'); tc.fillStyle = gr; tc.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  });
   paint(water, tc => {                                         // ripples
     tc.strokeStyle = 'rgba(170,215,240,0.28)'; tc.lineWidth = 2;
     for (let i = 0; i < 900 * (W * HT) / (2400 * 1500); i++) {
@@ -1440,6 +1445,12 @@ const bg = document.createElement('canvas');
   if (terrain.subarray((H / TC) * TCOLS).includes(T.ROCK)) { b.save(); b.beginPath(); b.rect(0, H - 14, W, HT - H + 14); b.clip(); paintRocks(); b.restore(); }   // a random map's base wall, drawn again over the sand
   const t0 = performance.now(); try { relief(); window.__reliefMs = Math.round(performance.now() - t0); } catch (err) { console.warn('lighting failed, the ground stays flat', err); }
   b.strokeStyle = 'rgba(0,0,0,0.5)'; b.lineWidth = 6; b.strokeRect(3, 3, W - 6, HT - 6);
+  // (v6.18) where there is water, for the glints drawn each frame: a quarter-size mask, used once to place them
+  waterMask = document.createElement('canvas'); waterMask.width = W / 4; waterMask.height = HT / 4;
+  { const wm = waterMask.getContext('2d'); wm.drawImage(water, 0, 0, W / 4, HT / 4);
+    if (SEA > 0) { wm.fillStyle = '#fff'; wm.beginPath(); wm.moveTo(0, HT / 4); for (let x = 0; x <= W; x += 16) wm.lineTo(x / 4, (coastY(x) - 8) / 4); wm.lineTo(W / 4, HT / 4); wm.closePath(); wm.fill(); }
+    glints = makeGlints(wm.getImageData(0, 0, W / 4, HT / 4).data, W / 4, HT / 4); }
+  free(waterMask); waterMask = null;
   for (const m of allMasks) free(m);
   free(tmp);
   }
@@ -5596,6 +5607,45 @@ function drawExplosion(fx, R, life, nFire, dark) {
     }
   }
 }
+// ---------- Moving water (v6.18): sun glints drifting over the river and sea, and waves washing up the beach ----------
+var waterMask, glints;   // (no starting value: the ground, made earlier when the script loads, sets them)
+// Glints: points well inside the water, chosen once (sorted top to bottom); each frame only those on screen are drawn, each a
+// little dash of light that flares and fades on its own beat, so the water twinkles in the sun
+function makeGlints(d, w4, h4) {
+  let sd = 77; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pts = [];
+  for (let y = 0; y < HT; y += 16) for (let x = 0; x < W; x += 16) {
+    const px = x + rnd() * 16, py = y + rnd() * 16, mx = Math.min(w4 - 1, px / 4 | 0), my = Math.min(h4 - 1, py / 4 | 0);
+    if (d[(my * w4 + mx) * 4 + 3] > 220 && rnd() < 0.55) pts.push(px, py, 2 + rnd() * 5, rnd() * 6.28, 0.6 + rnd() * 1.4);
+  }
+  return new Float32Array(pts);
+}
+function drawWater(vx, vy, vw, vh) {
+  if (!glints) return;
+  const t = performance.now() / 1000, G = glints, n = G.length / 5;
+  let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (G[m * 5 + 1] < vy - 4) lo = m + 1; else hi = m; }   // the first one on screen
+  ctx.fillStyle = '#f2fbff';
+  for (let k = lo; k < n; k++) {
+    const o = k * 5, y = G[o + 1]; if (y > vy + vh + 4) break;
+    const x = G[o]; if (x < vx - 8 || x > vx + vw + 8) continue;
+    const a = Math.sin(t * G[o + 4] + G[o + 3]); if (a < 0.55) continue;
+    const f = (a - 0.55) / 0.45, l = G[o + 2] * (0.5 + f);
+    const gx = x + Math.sin(t * 0.6 + G[o + 3]) * 2;
+    ctx.globalAlpha = f * 0.25; ctx.fillRect(gx - l * 1.3, y - 0.6, 2.6 * l, 2.1);   // its soft halo
+    ctx.globalAlpha = f * 0.8; ctx.fillRect(gx - l, y, 2 * l, 0.8);
+  }
+  ctx.globalAlpha = 1;
+  if (SEA > 0 && vy + vh > H - 40) {   // the beach: two waves running up the sand and sinking back, their foam thinning out
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 2; k++) {
+      const p = (t / 4.5 + k / 2) % 1, run = Math.sin(p * Math.PI), off = 6 - run * 10, a = Math.sin(p * Math.PI) * 0.8;
+      ctx.beginPath();
+      for (let x = Math.max(0, vx - 10); x <= Math.min(W, vx + vw + 10); x += 12) ctx.lineTo(x, coastY(x) + off + Math.sin(x / 17 + k * 3 + t * 0.7) * 1.6);
+      ctx.strokeStyle = `rgba(250,253,255,${a * 0.3})`; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = `rgba(250,253,255,${a})`; ctx.lineWidth = 2.6 - p * 1.4; ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+}
 function rectSweep(P, x, y, hx, hy, o, grow) {   // a rectangle's footprint swept down-right by o (v6.17)
   const a = hx + grow, b = hy + grow; P.moveTo(x - a, y - b); P.lineTo(x + a, y - b); P.lineTo(x + a + o, y - b + o); P.lineTo(x + a + o, y + b + o); P.lineTo(x - a + o, y + b + o); P.lineTo(x - a, y + b); P.closePath();
 }
@@ -5808,6 +5858,7 @@ function draw() {
   const vw = Math.min(W - vx, scr.w / s + 2), vh = Math.min(HT - vy, scr.h / s + 2);
   if (vw > 0 && vh > 0) ctx.drawImage(bg, vx, vy, vw, vh, vx, vy, vw, vh);
 
+  if (vw > 0 && vh > 0) drawWater(vx, vy, vw, vh);   // (moving glints and waves, v6.18)
   drawMarks();   // (burn marks, v6.18)
   for (const o of game.ore) if (exploredAt(o.x, o.y)) drawOre(o);
 
@@ -6201,7 +6252,8 @@ function drawBoat(L) {
   if (moving) {   // wake: a white V behind it and foam at the bow
     ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
     for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 14, 30); ctx.quadraticCurveTo(sg * 22, 55, sg * 36, 82); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(Math.sin(t * 7 + k) * 12, 40 + k * 9, 3 + k * 0.6, 0, Math.PI * 2); ctx.fill(); }
+    for (let k = 0; k < 9; k++) { const p = (t * 1.6 + k / 9) % 1; ctx.fillStyle = `rgba(250,253,255,${0.55 * (1 - p)})`; ctx.beginPath(); ctx.arc(Math.sin(t * 5 + k * 1.7) * (6 + p * 14), 34 + p * 60, 2.5 + p * 6, 0, Math.PI * 2); ctx.fill(); }   // (v6.18) churned foam spreading behind
+    ctx.fillStyle = 'rgba(250,253,255,0.6)'; ctx.beginPath(); ctx.ellipse(0, -36, 14, 4, 0, 0, Math.PI * 2); ctx.fill();   // bow wave
   } else { ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 4, 24, 40, 0, 0, Math.PI * 2); ctx.stroke(); }   // ripples round it while it waits
   ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.roundRect(-16, -30, 36, 70, 6); ctx.fill();   // shadow
   // ramp: a ridged steel plate hinged at the bow, folding down onto the sand
@@ -6210,12 +6262,18 @@ function drawBoat(L) {
   ctx.strokeStyle = '#4b4d43'; ctx.lineWidth = 1.2; for (let y = -34 - rl + 3; y < -32; y += 3.5) { ctx.beginPath(); ctx.moveTo(-12, y); ctx.lineTo(12, y); ctx.stroke(); }
   // hull, deck and side walls
   ctx.fillStyle = '#4f5a46'; ctx.beginPath(); ctx.roundRect(-18, -34, 36, 70, 7); ctx.fill();
+  { const hg = ctx.createLinearGradient(-18, 0, 18, 0); hg.addColorStop(0, 'rgba(255,250,230,0.22)'); hg.addColorStop(0.35, 'rgba(255,250,230,0)'); hg.addColorStop(0.7, 'rgba(0,0,0,0)'); hg.addColorStop(1, 'rgba(0,0,0,0.35)'); ctx.fillStyle = hg; ctx.fill(); }   // (v6.18) the round of the hull in the sun
+  ctx.fillStyle = 'rgba(20,22,18,0.55)'; ctx.fillRect(-18, -34, 36, 2); ctx.fillStyle = 'rgba(160,60,40,0.5)'; ctx.fillRect(-17, 33, 34, 2.5);   // fender rail; red antifouling showing at the stern
   ctx.fillStyle = TEAMS[L.team || 0].color; ctx.fillRect(-18, -20, 3, 36); ctx.fillRect(15, -20, 3, 36);   // its side's colour along both sides (an Ashen landing in a mission flies red, v5.79)
   ctx.fillStyle = '#6a7560'; ctx.fillRect(-13, -30, 26, 50);                                      // the well deck
   ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth = 1; for (let y = -26; y < 20; y += 6) { ctx.beginPath(); ctx.moveTo(-13, y); ctx.lineTo(13, y); ctx.stroke(); }
+  texFill('roof', -13, -30, 26, 50);   // (v6.18) wear on the deck plates
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-13, -30, 2, 50); ctx.fillRect(-13, -30, 26, 1.6);   // the side walls' shade on the deck
+  for (const [bx, by] of [[-15.5, -28], [15.5, -28], [-15.5, 12], [15.5, 12]]) { ctx.fillStyle = '#2c2f28'; ctx.beginPath(); ctx.arc(bx, by, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx - 1, by - 1.2, 1, 1); }   // bollards
   // wheelhouse at the stern, with windows and a little flag
   ctx.fillStyle = '#3c4536'; ctx.beginPath(); ctx.roundRect(-11, 20, 22, 13, 2); ctx.fill();
-  ctx.fillStyle = '#bfe3ff'; ctx.fillRect(-8, 21.5, 16, 3);
+  glass(-8, 21.5, 16, 3, 0.8);   // (v6.18)
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(-11, 20, 22, 1.2);
   ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(8, 15); ctx.stroke();
   ctx.fillStyle = TEAMS[L.team || 0].color; ctx.beginPath(); ctx.moveTo(8, 15); ctx.lineTo(14 + Math.sin(t * 6) * 1.2, 17); ctx.lineTo(8, 19); ctx.fill();
   ctx.restore();
