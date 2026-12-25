@@ -1208,11 +1208,34 @@ const bg = document.createElement('canvas');
   paint(mask([T.FOREST], 20, 0.42), 'rgba(0,0,0,0.25)', 6, 8);  // shadow
   paint(woods, '#22401c');
   paint(mask([T.FOREST], 20, 0.35), tc => {
+    // (v6.18) a broadleaf tree is a clump of leafy masses, each lit on its sun side and shaded on the other; about one in
+    // six is a conifer, a dark star of drooping branches round a pale tip
     const tree = (x, y, rad, col) => {
       trees.push([x, y, rad]);   // (kept for the lighting, v6.17)
       tc.fillStyle = 'rgba(0,0,0,0.3)'; tc.beginPath(); tc.arc(x + 3, y + 4, rad, 0, Math.PI * 2); tc.fill();
+      if (rnd() < 0.17) {
+        const n = 9 + (rnd() * 4 | 0), R = rad * 1.05, rot = rnd() * 6.28;
+        for (const [dx, f, c] of [[0, 1, '#183a22'], [-0.12, 0.72, '#22502c'], [-0.2, 0.42, '#2f6638']]) {
+          tc.fillStyle = c; tc.beginPath();
+          for (let k = 0; k <= n * 2; k++) { const a = rot + k * Math.PI / n, r = (k % 2 ? 0.55 : 1) * R * f; tc.lineTo(x + dx * R + Math.cos(a) * r, y + dx * R + Math.sin(a) * r); }
+          tc.closePath(); tc.fill();
+        }
+        tc.fillStyle = 'rgba(190,220,140,0.5)'; tc.beginPath(); tc.arc(x - R * 0.12, y - R * 0.12, R * 0.12, 0, Math.PI * 2); tc.fill();
+        return;
+      }
       tc.fillStyle = col; tc.beginPath(); tc.arc(x, y, rad, 0, Math.PI * 2); tc.fill();
-      tc.fillStyle = 'rgba(150,200,95,0.28)'; tc.beginPath(); tc.arc(x - rad * 0.3, y - rad * 0.35, rad * 0.45, 0, Math.PI * 2); tc.fill();
+      tc.fillStyle = 'rgba(0,0,0,0.18)'; tc.beginPath(); tc.arc(x + rad * 0.15, y + rad * 0.18, rad * 0.95, 0, Math.PI * 2); tc.fill();
+      const m = 6 + (rnd() * 3 | 0), tint = rnd() < 0.06 ? 'rgba(200,190,70,0.22)' : null;
+      for (let k = 0; k < m; k++) {
+        const a = k / m * 6.28 + rnd() * 0.6, d = rad * (0.35 + rnd() * 0.25), r = rad * (0.42 + rnd() * 0.18), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
+        tc.fillStyle = col; tc.beginPath(); tc.arc(cx, cy, r, 0, Math.PI * 2); tc.fill();
+        tc.fillStyle = 'rgba(10,25,8,0.28)'; tc.beginPath(); tc.arc(cx + r * 0.22, cy + r * 0.25, r * 0.8, 0, Math.PI * 2); tc.fill();
+        tc.fillStyle = col; tc.beginPath(); tc.arc(cx - r * 0.08, cy - r * 0.08, r * 0.78, 0, Math.PI * 2); tc.fill();
+        tc.fillStyle = 'rgba(170,215,105,0.3)'; tc.beginPath(); tc.arc(cx - r * 0.3, cy - r * 0.32, r * 0.42, 0, Math.PI * 2); tc.fill();
+        if (tint) { tc.fillStyle = tint; tc.beginPath(); tc.arc(cx, cy, r * 0.7, 0, Math.PI * 2); tc.fill(); }
+      }
+      tc.fillStyle = col; tc.beginPath(); tc.arc(x - rad * 0.08, y - rad * 0.08, rad * 0.4, 0, Math.PI * 2); tc.fill();
+      tc.fillStyle = 'rgba(190,230,120,0.32)'; tc.beginPath(); tc.arc(x - rad * 0.2, y - rad * 0.22, rad * 0.2, 0, Math.PI * 2); tc.fill();
     };
     const greens = ['#2a5524', '#2f6229', '#25491f', '#356b2c', '#3c7431'];
     each(T.FOREST, (x, y) => { for (let i = 0; i < 3; i++) tree(x + (rnd() - .5) * TC * 1.3, y + (rnd() - .5) * TC * 1.3, 8 + rnd() * 9, greens[Math.floor(rnd() * greens.length)]); });
@@ -1235,6 +1258,27 @@ const bg = document.createElement('canvas');
       tc.stroke();
     }
   });
+    // (v6.18) boulders: lumps of rock along the edges and scattered over the top, each with a sunlit face, a shaded face and
+    // a shadow, and loose stones at the foot
+    paint(body, tc => {
+      const boulder = (x, y, r) => {
+        const n = 6 + (rnd() * 3 | 0), pts = []; for (let k = 0; k < n; k++) { const a = k / n * 6.28 + rnd() * 0.5; pts.push([x + Math.cos(a) * r * (0.75 + rnd() * 0.35), y + Math.sin(a) * r * (0.6 + rnd() * 0.3)]); }
+        const path = (dx, dy, f) => { tc.beginPath(); pts.forEach(([px, py], k) => { const X = x + (px - x) * f + dx, Y = y + (py - y) * f + dy; k ? tc.lineTo(X, Y) : tc.moveTo(X, Y); }); tc.closePath(); };
+        tc.fillStyle = 'rgba(0,0,0,0.35)'; path(r * 0.35, r * 0.45, 1); tc.fill();
+        tc.fillStyle = '#5a554d'; path(0, 0, 1); tc.fill();
+        tc.fillStyle = '#7d776c'; path(-r * 0.12, -r * 0.14, 0.78); tc.fill();
+        tc.fillStyle = 'rgba(225,218,200,0.4)'; path(-r * 0.28, -r * 0.3, 0.38); tc.fill();
+        tc.strokeStyle = 'rgba(35,31,27,0.5)'; tc.lineWidth = 0.8; tc.beginPath(); tc.moveTo(x - r * 0.2, y - r * 0.4); tc.lineTo(x + r * 0.1, y + r * 0.1); tc.lineTo(x + r * 0.05, y + r * 0.45); tc.stroke();
+      };
+      each(T.ROCK, (x, y) => { if (rnd() < 0.55) boulder(x + (rnd() - .5) * TC, y + (rnd() - .5) * TC, 4 + rnd() * 7); });
+    });
+    // stones on the ground round the rocks
+    paint(mask(rockTypes, 30, 0.2), tc => {
+      each(T.ROCK, (x, y) => { for (let k = 0; k < 2; k++) { const px = x + (rnd() - .5) * TC * 2.2, py = y + (rnd() - .5) * TC * 2.2, r = 1.2 + rnd() * 2.4;
+        tc.fillStyle = 'rgba(0,0,0,0.3)'; tc.beginPath(); tc.ellipse(px + r * 0.4, py + r * 0.5, r, r * 0.75, 0, 0, 6.3); tc.fill();
+        tc.fillStyle = rnd() < 0.5 ? '#8a8378' : '#6d675e'; tc.beginPath(); tc.ellipse(px, py, r, r * 0.75, 0, 0, 6.3); tc.fill();
+        tc.fillStyle = 'rgba(235,228,210,0.4)'; tc.beginPath(); tc.ellipse(px - r * 0.3, py - r * 0.3, r * 0.4, r * 0.3, 0, 0, 6.3); tc.fill(); } });
+    });
   };
   paintRocks();
   // village paths: worn dirt tracks from each house to the derrick, and one leading out of the village
@@ -5483,6 +5527,7 @@ function sprite(name) {
   const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), h = N / 2;
   const rad = (stops, x = h, y = h, r = h) => { const gr = g.createRadialGradient(x, y, 0, h, h, r); for (const [o, col] of stops) gr.addColorStop(o, col); g.fillStyle = gr; g.fillRect(0, 0, N, N); };
   if (name === 'fire') rad([[0, 'rgba(255,250,215,1)'], [0.25, 'rgba(255,215,110,0.95)'], [0.55, 'rgba(255,120,30,0.75)'], [0.8, 'rgba(190,40,10,0.3)'], [1, 'rgba(120,20,5,0)']]);
+  else if (name === 'oreGlow') rad([[0, 'rgba(255,220,90,0.35)'], [0.5, 'rgba(240,200,70,0.12)'], [1, 'rgba(240,200,70,0)']]);
   else if (name === 'flash') rad([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,250,220,0.85)'], [0.6, 'rgba(255,210,120,0.35)'], [1, 'rgba(255,180,80,0)']]);
   else if (name === 'smokeD' || name === 'smokeL' || name === 'dust') {   // a puff lit from the top left: shaded body, sunlit cap, soft edge, a little texture
     const base = name === 'smokeD' ? [34, 31, 28] : name === 'smokeL' ? [120, 116, 108] : [176, 154, 112], [r, gg, b] = base;
@@ -6026,20 +6071,24 @@ function drawMinimap() {
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.strokeRect(MM.x - 0.5, MM.y - 0.5, MM.w + 1, MM.h + 1);
 }
 
-function drawOre(o) {
-  const k = Math.sqrt(o.amount / o.max), r = 5 + 11 * k;
-  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
+function drawOre(o) {   // (v6.18) faceted crystals: a sunlit face and a shaded face each, a bright edge, a soft glow round the cluster and a glint
+  const k = Math.sqrt(o.amount / o.max), r = 5 + 11 * k, c = Math.cos(o.rot), sn = Math.sin(o.rot);
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.beginPath(); ctx.ellipse(3, 4, r * 1.2, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-  const shards = [[0, 0, 1], [-0.7, 0.3, 0.7], [0.6, 0.4, 0.75], [0.1, -0.6, 0.6]];
-  for (const [sx, sy, m] of shards) {
-    const x = sx * r, y = sy * r, h = r * m * 1.3, w = r * m * 0.55;
-    ctx.fillStyle = '#c9a227';
-    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h * 0.4); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#f5dc72';
-    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w * 0.4, y - h * 0.1); ctx.lineTo(x - w * 0.5, y); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(o.x + 3, o.y + 4, r * 1.2, r * 0.75, o.rot, 0, Math.PI * 2); ctx.fill();
+  puff('oreGlow', o.x, o.y, r * 2.1, 0.5);
+  const shards = [[0.1, -0.6, 0.6], [-0.7, 0.3, 0.7], [0, 0, 1], [0.6, 0.4, 0.75], [-0.25, 0.65, 0.45]];
+  for (const [sx0, sy0, m] of shards) {
+    const bx = o.x + (sx0 * c - sy0 * sn) * r, by = o.y + (sx0 * sn + sy0 * c) * r, h = r * m * 1.3, w = r * m * 0.55, x = 0, y = 0;
+    ctx.save(); ctx.translate(bx, by); ctx.rotate((bx - o.x) / r * 0.55 + Math.sin(o.rot * 5 + m * 9) * 0.25);   // each leans out from the middle of the cluster
+    ctx.fillStyle = '#e8c84a'; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x, y + h * 0.4); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill();   // the face towards the sun
+    ctx.fillStyle = '#9c7a18'; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h * 0.4); ctx.closePath(); ctx.fill();   // the face away from it
+    ctx.fillStyle = '#c9a227'; ctx.beginPath(); ctx.moveTo(x, y - h * 0.55); ctx.lineTo(x + w * 0.45, y); ctx.lineTo(x, y + h * 0.2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,200,0.85)'; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x - w * 0.45, y - h * 0.1); ctx.lineTo(x - w * 0.15, y - h * 0.05); ctx.closePath(); ctx.fill();   // its lit tip
+    ctx.strokeStyle = 'rgba(255,250,215,0.7)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x, y + h * 0.4); ctx.stroke();   // the ridge
+    ctx.restore();
   }
-  ctx.restore();
+  const tw = (performance.now() / 1000 * 0.6 + o.x * 0.013 + o.y * 0.007) % 1;   // a glint now and then
+  if (tw < 0.12) { const a = Math.sin(tw / 0.12 * Math.PI), gx = o.x - r * 0.15, gy = o.y - r * 0.9; ctx.fillStyle = `rgba(255,255,240,${a})`; ctx.fillRect(gx - 3 * a, gy - 0.5, 6 * a, 1); ctx.fillRect(gx - 0.5, gy - 3 * a, 1, 6 * a); puff('flash', gx, gy, 3 * a, a * 0.8); }
 }
 
 function drawSelection(e) {
