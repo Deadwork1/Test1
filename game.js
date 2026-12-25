@@ -5549,6 +5549,11 @@ function sprite(name) {
     let sd = name.length * 7 + 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 18; i++) { const x = h + (rnd() - 0.5) * N * 0.7, y = h + (rnd() - 0.5) * N * 0.7, rr = 4 + rnd() * 9, gr = g.createRadialGradient(x, y, 0, x, y, rr); const lit = rnd() < 0.5; gr.addColorStop(0, lit ? 'rgba(255,250,235,0.12)' : 'rgba(0,0,0,0.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr); }   // billows
     g.globalCompositeOperation = 'source-over';
+  } else if (name === 'glint') rad([[0, 'rgba(255,252,235,0.5)'], [1, 'rgba(255,252,235,0)']]);
+  else if (name === 'net') {   // (v6.18) a helmet's netting and camouflage band, cut to a circle, drawn over the dome
+    g.beginPath(); g.arc(h, h, h, 0, Math.PI * 2); g.clip();
+    g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 2; for (let k = -N; k <= 2 * N; k += 10) { g.beginPath(); g.moveTo(k - N, 0); g.lineTo(k, N); g.moveTo(k, 0); g.lineTo(k - N, N); g.stroke(); }
+    g.fillStyle = 'rgba(80,90,50,0.55)'; g.fillRect(0, N * 0.8, N, N * 0.15);
   } else if (name === 'scorch') {   // a burn mark on the ground: black middle, sooty ragged edge
     let sd = 99; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, d = rnd() * h * 0.55, x = h + Math.cos(a) * d, y = h + Math.sin(a) * d, rr = h * (0.2 + rnd() * 0.3), gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(18,14,10,0.32)'); gr.addColorStop(1, 'rgba(18,14,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, N, N); }
@@ -6441,6 +6446,18 @@ function drawSoldierBody(e, c, moving, lift) {
     ctx.restore();
   }
 }
+// (v6.18) the sun for infantry: the north-west, turned into a unit's own frame (it is drawn facing +x, then turned by
+// `facing`)
+function infSun(f) { const wx = -0.7071, wy = -0.7071, c = Math.cos(f), s = Math.sin(f); return [c * wx + s * wy, -s * wx + c * wy];
+}
+// Round shading without gradients (they are slow to fill hundreds of times a frame): the shape darkened all over, then its
+// own colour again, a little smaller and nudged towards the sun, leaving a shaded crescent on the far side; then a soft
+// sheen on the near side
+function shadeDisc(sun, cx, cy, rx, ry, col, dark, lit) {
+  ctx.fillStyle = `rgba(10,12,20,${dark})`; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx + sun[0] * rx * 0.16, cy + sun[1] * ry * 0.16, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+  if (lit) { ctx.fillStyle = `rgba(255,248,220,${lit})`; ctx.beginPath(); ctx.ellipse(cx + sun[0] * rx * 0.42, cy + sun[1] * ry * 0.42, rx * 0.42, ry * 0.42, 0, 0, Math.PI * 2); ctx.fill(); }
+}
 function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; their kit differs
   const c = TEAMS[e.team];
   const hidden = e.team === 0 && hiddenFrom(e, 1);   // your infantry is hidden in a forest
@@ -6466,12 +6483,27 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
   ctx.beginPath(); ctx.ellipse(-step, 3.5, 3.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
   // pack: backpack, grenade satchel or tool bag
   ctx.fillStyle = kind === 'engineer' ? '#7a5a32' : kind === 'grenadier' ? '#3f4a2c' : kind === 'rocket' ? '#5a5240' : kind === 'sniper' ? '#4a5a34' : '#4b4f30';
-  if (kind !== 'civilian' && kind !== 'flamer') ctx.fillRect(-9, -4.5, 5, 9);
-  if (kind === 'flamer') { for (const ty of [-3, 3]) { ctx.fillStyle = '#b5332a'; ctx.beginPath(); ctx.ellipse(-8, ty, 3.2, 2.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-9.5, ty - 1.8, 2, 0.9); } }   // twin fuel tanks on the back (v5.69)
+  const sun = infSun(e.facing), fine = scale() >= 1.15;   // (v6.18) which way the sun is, in the soldier's own turned frame; and whether it's near enough to show the small kit
+  if (kind !== 'civilian' && kind !== 'flamer') {
+    ctx.beginPath(); ctx.roundRect(-9.2, -4.6, 5.4, 9.2, 1.4); ctx.fill();
+    ctx.fillStyle = 'rgba(10,12,20,0.35)';                                                      // the half away from the sun in shade
+    if (Math.abs(sun[0]) > Math.abs(sun[1])) ctx.fillRect(sun[0] > 0 ? -9.2 : -6.5, -4.6, 2.7, 9.2); else ctx.fillRect(-9.2, sun[1] > 0 ? -4.6 : 0, 5.4, 4.6);
+    if (fine) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.rect(-5.6, -3.6, 1.2, 1.6); ctx.rect(-5.6, 2, 1.2, 1.6); ctx.fill(); }   // buckles
+    if (fine && kind === 'soldier') { ctx.fillStyle = '#5c5a44'; ctx.beginPath(); ctx.roundRect(-10.6, -5.2, 2.4, 10.4, 1.2); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.5; for (const yy of [-3, 3]) { ctx.beginPath(); ctx.moveTo(-10.6, yy); ctx.lineTo(-8.2, yy); ctx.stroke(); } }   // a rolled bedroll strapped on top
+  }
+  if (kind === 'flamer') { for (const ty of [-3, 3]) { ctx.fillStyle = '#b5332a'; ctx.beginPath(); ctx.ellipse(-8, ty, 3.2, 2.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-9.5, ty - 1.8, 2, 0.9); shadeDisc(sun, -8, ty, 3.2, 2.8, '#b5332a', 0.4, 0.25); ctx.fillStyle = '#3a3a36'; ctx.beginPath(); ctx.arc(-8, ty, 0.9, 0, Math.PI * 2); ctx.fill(); } }   // twin fuel tanks on the back (v5.69)
   if (kind === 'engineer') { ctx.fillStyle = '#c9a227'; ctx.fillRect(-8.5, -1, 4, 2); }   // tape measure / buckle
   // shoulders / uniform in team colour
   ctx.fillStyle = c.color; ctx.strokeStyle = c.dark; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.ellipse(-0.5, 0, 5.5, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  shadeDisc(sun, -0.5, 0, 5.5, 8.5, c.color, 0.4, 0);   // round shoulders in the sun (v6.18)
+  if (fine && kind !== 'civilian') {   // (v6.18) the cloth: creases at the shoulders, webbing straps over them and pouches on the chest
+    if (kind !== 'stalker' && kind !== 'sniper') {
+      ctx.fillStyle = 'rgba(48,44,30,0.85)'; ctx.beginPath(); ctx.rect(-4.1, -7, 7.2, 1.6); ctx.rect(-4.1, 5.4, 7.2, 1.6); ctx.fill();   // shoulder straps (over the part of the shoulders the helmet leaves showing)
+      ctx.fillStyle = 'rgba(70,66,46,0.95)'; ctx.beginPath(); ctx.rect(2.2, -8, 2.6, 2.8); ctx.rect(2.2, 5.2, 2.6, 2.8); ctx.fill();   // ammo pouches
+      ctx.fillStyle = 'rgba(255,250,225,0.25)'; ctx.beginPath(); ctx.rect(2.4, -7.9, 2.1, 0.6); ctx.rect(2.4, 5.3, 2.1, 0.6); ctx.fill();
+    }
+  }
   ctx.lineCap = 'round';
   if (kind === 'grenadier') {
     // no gun (v6.17, your call): pouches of grenades across the chest, one grenade in the throwing hand (ridged olive body,
@@ -6619,18 +6651,19 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
     ctx.fillStyle = '#e9e6dc'; ctx.strokeStyle = '#9c988c'; ctx.lineWidth = 0.9;
     ctx.beginPath(); ctx.ellipse(1.3, 0, 6, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // brim
     ctx.fillStyle = '#fbfaf5'; ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // dome
+    shadeDisc(sun, 0, 0, 3.8, 3.8, '#fbfaf5', 0.25, 0);
     ctx.fillStyle = '#d8d4c8'; ctx.fillRect(-3.6, -0.8, 7.2, 1.6);   // ridge
     ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(4.6, 0, 1.4, 0, Math.PI * 2); ctx.fill();   // team badge on the front
   } else if (kind === 'stalker') {
     // a ragged ghillie of dark leaves over the shoulders, a charcoal hood and a red rag tied round it (v5.75)
     ctx.fillStyle = '#2f3d22'; for (const [px, py, pr] of [[-4, -5.5, 2.4], [-4, 5.5, 2.4], [-6, 0, 2.4], [-1, -7, 1.8], [-1, 7, 1.8], [-7.5, -3.5, 1.6], [-7.5, 3.5, 1.6]]) { ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = '#1e231a'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e231a'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); shadeDisc(sun, 0, 0, 5, 5, '#1e231a', 0.4, 0.08);
     ctx.strokeStyle = c.color; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, 4.2, -1.2, 1.2); ctx.stroke();
     ctx.fillStyle = c.color; ctx.beginPath(); ctx.moveTo(-4, 0.5); ctx.lineTo(-8.5, 2.5); ctx.lineTo(-8, -0.5); ctx.fill();   // the rag's loose end
   } else if (kind === 'sniper') {
     // camouflage hood with leafy patches over the shoulders, team colour band
     ctx.fillStyle = '#6b8a40'; for (const [px, py, pr] of [[-3.5, -5, 2], [-3.5, 5, 2], [-5.5, 0, 2], [0.5, -6, 1.6], [0.5, 6, 1.6]]) { ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = '#3a4d26'; ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3a4d26'; ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill(); shadeDisc(sun, 0, 0, 5.2, 5.2, '#3a4d26', 0.4, 0.1);
     ctx.fillStyle = '#56733a'; ctx.beginPath(); ctx.arc(-1.5, -1.5, 1.6, 0, Math.PI * 2); ctx.arc(1.2, 1.8, 1.3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = c.color; ctx.fillRect(-0.6, -4.8, 2.2, 9.6);   // team stripe like the others
   } else if (kind === 'civilian') {
@@ -6640,13 +6673,16 @@ function drawSoldier(e) {   // soldiers, grenadiers and engineers share a body; 
     ctx.beginPath(); ctx.arc(-0.6, 0, 4, Math.PI * 0.45, Math.PI * 1.55); ctx.fill();
     ctx.beginPath(); ctx.arc(-0.2, 0, 3.4, 0, Math.PI * 2); ctx.fill();
   } else {
-    ctx.fillStyle = c.dark;
-    ctx.beginPath(); ctx.arc(0.5, 0, 5, 0, Math.PI * 2); ctx.fill();
-    if (kind === 'grenadier') { ctx.fillStyle = '#f2c230'; ctx.fillRect(-0.6, -4.8, 2.2, 9.6); }
-    if (kind === 'rocket') { ctx.fillStyle = '#d64535'; ctx.fillRect(-0.6, -4.8, 2.2, 9.6); }   // red stripe
+    // (v6.18) a steel helmet: a rim that throws a shadow on the shoulders, a domed shell with netting, and a camouflage
+    // band; the stripe painted over the top for Grenadiers and Rocket troops
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(0.5 - sun[0] * 1.4, -sun[1] * 1.4, 5.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.dark; ctx.beginPath(); ctx.arc(0.5, 0, 5.3, 0, Math.PI * 2); ctx.fill();
+    shadeDisc(sun, 0.5, 0, 4.3, 4.3, c.dark, 0.45, 0.14);
+    if (fine) ctx.drawImage(sprite('net'), 0.5 - 4.3, -4.3, 8.6, 8.6);   // the net and band
+    if (kind === 'grenadier') { ctx.fillStyle = '#f2c230'; ctx.fillRect(-0.6, -4.2, 2.2, 8.4); }
+    if (kind === 'rocket') { ctx.fillStyle = '#d64535'; ctx.fillRect(-0.6, -4.2, 2.2, 8.4); }   // red stripe
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.25)';
-  ctx.beginPath(); ctx.arc(-0.5, -1.5, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(sprite('glint'), 0.5 + sun[0] * 2 - 2.6, sun[1] * 2 - 2.6, 5.2, 5.2);   // the sun's glint on top of the head (v6.18: always on the sun's side)
   ctx.restore();
 
   if (kind === 'rocket' && e.throwT > 0.1) {   // back-blast
