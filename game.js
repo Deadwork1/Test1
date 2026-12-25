@@ -5651,6 +5651,25 @@ function drawWater(vx, vy, vw, vh) {
     ctx.lineCap = 'butt';
   }
 }
+// ---------- Cloud shadows (v6.18): a few big soft shadows drifting slowly over the map with the wind ----------
+function drawClouds(vx, vy, vw, vh) {
+  const N = 128, S = 820;
+  if (!SPR.cloud) {   // a lumpy blob made from soft puffs
+    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+    let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 14; i++) { const a = rnd() * 6.28, d = rnd() * N * 0.22, x = N / 2 + Math.cos(a) * d * 1.3, y = N / 2 + Math.sin(a) * d, r = N * (0.16 + rnd() * 0.16), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(10,16,28,0.55)'); gr.addColorStop(1, 'rgba(10,16,28,0)'); g.fillStyle = gr; g.fillRect(0, 0, N, N); }
+    SPR.cloud = c;
+  }
+  const t = performance.now() / 1000, n = Math.max(3, Math.round(W * HT / (1400 * 1400))), spanX = W + 2 * S, spanY = HT + 2 * S;
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < n; i++) {
+    const r1 = Math.sin(i * 12.9898) * 43758.5453, r2 = Math.sin(i * 78.233) * 12345.678, fx = r1 - Math.floor(r1), fy = r2 - Math.floor(r2);
+    const sz = S * (0.7 + 0.5 * ((fx * 7) % 1)), x = ((fx * spanX + t * 9) % spanX) - S, y = ((fy * spanY + t * 3.5) % spanY) - S;
+    if (x + sz < vx || x - sz > vx + vw || y + sz * 0.7 < vy || y - sz * 0.7 > vy + vh) continue;
+    ctx.drawImage(SPR.cloud, x - sz, y - sz * 0.7, 2 * sz, 1.4 * sz);
+  }
+  ctx.globalAlpha = 1;
+}
 function rectSweep(P, x, y, hx, hy, o, grow) {   // a rectangle's footprint swept down-right by o (v6.17)
   const a = hx + grow, b = hy + grow; P.moveTo(x - a, y - b); P.lineTo(x + a, y - b); P.lineTo(x + a + o, y - b + o); P.lineTo(x + a + o, y + b + o); P.lineTo(x - a + o, y + b + o); P.lineTo(x - a, y + b); P.closePath();
 }
@@ -5989,6 +6008,7 @@ function draw() {
     ctx.restore();
   }
 
+  if (vw > 0 && vh > 0) drawClouds(vx, vy, vw, vh);   // (cloud shadows over everything on the ground, v6.18)
   // fog on top of the world
   ctx.imageSmoothingEnabled = true;
   if (!game.spectate) ctx.drawImage(fogCanvas, 0, 0, COLS, ROWS, 0, 0, W, HT);   // (spectating: no fog, v5.77)
@@ -6002,6 +6022,7 @@ function draw() {
     ctx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
   }
 
+  drawVignette();   // (v6.18)
   if (minimapOn()) drawMinimap();
 }
 
@@ -6102,6 +6123,19 @@ function drawPlacement() {
   ctx.fillText(ok ? 'Tap again to build' : "Can't build here", g.x, g.y + 12);
 }
 
+// (v6.18) a soft darkening towards the corners of the screen, drawn over the world (under the minimap and buttons), to
+// draw the eye to the middle; made once per screen size
+const vign = { c: null, w: 0, h: 0 };
+function drawVignette() {
+  const w = scr.w, h = scr.h; if (!w || !h) return;
+  if (!vign.c || vign.w !== w || vign.h !== h) {
+    const c = vign.c || document.createElement('canvas'); c.width = Math.ceil(w / 4); c.height = Math.ceil(h / 4); const g = c.getContext('2d');
+    const r = Math.hypot(c.width, c.height) / 2, gr = g.createRadialGradient(c.width / 2, c.height / 2, r * 0.55, c.width / 2, c.height / 2, r);
+    gr.addColorStop(0, 'rgba(8,10,16,0)'); gr.addColorStop(1, 'rgba(8,10,16,0.32)'); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+    Object.assign(vign, { c, w, h });
+  }
+  ctx.setTransform(scr.dpr, 0, 0, scr.dpr, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(vign.c, 0, 0, w, h);
+}
 function drawMinimap() {
   const { dpr } = scr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
