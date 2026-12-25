@@ -2626,7 +2626,7 @@ function update(dt) {
   }
   game.rockets = game.rockets.filter(r => !r.done);
   for (const fx of game.effects) fx.t += dt;
-  game.effects = game.effects.filter(fx => fx.t < (fx.kind === 'shot' ? 0.08 : fx.kind === 'text' ? 1.2 : fx.kind === 'spark' ? 0.3 : fx.kind === 'blast' ? 0.45 : fx.kind === 'beam' ? 0.35 : fx.kind === 'flame' ? 0.3 : fx.kind === 'lock' ? BARRAGE_DELAY + BARRAGE_SHELLS * BARRAGE_GAP + 0.4 : 0.6));
+  game.effects = game.effects.filter(fx => fx.t < (fx.kind === 'shot' ? 0.08 : fx.kind === 'text' ? 1.2 : fx.kind === 'spark' ? 0.3 : fx.kind === 'blast' ? 0.9 : fx.kind === 'boom' ? 1.6 : fx.kind === 'dust' ? 0.9 : fx.kind === 'beam' ? 0.35 : fx.kind === 'flame' ? 0.3 : fx.kind === 'lock' ? BARRAGE_DELAY + BARRAGE_SHELLS * BARRAGE_GAP + 0.4 : 0.6));
 
   defendBuildings();
   if (!game.mission || game.mission.aiOn) runAI(dt);   // (a mission wakes the computer up when it's time)
@@ -4623,12 +4623,16 @@ function drawFires() {
     const life = Math.min(1, f.t / 0.5) * (f.t > FIRE_BURN - 1 ? (FIRE_BURN - f.t) : 1);
     for (let j = 0; j < 4; j++) {
       const a = j * 1.7 + i, x = cx + Math.cos(a) * 7, y = cy + Math.sin(a) * 7, fl = 0.6 + 0.4 * Math.sin(now * 12 + j * 2 + i), r = (8 + 6 * fl) * life;
-      const g = ctx.createRadialGradient(x, y - r * 0.3, 1, x, y, r * 1.5);
-      g.addColorStop(0, `rgba(255,236,160,${0.9 * life})`); g.addColorStop(0.45, `rgba(255,130,30,${0.75 * life})`); g.addColorStop(1, 'rgba(180,30,10,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, Math.PI * 2); ctx.fill();
+      puff('fire', x, y - r * 0.2, r * 1.4, 0.95 * life);
     }
-    const p = (now * 0.7 + i * 0.13) % 1;   // smoke
-    ctx.fillStyle = `rgba(55,50,45,${0.35 * (1 - p) * life})`; ctx.beginPath(); ctx.arc(cx + p * 10, cy - 10 - p * 30, 6 + p * 10, 0, Math.PI * 2); ctx.fill();
+    for (let j = 0; j < 3; j++) {   // a column of smoke, drifting on the wind (v6.18)
+      const p = (now * 0.45 + i * 0.13 + j / 3) % 1;
+      puff('smokeD', cx + p * 18 + Math.sin(now + j) * 2, cy - 10 - p * 46, 7 + p * 15, 0.55 * (1 - p) * Math.min(1, p * 6) * life);
+    }
+    for (let j = 0; j < 3; j++) {   // embers
+      const p = (now * 0.9 + i * 0.29 + j * 0.37) % 1, x = cx + Math.sin(i + j * 2.3) * 9 + p * 10, y = cy - p * 34;
+      ctx.fillStyle = `rgba(255,${190 - 90 * p | 0},70,${(1 - p) * life})`; ctx.fillRect(x, y, 1.5, 1.5);
+    }
   }
 }
 
@@ -5472,6 +5476,81 @@ const CAST_H = { hq: 34, barracks: 22, refinery: 26, factory: 30, tech: 28, powe
 const CAST_UNIT_H = { soldier: 9, grenadier: 9, engineer: 9, rocket: 9, sniper: 9, civilian: 9, flamer: 9, stalker: 9, buggy: 10, bike: 9, extractor: 16, light: 12, heavy: 15, flametank: 13, mrl: 14, artillery: 13, bulwark: 15, veil: 12, settler: 20 };
 const SHADOW_K = Math.SQRT1_2;
 const ROUND_B = { medbay: 0.97, radar: 0.97, satellite: 0.95 };   // buildings that stand round, not square (their light and shadow follow it)   // how far a shadow reaches, down and right, for each unit of height
+// ---------- Effects art (v6.18): soft sprites drawn once and stamped, instead of a new gradient for every puff ----------
+const SPR = {};
+function sprite(name) {
+  if (SPR[name]) return SPR[name];
+  const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), h = N / 2;
+  const rad = (stops, x = h, y = h, r = h) => { const gr = g.createRadialGradient(x, y, 0, h, h, r); for (const [o, col] of stops) gr.addColorStop(o, col); g.fillStyle = gr; g.fillRect(0, 0, N, N); };
+  if (name === 'fire') rad([[0, 'rgba(255,250,215,1)'], [0.25, 'rgba(255,215,110,0.95)'], [0.55, 'rgba(255,120,30,0.75)'], [0.8, 'rgba(190,40,10,0.3)'], [1, 'rgba(120,20,5,0)']]);
+  else if (name === 'flash') rad([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,250,220,0.85)'], [0.6, 'rgba(255,210,120,0.35)'], [1, 'rgba(255,180,80,0)']]);
+  else if (name === 'smokeD' || name === 'smokeL' || name === 'dust') {   // a puff lit from the top left: shaded body, sunlit cap, soft edge, a little texture
+    const base = name === 'smokeD' ? [34, 31, 28] : name === 'smokeL' ? [120, 116, 108] : [176, 154, 112], [r, gg, b] = base;
+    rad([[0, `rgba(${r},${gg},${b},0.95)`], [0.6, `rgba(${r},${gg},${b},0.7)`], [1, `rgba(${r},${gg},${b},0)`]]);
+    g.globalCompositeOperation = 'source-atop';
+    const hi = g.createRadialGradient(h * 0.7, h * 0.65, 0, h * 0.7, h * 0.65, h * 0.8); hi.addColorStop(0, 'rgba(255,250,235,0.32)'); hi.addColorStop(1, 'rgba(255,250,235,0)'); g.fillStyle = hi; g.fillRect(0, 0, N, N);
+    const lo = g.createRadialGradient(h * 1.35, h * 1.4, 0, h * 1.35, h * 1.4, h * 0.9); lo.addColorStop(0, 'rgba(0,0,0,0.3)'); lo.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lo; g.fillRect(0, 0, N, N);
+    let sd = name.length * 7 + 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 18; i++) { const x = h + (rnd() - 0.5) * N * 0.7, y = h + (rnd() - 0.5) * N * 0.7, rr = 4 + rnd() * 9, gr = g.createRadialGradient(x, y, 0, x, y, rr); const lit = rnd() < 0.5; gr.addColorStop(0, lit ? 'rgba(255,250,235,0.12)' : 'rgba(0,0,0,0.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr); }   // billows
+    g.globalCompositeOperation = 'source-over';
+  } else if (name === 'scorch') {   // a burn mark on the ground: black middle, sooty ragged edge
+    let sd = 99; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, d = rnd() * h * 0.55, x = h + Math.cos(a) * d, y = h + Math.sin(a) * d, rr = h * (0.2 + rnd() * 0.3), gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(18,14,10,0.32)'); gr.addColorStop(1, 'rgba(18,14,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, N, N); }
+    rad([[0, 'rgba(12,10,8,0.55)'], [0.4, 'rgba(24,19,14,0.32)'], [0.75, 'rgba(34,27,20,0.1)'], [1, 'rgba(34,27,20,0)']]);
+    for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, d = h * (0.35 + rnd() * 0.5); g.strokeStyle = 'rgba(15,12,9,0.18)'; g.lineWidth = 0.8 + rnd(); g.beginPath(); g.moveTo(h + Math.cos(a) * h * 0.2, h + Math.sin(a) * h * 0.2); g.lineTo(h + Math.cos(a) * d, h + Math.sin(a) * d); g.stroke(); }   // blast streaks
+  }
+  return (SPR[name] = c);
+}
+function puff(name, x, y, r, a = 1) { if (a <= 0.01 || r <= 0.3) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(sprite(name), x - r, y - r, 2 * r, 2 * r); ctx.globalAlpha = 1; }
+const fxRand = (fx, i) => { const v = Math.sin((fx.x * 12.9898 + fx.y * 78.233 + i * 37.719)) * 43758.5453; return v - Math.floor(v); };
+// burn marks left on the ground by explosions (looks only: not saved, fading out after half a minute, at most 90)
+const fxMarks = { list: [], game: null };
+function addMark(x, y, r) { if (fxMarks.game !== game) { fxMarks.list = []; fxMarks.game = game; } fxMarks.list.push({ x, y, r, t: game.time, a: (x * 7 + y * 3) % 6.28 }); if (fxMarks.list.length > 90) fxMarks.list.shift(); }
+function drawMarks() {
+  if (fxMarks.game !== game) { fxMarks.list = []; fxMarks.game = game; return; }
+  fxMarks.list = fxMarks.list.filter(m => game.time - m.t < 45);
+  for (const m of fxMarks.list) {
+    if (!exploredAt(m.x, m.y)) continue;
+    const age = game.time - m.t, a = age < 30 ? 1 : 1 - (age - 30) / 15;
+    ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a); puff('scorch', 0, 0, m.r, a * 0.75); ctx.restore();
+  }
+}
+// an explosion: a white flash, a fireball of rolling puffs, a ring of dust along the ground, flying debris and embers,
+// then sunlit smoke rising and drifting with the wind. R is its size; k runs 0..1 over its life (life seconds).
+function drawExplosion(fx, R, life, nFire, dark) {
+  const t = fx.t, rr = i => fxRand(fx, i);
+  if (!fx.marked) { fx.marked = true; if (R >= 12) addMark(fx.x, fx.y, R * 0.75); }
+  // ground ring of dust
+  if (t < 0.45) { const k = t / 0.45; ctx.strokeStyle = `rgba(190,170,130,${0.4 * (1 - k)})`; ctx.lineWidth = R * 0.25 * (1 - k) + 0.5; ctx.beginPath(); ctx.ellipse(fx.x, fx.y + R * 0.1, R * (0.5 + 1.3 * k), R * (0.45 + 1.15 * k), 0, 0, Math.PI * 2); ctx.stroke(); }
+  // smoke, rising and drifting right on the wind
+  const nS = Math.max(3, nFire - 1);
+  for (let i = 0; i < nS; i++) {
+    const t0 = 0.08 + rr(i + 20) * 0.15, p = (t - t0) / (life - t0); if (p <= 0 || p >= 1) continue;
+    const a = rr(i + 30) * 6.28, d = R * (0.2 + rr(i + 40) * 0.5);
+    const x = fx.x + Math.cos(a) * d + p * R * 0.9, y = fx.y + Math.sin(a) * d * 0.7 - p * R * (1.2 + rr(i + 50));
+    puff(dark ? 'smokeD' : 'smokeL', x, y, R * (0.35 + rr(i + 60) * 0.25) * (0.7 + p * 1.6), 0.7 * Math.min(1, p * 5) * (1 - p));
+  }
+  // fireball
+  if (t < 0.55) {
+    const k = t / 0.55;
+    for (let i = 0; i < nFire; i++) {
+      const a = rr(i) * 6.28, d = R * (0.15 + rr(i + 10) * 0.45) * Math.min(1, k * 2.5), r = R * (0.3 + rr(i + 70) * 0.3) * (0.6 + k * 0.9);
+      puff('fire', fx.x + Math.cos(a) * d, fx.y + Math.sin(a) * d - k * R * 0.35, r, Math.min(1, (1 - k) * 1.6) * (1 - k * 0.6));
+    }
+  }
+  // the flash
+  if (t < 0.12) puff('flash', fx.x, fx.y, R * (1.1 - t / 0.25), 1 - t / 0.12);
+  // debris and embers flying out on arcs
+  if (t < 0.7) {
+    const k = t / 0.7, n = Math.round(nFire * 1.2);
+    for (let i = 0; i < n; i++) {
+      const a = rr(i + 80) * 6.28, v = R * (0.9 + rr(i + 90) * 1.4), x = fx.x + Math.cos(a) * v * k, y = fx.y + Math.sin(a) * v * k * 0.8 - Math.sin(k * Math.PI) * R * (0.4 + rr(i + 95) * 0.6);
+      if (k < 0.12 && i % 2 === 0) continue;   // (the chunks show once they're clear of the fireball)
+      if (i % 2) { ctx.fillStyle = `rgba(255,${210 - 110 * k | 0},90,${1 - k})`; ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); }
+      else { ctx.fillStyle = `rgba(48,40,32,${0.9 - k * 0.7})`; ctx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8); }
+    }
+  }
+}
 function rectSweep(P, x, y, hx, hy, o, grow) {   // a rectangle's footprint swept down-right by o (v6.17)
   const a = hx + grow, b = hy + grow; P.moveTo(x - a, y - b); P.lineTo(x + a, y - b); P.lineTo(x + a + o, y - b + o); P.lineTo(x + a + o, y + b + o); P.lineTo(x - a + o, y + b + o); P.lineTo(x - a, y + b); P.closePath();
 }
@@ -5684,6 +5763,7 @@ function draw() {
   const vw = Math.min(W - vx, scr.w / s + 2), vh = Math.min(HT - vy, scr.h / s + 2);
   if (vw > 0 && vh > 0) ctx.drawImage(bg, vx, vy, vw, vh, vx, vy, vw, vh);
 
+  drawMarks();   // (burn marks, v6.18)
   for (const o of game.ore) if (exploredAt(o.x, o.y)) drawOre(o);
 
   const sel = game.selected;
@@ -5715,9 +5795,8 @@ function draw() {
       const k = fx.t / 0.3, dx = fx.x2 - fx.x, dy = fx.y2 - fx.y, n = fx.big ? 7 : 5;
       for (let j = 0; j < n; j++) {
         const f = Math.min(1, (j / n) + k * 0.5), x = fx.x + dx * f + (Math.random() - 0.5) * 5, y = fx.y + dy * f + (Math.random() - 0.5) * 5, r = (fx.big ? 5 : 3.5) + f * (fx.big ? 9 : 6);
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(255,245,180,${0.85 * (1 - k)})`); g.addColorStop(0.5, `rgba(255,140,30,${0.7 * (1 - k)})`); g.addColorStop(1, 'rgba(200,40,10,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        puff('fire', x, y, r * 1.15, 0.95 * (1 - k));
+        if (j === n - 1 && k > 0.3) puff('smokeD', x + 4, y - 6, r, 0.35 * (1 - k));   // (a curl of black smoke off the end)
       }
       continue;
     }
@@ -5729,22 +5808,21 @@ function draw() {
       ctx.fillStyle = `rgba(200,250,255,${0.8 * k})`; ctx.beginPath(); ctx.arc(fx.x2, fx.y2, 10 * k + 2, 0, Math.PI * 2); ctx.fill();
       ctx.lineCap = 'butt';
     } else if (fx.kind === 'shot') {
-      ctx.strokeStyle = fx.heavy ? '#ffe9a0' : fx.team === 0 ? '#dbeafe' : '#fee2e2'; ctx.lineWidth = fx.heavy ? 3 : 1.5;
-      ctx.beginPath(); ctx.moveTo(fx.x, fx.y); ctx.lineTo(fx.x2, fx.y2); ctx.stroke();
+      // (v6.18) a tracer: a faint glowing trail ending in a hot streak near the target, and a spark where it lands
+      const k = fx.t / 0.08, hx = fx.x + (fx.x2 - fx.x) * (0.55 + 0.45 * k), hy = fx.y + (fx.y2 - fx.y) * (0.55 + 0.45 * k), tx = fx.x + (fx.x2 - fx.x) * 0.25, ty = fx.y + (fx.y2 - fx.y) * 0.25;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = fx.heavy ? 'rgba(255,200,90,0.28)' : 'rgba(255,220,150,0.18)'; ctx.lineWidth = fx.heavy ? 5 : 3; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.strokeStyle = fx.heavy ? '#fff1b8' : fx.team === 0 ? '#eef5ff' : '#fff0e8'; ctx.lineWidth = fx.heavy ? 2.2 : 1.2; ctx.beginPath(); ctx.moveTo(fx.x + (hx - fx.x) * 0.7, fx.y + (hy - fx.y) * 0.7); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.lineCap = 'butt';
+      if (k > 0.5) puff('flash', fx.x2, fx.y2, fx.heavy ? 7 : 4, 0.8);
     } else if (fx.kind === 'boom') {
-      const k = fx.t / 0.6, r = (fx.big ? 50 : 18) * (0.4 + k);
-      ctx.fillStyle = `rgba(255,${160 - 100 * k | 0},40,${1 - k})`;
-      ctx.beginPath(); ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2); ctx.fill();
+      drawExplosion(fx, fx.big ? 44 : 18, 1.6, fx.big ? 10 : 6, true);   // (v6.18)
     } else if (fx.kind === 'marker') {
       const k = fx.t / 0.6;
       ctx.strokeStyle = fx.color || `rgba(120,255,120,${1 - k})`; ctx.globalAlpha = 1 - k; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(fx.x, fx.y, 6 + 14 * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
     } else if (fx.kind === 'blast') {   // grenade explosion
-      const k = fx.t / 0.45;
-      ctx.fillStyle = `rgba(255,${190 - 120 * k | 0},60,${0.75 * (1 - k)})`;
-      ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r * (0.35 + 0.65 * k), 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = `rgba(80,70,60,${0.6 * (1 - k)})`; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r * (0.5 + 0.6 * k), 0, Math.PI * 2); ctx.stroke();
+      drawExplosion(fx, fx.r * 0.85, 0.9, fx.big ? 7 : fx.r >= 12 ? 5 : 3, false);   // (v6.18)
     } else if (fx.kind === 'lock') {   // the Orbital Barrage locking on: a blue ring closing in, cross hairs, the target circle (v5.74)
       if (fx.team === 1 && !visibleAt(fx.x, fx.y)) { /* (you only see its marker if you can see the spot) */ } else {
         const k = Math.min(1, fx.t / BARRAGE_DELAY), pulse = 0.5 + 0.5 * Math.sin(fx.t * 14);
@@ -5759,9 +5837,8 @@ function draw() {
       ctx.beginPath(); ctx.arc(fx.x, fx.y - k * 8, fx.weld ? 1.6 : 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillRect(fx.x - 4, fx.y - k * 8 - 0.8, 8, 1.6); ctx.fillRect(fx.x - 0.8, fx.y - k * 8 - 4, 1.6, 8);
     } else if (fx.kind === 'dust') {
-      const k = fx.t / 0.6;
-      ctx.fillStyle = `rgba(170,150,110,${0.35 * (1 - k)})`;
-      ctx.beginPath(); ctx.arc(fx.x, fx.y, 3 + k * 7, 0, Math.PI * 2); ctx.fill();
+      const k = fx.t / 0.9;
+      puff('dust', fx.x + k * 4, fx.y - k * 3, 4 + k * 9, 0.5 * (1 - k) * Math.min(1, k * 8 + 0.3));   // (v6.18: a sunlit puff)
     } else if (fx.kind === 'text') {
       const k = fx.t / 1.2;
       ctx.globalAlpha = 1 - k; ctx.fillStyle = fx.color || '#ffd86b'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center';
@@ -6033,20 +6110,18 @@ function drawDamageSmoke(e) {
       const f = ((t / life) + i / n + seed) % 1;   // 0 = just out, 1 = gone
       const x = p.x + f * 14 * Math.max(0.7, sc) + Math.sin((t + i) * 1.7 + seed * 9) * 2.5, y = p.y - f * rise;
       const r = (crit ? 4 : 3) * Math.max(0.7, sc) * (0.6 + f * 1.8), a = (crit ? 0.6 : 0.45) * (1 - f) * Math.min(1, f * 6);
-      ctx.fillStyle = crit ? `rgba(28,26,24,${a})` : `rgba(95,93,88,${a})`;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      puff(crit ? 'smokeD' : 'smokeL', x, y, r * 1.35, a * 1.15);   // (v6.18: sunlit puffs)
     }
     if (!crit) continue;
-    // fire: a few flickering tongues of flame
+    // fire: flickering flames, a hot core and a lick of flame above (v6.18)
     const fr = (isBuilding(e) ? 6 * Math.max(0.7, sc) : 6.5 * Math.max(1, sc)) * p.s;
     for (let j = 0; j < 3; j++) {
       const fl = 0.75 + 0.25 * Math.sin(t * 13 + j * 2.1 + seed * 20) + 0.1 * Math.sin(t * 29 + j);
-      const fx = p.x + (j - 1) * fr * 0.55, h = fr * 1.7 * fl, w = fr * 0.55;
-      ctx.fillStyle = 'rgba(255,120,30,0.85)';
-      ctx.beginPath(); ctx.moveTo(fx - w, p.y); ctx.quadraticCurveTo(fx - w * 0.6, p.y - h * 0.6, fx, p.y - h); ctx.quadraticCurveTo(fx + w * 0.6, p.y - h * 0.6, fx + w, p.y); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,220,90,0.9)';
-      ctx.beginPath(); ctx.moveTo(fx - w * 0.5, p.y); ctx.quadraticCurveTo(fx - w * 0.3, p.y - h * 0.35, fx, p.y - h * 0.6); ctx.quadraticCurveTo(fx + w * 0.3, p.y - h * 0.35, fx + w * 0.5, p.y); ctx.closePath(); ctx.fill();
+      puff('fire', p.x + (j - 1) * fr * 0.5, p.y - fr * 0.4 * fl, fr * (0.9 + 0.35 * fl), 0.95);
     }
+    const lick = (t * 2.2 + seed * 7) % 1;
+    puff('fire', p.x + lick * 3, p.y - fr * (0.9 + lick * 1.4), fr * 0.7 * (1 - lick), 0.85 * (1 - lick));
+    puff('flash', p.x, p.y - fr * 0.2, fr * 0.7, 0.55 + 0.2 * Math.sin(t * 17 + seed * 9));
     // sparks now and then
     if (Math.sin(t * 7 + seed * 40) > 0.6) for (let j = 0; j < 3; j++) {
       const a = dmgRand(e, (t * 10 | 0) + j) * Math.PI * 2, d = 4 + dmgRand(e, (t * 10 | 0) + j + 9) * 8 * Math.max(0.7, sc);
